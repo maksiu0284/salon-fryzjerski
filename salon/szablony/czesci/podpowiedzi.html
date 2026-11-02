@@ -1,0 +1,6 @@
+{% for k in wyniki %}
+<button type="button" class="podpowiedz" data-klient data-telefon="{{ k.telefon }}" data-imie="{{ k.imie }}" data-nazwisko="{{ k.nazwisko }}">
+  <span>{{ k.imie }} {{ k.nazwisko }}<small>{{ k.telefon|telefon }}{% if k.notatka %} · {{ k.notatka[:60] }}{% endif %}</small></span>
+  <span class="link">{{ 'Ten klient' if k.dokladny else 'Wybierz' }}</span>
+</button>
+{% endfor %}

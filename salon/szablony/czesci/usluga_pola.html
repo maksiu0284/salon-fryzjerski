@@ -1,0 +1,7 @@
+<label class="etykieta">Nazwa usługi</label><input class="pole" name="nazwa" value="{{ u.nazwa if u else '' }}" required>
+<label class="etykieta">Kategoria</label><input class="pole" name="kategoria" list="kategorie-uslug" value="{{ u.kategoria if u else '' }}" placeholder="np. Strzyżenie, Koloryzacja">
+<div class="siatka3">
+  <div><label class="etykieta">Rodzaj</label><select class="pole" name="rodzaj">{% for r in rodzaje %}<option{{ ' selected' if u and u.rodzaj == r else '' }}>{{ r }}</option>{% endfor %}</select></div>
+  <div><label class="etykieta">Cena (zł)</label><input class="pole kwota" name="cena" inputmode="decimal" value="{{ u.cena if u else '' }}" placeholder="0,00"></div>
+  <div><label class="etykieta">Czas (min)</label><input class="pole kwota" name="czas_min" inputmode="numeric" value="{{ u.czas_min if u else 30 }}"></div>
+</div>

@@ -1,0 +1,87 @@
+{% extends "baza.html" %}
+{% block tytul %}Kadra i cennik{% endblock %}
+{% block gora %}<a class="ikona-btn tylko-telefon" href="/wiecej" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>Kadra i cennik</h1>{% endblock %}
+{% macro stawki(p) %}
+<div class="siatka2">
+  <div><label class="etykieta">Podstawa miesięczna (zł)</label><input class="pole kwota" name="podstawa" inputmode="decimal" value="{{ p.podstawa if p else 0 }}"></div>
+  <div><label class="etykieta">Prowizja damskie (%)</label><input class="pole kwota" name="prowizja_damskie" inputmode="decimal" value="{{ p.prowizja_damskie|ilosc if p else 30 }}"></div>
+  <div><label class="etykieta">Prowizja męskie (%)</label><input class="pole kwota" name="prowizja_meskie" inputmode="decimal" value="{{ p.prowizja_meskie|ilosc if p else 30 }}"></div>
+  <div><label class="etykieta">Prowizja sprzedaż (%)</label><input class="pole kwota" name="prowizja_sprzedaz" inputmode="decimal" value="{{ p.prowizja_sprzedaz|ilosc if p else 10 }}"></div>
+</div>
+{% endmacro %}
+{% block tresc %}
+<div class="filtry">{% for kl, n in zakladki %}<a class="{{ 'wyb' if kl == k else '' }}" href="/kadra?k={{ kl }}">{{ n }}</a>{% endfor %}</div>
+{% if k == 'zespol' %}
+<div class="siatka-laptop">
+<div>
+<section class="sekcja"><h2>{{ ikona('lud', 20) }} Zespół</h2>
+  {% for p in zespol %}
+  <details class="zgoda">
+    <summary><span class="n"><span class="kropka-f kolor-{{ p.kolor }}"></span>{{ p.nazwa|bez_przypisku }}<small class="wyciszone male-litery" style="display:block;font-weight:400">{{ 'Właścicielka · ' if p.czy_wlasciciel else '' }}podstawa {{ p.podstawa|zl(false) }} · {{ p.prowizja_damskie|ilosc }}% / {{ p.prowizja_meskie|ilosc }}% / {{ p.prowizja_sprzedaz|ilosc }}%</small></span>{{ ikona('olowek', 18) }}</summary>
+    <form method="post" action="/kadra/pracownik">
+      <input type="hidden" name="id" value="{{ p.id }}">
+      <label class="etykieta">Imię i nazwisko</label><input class="pole" name="nazwa" value="{{ p.nazwa|bez_przypisku }}" required>
+      {{ stawki(p) }}
+      <button class="btn glowny szeroki mt">Zapisz</button>
+    </form>
+    <form method="post" action="/kadra/pracownik" class="wiersz mt">
+      <input type="hidden" name="id" value="{{ p.id }}"><input type="hidden" name="akcja" value="pin">
+      <input class="pole rosnie" name="pin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Nowy PIN (6 cyfr)" autocomplete="new-password" aria-label="Nowy PIN" required>
+      <button class="btn drugi">Zmień PIN</button>
+    </form>
+    {% if not p.czy_wlasciciel %}
+    <form method="post" action="/kadra/pracownik" class="mt" data-potwierdz="Usunąć {{ p.nazwa }}? Jeśli ma historię wizyt, konto zostanie wyłączone, a historia zostanie w raportach.">
+      <input type="hidden" name="id" value="{{ p.id }}"><button class="btn niebezp szeroki" name="akcja" value="usun">{{ ikona('kosz', 18) }} Usuń pracownika</button></form>
+    {% endif %}
+  </details>
+  {% endfor %}
+  {% if nieaktywni %}<p class="male-litery wyciszone mt">Wyłączone konta (historia w raportach): {{ nieaktywni|map(attribute='nazwa')|join(', ') }}.</p>{% endif %}
+</section>
+</div>
+<div>
+<section class="sekcja"><h2>{{ ikona('plus', 20) }} Nowy pracownik</h2>
+  <form method="post" action="/kadra/pracownik">
+    <label class="etykieta" for="np-n">Imię i nazwisko</label><input class="pole" id="np-n" name="nazwa" required>
+    <label class="etykieta" for="np-pin">PIN (6 cyfr)</label><input class="pole" id="np-pin" name="pin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="new-password" required>
+    {{ stawki(None) }}
+    <button class="btn glowny szeroki mt">{{ ikona('plus', 18, 2.5) }} Dodaj</button>
+  </form>
+  <p class="male-litery wyciszone mt">Wynagrodzenie = podstawa + prowizje + dodatki − potrącenia. Dodatki i potrącenia wpisujesz w podsumowaniu miesiąca.</p>
+</section>
+</div>
+</div>
+{% else %}
+<div class="siatka-laptop">
+<div>
+<section class="sekcja"><h2>{{ ikona('rach', 20) }} Cennik ({{ liczba_uslug }})</h2>
+  {% for kategoria, lista in grupy %}
+  <div class="grupa">{{ kategoria }}</div>
+  {% for u in lista %}
+  <details class="zgoda">
+    <summary><span class="n">{{ u.nazwa }}<small class="wyciszone male-litery" style="display:block;font-weight:400">{{ u.rodzaj }} · {{ u.czas_min }} min</small></span><b>{{ u.cena|zl(false) }}</b></summary>
+    <form method="post" action="/kadra/usluga">
+      <input type="hidden" name="id" value="{{ u.id }}">
+      {% with u=u %}{% include "czesci/usluga_pola.html" %}{% endwith %}
+      <div class="siatka2 mt">
+        <button class="btn niebezp" name="akcja" value="usun" formnovalidate data-potwierdz-przycisk="Usunąć usługę {{ u.nazwa }}?">{{ ikona('kosz', 18) }} Usuń</button>
+        <button class="btn glowny" name="akcja" value="zapisz">Zapisz</button>
+      </div>
+    </form>
+  </details>
+  {% endfor %}
+  {% else %}<p class="pusto">Cennik jest pusty.</p>{% endfor %}
+</section>
+</div>
+<div>
+<section class="sekcja"><h2>{{ ikona('plus', 20) }} Nowa usługa</h2>
+  <form method="post" action="/kadra/usluga">
+    {% with u=None %}{% include "czesci/usluga_pola.html" %}{% endwith %}
+    <button class="btn glowny szeroki mt">{{ ikona('plus', 18, 2.5) }} Dodaj do cennika</button>
+  </form>
+  <p class="male-litery wyciszone mt">Kategorie porządkują listę wyboru przy rezerwacji i rozliczeniu. Usługa używana w historii po usunięciu zostaje tylko ukryta.</p>
+</section>
+</div>
+</div>
+<datalist id="kategorie-uslug">{% for kat in kategorie %}<option value="{{ kat }}">{% endfor %}</datalist>
+{% endif %}
+{% endblock %}

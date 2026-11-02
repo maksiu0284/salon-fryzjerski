@@ -1,0 +1,13 @@
+{% extends "baza.html" %}
+{% block tytul %}Uruchamianie{% endblock %}
+{% block glowa %}<meta http-equiv="refresh" content="6;url={{ adres }}">{% endblock %}
+{% block cala %}
+<main class="logowanie">
+  <div class="logo"><span>{{ ikona('tarcza', 24) }}</span>{{ ustawienia.nazwa_salonu }}</div>
+  <div class="sekcja">
+    <h2>Uruchamianie programu</h2>
+    <p>Za chwilę otworzy się strona logowania. Jeśli tak się nie stanie, kliknij poniżej.</p>
+    <a class="btn glowny duzy szeroki mt" href="{{ adres }}">Otwórz logowanie</a>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "baza.html" %}
+{% block tytul %}Bezpieczeństwo i dostęp{% endblock %}
+{% block gora %}<a class="ikona-btn tylko-telefon" href="/wiecej" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>Bezpieczeństwo i dostęp</h1>{% endblock %}
+{% block tresc %}
+<div class="siatka-laptop">
+<div>
+<section class="sekcja"><h2>{{ ikona('tarcza', 20) }} Hasło administratora</h2>
+  <form method="post" action="/bezpieczenstwo/haslo">
+    <label class="etykieta" for="h-s">Obecne hasło</label><input class="pole" id="h-s" type="password" name="stare" autocomplete="current-password" required>
+    <label class="etykieta" for="h-n">Nowe hasło</label><input class="pole" id="h-n" type="password" name="nowe" autocomplete="new-password" minlength="12" required>
+    <label class="etykieta" for="h-n2">Powtórz nowe hasło</label><input class="pole" id="h-n2" type="password" name="nowe2" autocomplete="new-password" minlength="12" required>
+    <p class="male-litery wyciszone">Co najmniej 12 znaków i dwa rodzaje znaków (małe lub wielkie litery, cyfry, znaki specjalne). Dobre hasło wystarczy także przy dostępie z internetu.</p>
+    <button class="btn glowny szeroki">Zmień hasło</button>
+  </form>
+</section>
+<section class="sekcja"><h2>{{ ikona('karta', 20) }} Kod odzyskiwania</h2>
+  <p>Kod pozwala ustawić nowe hasło, gdy stare zostanie zapomniane. Utworzenie nowego kodu unieważnia poprzedni.</p>
+  <form method="post" action="/bezpieczenstwo/kod" data-potwierdz="Utworzyć nowy kod odzyskiwania? Poprzedni kod przestanie działać.">
+    <button class="btn drugi szeroki">Utwórz nowy kod i kartkę PDF</button>
+  </form>
+</section>
+<section class="sekcja"><h2>{{ ikona('uwaga', 20) }} Zablokowane logowania</h2>
+  {% for b in blokady %}
+  <form method="post" action="/bezpieczenstwo/odblokuj" class="poz"><input type="hidden" name="profil" value="{{ b.profil }}">
+    <span class="n">{{ b.profil }}<small>{{ b.adres or 'nieznany adres' }}</small></span><button class="btn drugi">Odblokuj</button></form>
+  {% else %}<p class="pusto">Brak blokad.</p>{% endfor %}
+  <p class="male-litery wyciszone mt">Po 5 błędnych próbach profil jest blokowany na 15 minut.</p>
+</section>
+</div>
+<div>
+<section class="sekcja" id="serwer"><h2>{{ ikona('tel', 20) }} Udostępnianie</h2>
+  <p class="male-litery wyciszone">Program działa tak samo w Wi-Fi salonu, przez VPN i z internetu – o sposobie udostępnienia decyduje właścicielka. Zmiany działają po ponownym uruchomieniu programu.</p>
+  <form method="post" action="/bezpieczenstwo/serwer">
+    {% for kl, opis in tryby.items() %}
+    <label class="radio"><input type="radio" name="tryb" value="{{ kl }}" {{ 'checked' if konf.tryb == kl else '' }}><span>{{ opis }}</span></label>
+    {% endfor %}
+    <div class="siatka2">
+      <div><label class="etykieta" for="s-p">Port aplikacji</label><input class="pole" id="s-p" name="port" inputmode="numeric" value="{{ konf.port }}"></div>
+      <div><label class="etykieta" for="s-pc">Port strony z certyfikatem</label><input class="pole" id="s-pc" name="port_certyfikatu" inputmode="numeric" value="{{ konf.port_certyfikatu }}"></div>
+    </div>
+    <label class="etykieta" for="s-n">Dodatkowe nazwy / adresy (np. salon.example.pl, 10.8.0.1)</label>
+    <input class="pole" id="s-n" name="dodatkowe_nazwy" value="{{ konf.dodatkowe_nazwy|join(', ') }}">
+    <label class="etykieta" for="s-pub">Adres publiczny (opcjonalnie, np. https://salon.example.pl)</label>
+    <input class="pole" id="s-pub" name="adres_publiczny" value="{{ konf.adres_publiczny }}">
+    <button class="btn glowny szeroki mt">Zapisz udostępnianie</button>
+  </form>
+</section>
+<section class="sekcja"><h2>{{ ikona('tarcza', 20) }} Certyfikat salonu</h2>
+  {% if cert.jest %}
+  <div class="info-wiersz"><div>Certyfikat salonu ważny do <b>{{ cert.wazny_do }}</b><small>Odcisk SHA-256: <span class="odcisk">{{ cert.odcisk }}</span></small></div></div>
+  {% if cert.serwer_do %}<div class="info-wiersz"><div>Certyfikat serwera ważny do {{ cert.serwer_do }}<small>Nazwy: {{ cert.nazwy|join(', ') }}</small></div></div>{% endif %}
+  <div class="para-przyciskow mt">
+    <a class="btn drugi" href="/bezpieczenstwo/certyfikat-salonu.crt">{{ ikona('dol', 18) }} Pobierz certyfikat</a>
+    <form method="post" action="/bezpieczenstwo/certyfikat"><button class="btn drugi szeroki" name="akcja" value="odswiez">Odśwież adresy</button></form>
+  </div>
+  <form method="post" action="/bezpieczenstwo/certyfikat" class="mt" data-potwierdz="Utworzyć nowy certyfikat salonu? Trzeba go będzie zainstalować ponownie na wszystkich telefonach.">
+    <button class="btn niebezp szeroki" name="akcja" value="nowy">Utwórz nowy certyfikat salonu</button></form>
+  {% else %}
+  <p class="pusto">Certyfikat powstanie przy pierwszym uruchomieniu w trybie HTTPS.</p>
+  {% endif %}
+  <p class="male-litery wyciszone mt">Instalacja na telefonie: otwórz w telefonie adres „Instalacja certyfikatu na telefonie” z listy obok (lub zeskanuj kod QR). Strona prowadzi krok po kroku przez instalację na Androidzie i iPhonie.</p>
+</section>
+<section class="sekcja" id="adresy"><h2>{{ ikona('tel', 20) }} Adresy programu</h2>
+  {% for nazwa, url, qr in adresy %}
+  <div class="info-wiersz adres-qr">{% if qr %}<button type="button" class="qr" data-powieksz-qr aria-label="Powiększ kod QR: {{ nazwa }}">{{ qr|safe }}</button>{% endif %}
+    <div>{{ nazwa }}<small><a class="link" href="{{ url }}">{{ url }}</a></small>
+      <div class="wiersz mt">{% if qr %}<button class="btn drugi male" type="button" data-powieksz-qr>Powiększ</button>{% endif %}<button class="btn drugi male" type="button" data-kopiuj="{{ url }}">Kopiuj</button></div></div></div>
+  {% endfor %}
+  {% if karty|length > 1 or konf.adres_lan %}
+  <form method="post" action="/bezpieczenstwo/adres-lan" class="mt">
+    <label class="etykieta" for="s-lan">Adres komputera dla telefonów (w kodach QR)</label>
+    <select class="pole" id="s-lan" name="adres_lan">
+      <option value="">Automatycznie ({{ adres_lan or 'brak' }})</option>
+      {% for k in karty %}<option value="{{ k.ip }}"{{ ' selected' if k.ip == konf.adres_lan else '' }}>{{ k.ip }}{% if k.opis %} – {{ k.opis }}{% endif %}{% if k.karta and k.karta != k.opis %} ({{ k.karta }}){% endif %}{{ ' · trasa domyślna' if k.domyslny else '' }}</option>{% endfor %}
+    </select>
+    <button class="btn drugi szeroki mt">Zapisz adres</button>
+  </form>
+  {% endif %}
+  <h3 class="mt">Test połączenia</h3>
+  {% if test is not none %}
+  {% for t in test %}<div class="info-wiersz"><span class="znacznik {{ 'z-ok' if t.ok else 'z-blad' }}">{{ 'działa' if t.ok else 'brak odpowiedzi' }}</span><div>{{ t.nazwa }}<small>{{ t.adres }}</small></div></div>
+  {% else %}<p class="pusto">Nie znaleziono adresu w sieci lokalnej. Sprawdź, czy komputer jest połączony z Wi-Fi lub kablem.</p>{% endfor %}
+  {% endif %}
+  <p class="male-litery wyciszone">Program sprawdza, czy odpowiada pod adresem sieci lokalnej. Jeśli test działa, a telefon w tej samej sieci Wi-Fi nie może się połączyć, zablokować go może zapora: w Ubuntu polecenie <code>sudo ufw allow {{ konf.port }}/tcp</code>{% if konf.tryb == 'https' %} i <code>sudo ufw allow {{ konf.port_certyfikatu }}/tcp</code>{% endif %}, w Windows – zezwolenie dla programu w Zaporze Windows (sieć prywatna). Sprawdź też, czy telefon nie jest w sieci dla gości.</p>
+  <a class="btn drugi szeroki" href="/bezpieczenstwo?test=1#adresy">Sprawdź połączenie</a>
+  {% if not https and konf.tryb == 'https' %}<div class="baner mt">To okno używa połączenia bez szyfrowania. Uruchom program ponownie, aby włączyć HTTPS.</div>{% endif %}
+</section>
+</div>
+</div>
+<section class="sekcja"><h2>{{ ikona('zegar', 20) }} Dziennik logowań</h2>
+  <div style="overflow-x:auto"><table class="tabela"><thead><tr><th>Czas</th><th>Profil</th><th>Adres</th><th>Wynik</th></tr></thead><tbody>
+  {% for l in logowania %}<tr><td>{{ l.czas }}</td><td>{{ l.profil }}</td><td>{{ l.adres }}</td><td>{{ l.wynik }}</td></tr>
+  {% else %}<tr><td colspan="4" class="pusto">Brak wpisów.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

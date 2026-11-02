@@ -1,0 +1,179 @@
+{% extends "baza.html" %}
+{% block tytul %}Finanse{% endblock %}
+{% block gora %}<a class="ikona-btn tylko-telefon" href="/wiecej" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>Finanse i rozliczenia</h1>{% endblock %}
+{% block tresc %}
+<div class="filtry">{% for kl, n in zakladki %}<a class="{{ 'wyb' if kl == k else '' }}" href="/finanse?k={{ kl }}">{{ n }}</a>{% endfor %}</div>
+
+{% if k == 'kasa' %}
+<div class="nawig-tyg">
+  <a class="ikona-btn" href="/finanse?k=kasa&d={{ poprzedni }}" aria-label="Poprzedni dzień">{{ ikona('lewo') }}</a>
+  <form method="get" action="/finanse" class="rosnie"><input type="hidden" name="k" value="kasa">
+    <input class="pole" type="date" name="d" value="{{ dzien }}" max="{{ dzis }}" onchange="this.form.submit()" aria-label="Dzień"></form>
+  {% if dzien < dzis %}<a class="ikona-btn" href="/finanse?k=kasa&d={{ nastepny }}" aria-label="Następny dzień">{{ ikona('prawo') }}</a>{% endif %}
+</div>
+<div class="siatka-laptop">
+<div>
+<section class="sekcja"><h2>{{ ikona('got', 20) }} {{ dzien|data_dlugo }}</h2>
+  <div class="suma razem"><span>Utarg</span><span>{{ r['Utarg']|zl }}</span></div>
+  <div class="suma"><span>Liczba wizyt</span><b>{{ r['Liczba wizyt'] }}</b></div>
+  <div class="grupa">Płatności</div>
+  {% for kl, v in r['Płatności'].items() %}<div class="suma"><span>{{ 'BLIK' if kl == 'Blik' else kl }}</span><b>{{ v|zl }}</b></div>{% endfor %}
+  <p class="male-litery wyciszone mt">Sumę gotówki porównaj z zawartością kasy po zamknięciu salonu.</p>
+</section>
+<section class="sekcja"><h2>{{ ikona('lud', 20) }} Pracownicy</h2>
+  {% for o in r['Osoby'] %}
+  <div class="info-wiersz"><div style="flex:1">{{ o['Pracownik']|bez_przypisku }}<small>{{ o['Wizyty']|wizyt }} · damskie {{ o['Damskie']|zl(false) }} · męskie {{ o['Męskie']|zl(false) }} · sprzedaż {{ o['Sprzedaż']|zl(false) }}</small></div><b>{{ o['Razem']|zl }}</b></div>
+  {% else %}<p class="pusto">Brak rozliczonych wizyt tego dnia.</p>{% endfor %}
+</section>
+</div>
+<div>
+<section class="sekcja"><h2>{{ ikona('rach', 20) }} Wizyty</h2>
+  {% for w in r['Wizyty'] %}
+  <a class="wizyta-mini" href="/wizyta/{{ w.id }}">
+    <div class="data">{{ w.godzina or '—' }}</div>
+    <div class="t">{{ 'Klient anonimowy' if w.anonimowy else (w.imie ~ ' ' ~ w.nazwisko) }}<small>{{ w.uslugi_opis or 'Sprzedaż produktów' }} · {{ w.pracownik|bez_przypisku }} · {{ 'BLIK' if w.platnosc == 'Blik' else w.platnosc }}</small></div>
+    <b class="male-litery">{{ w.razem|zl(false) }}</b>
+  </a>
+  {% else %}<p class="pusto">Brak wizyt.</p>{% endfor %}
+</section>
+</div>
+</div>
+
+{% elif k == 'koszty' %}
+<div class="siatka-laptop">
+<div>
+<section class="sekcja"><h2>{{ ikona('plus', 20) }} Dodaj koszt</h2>
+  <form method="post" action="/finanse/koszt">
+    <div class="siatka2">
+      <div><label class="etykieta" for="k-data">Data</label><input class="pole" id="k-data" type="date" name="data" value="{{ dzis if miesiac == dzis[:7] else miesiac ~ '-01' }}" required></div>
+      <div><label class="etykieta" for="k-kw">Kwota brutto (zł)</label><input class="pole kwota" id="k-kw" name="kwota" inputmode="decimal" placeholder="0,00" required></div>
+    </div>
+    <label class="etykieta" for="k-kat">Kategoria</label>
+    <select class="pole" id="k-kat" name="kategoria">{% for kat in kategorie %}<option>{{ kat }}</option>{% endfor %}</select>
+    <label class="etykieta" for="k-opis">Opis</label><input class="pole" id="k-opis" name="opis" placeholder="np. czynsz za listopad">
+    {% if vat %}
+    <div class="siatka2">
+      <div><label class="etykieta" for="k-vat">Stawka VAT (%)</label><select class="pole" id="k-vat" name="stawka_vat">{% for s in (23, 8, 5, 0) %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></div>
+      <div><label class="etykieta" for="k-net">Kwota netto (opcjonalnie)</label><input class="pole kwota" id="k-net" name="kwota_netto" inputmode="decimal" placeholder="wyliczy się sama"></div>
+    </div>
+    {% endif %}
+    <button class="btn glowny szeroki mt">{{ ikona('plus', 19, 2.5) }} Dodaj koszt</button>
+  </form>
+  <p class="male-litery wyciszone mt">Faktury za materiały z KSeF dodają się same po przyjęciu w Magazynie.</p>
+</section>
+<section class="sekcja"><h2>Suma – {{ miesiac|miesiac }}</h2>
+  {% for kat, v in sumy.items() %}<div class="suma"><span>{{ kat }}</span><b>{{ v|zl }}</b></div>{% else %}<p class="pusto">Brak kosztów.</p>{% endfor %}
+  {% if sumy %}<div class="suma razem"><span>Razem {{ 'netto' if vat else 'brutto' }}</span><span>{{ sumy.values()|sum|zl }}</span></div>{% endif %}
+</section>
+</div>
+<div>
+<section class="sekcja"><h2>{{ ikona('rach', 20) }} Koszty</h2>
+  <form method="get" action="/finanse"><input type="hidden" name="k" value="koszty">
+    <select class="pole" name="m" onchange="this.form.submit()" aria-label="Miesiąc">{% for m in miesiace %}<option value="{{ m }}"{{ ' selected' if m == miesiac else '' }}>{{ m|miesiac }}</option>{% endfor %}</select></form>
+  {% if zamkniety %}<p class="male-litery wyciszone mt">Miesiąc jest podsumowany. Po zmianie kosztów przelicz go ponownie w zakładce Podsumowania.</p>{% endif %}
+  {% for x in koszty %}
+  <form method="post" action="/finanse/koszt/{{ x.id }}/usun" class="usluga-wiersz" data-potwierdz="Usunąć koszt {{ x.opis or x.kategoria }} ({{ x.kwota|zl }})?">
+    <input type="hidden" name="miesiac" value="{{ miesiac }}">
+    <div class="nazwa">{{ x.opis or x.kategoria }}<small class="wyciszone male-litery" style="display:block">{{ x.data|data_krotko }} · {{ x.kategoria }}{% if x.zrodlo and x.zrodlo != 'Ręcznie' %} · {{ x.zrodlo }}{% endif %}{% if vat %} · netto {{ x.kwota_netto|zl }}{% endif %}</small></div>
+    <b>{{ x.kwota|zl }}</b>
+    <button class="usun-x" aria-label="Usuń koszt">{{ ikona('x', 16, 2.4) }}</button>
+  </form>
+  {% else %}<p class="pusto">Brak kosztów w tym miesiącu.</p>{% endfor %}
+</section>
+</div>
+</div>
+
+{% elif k in ('raport', 'uslugi') %}
+<form method="get" action="/finanse" class="sekcja">
+  <input type="hidden" name="k" value="{{ k }}">
+  <div class="siatka2">
+    <div><label class="etykieta" for="o-od">Od</label><input class="pole" id="o-od" type="date" name="od" value="{{ od }}"></div>
+    <div><label class="etykieta" for="o-do">Do</label><input class="pole" id="o-do" type="date" name="do" value="{{ do }}"></div>
+  </div>
+  <button class="btn drugi szeroki mt">{{ ikona('aktualizuj', 18) }} Pokaż</button>
+</form>
+{% set s = r['Salon'] %}
+<p class="male-litery wyciszone" style="margin:0 2px 12px">{{ r['Tryb VAT'] }} Prowizja od sprzedaży: {{ r['Metoda prowizji od sprzedaży'] }}.</p>
+{% if k == 'raport' %}
+<div class="siatka-laptop">
+<div>
+<section class="sekcja"><h2>Salon</h2>
+  {% for kl in ['Przychód damskie', 'Przychód męskie', 'Przychód sprzedaż'] %}<div class="suma"><span>{{ kl }}</span><b>{{ s[kl]|zl }}</b></div>{% endfor %}
+  <div class="suma razem"><span>Przychód</span><span>{{ s['Przychód brutto']|zl }}</span></div>
+  {% for kl in ['Wynagrodzenia razem', 'Zakupy materiałów (faktury)', 'Koszty stałe'] %}<div class="suma"><span>{{ kl }}</span><b>{{ s[kl]|zl }}</b></div>{% endfor %}
+  <div class="suma razem"><span>Zysk</span><span>{{ s['Zysk netto']|zl }}</span></div>
+  <div class="suma"><span>Rentowność</span><b>{{ s['Rentowność (%)'] }} %</b></div>
+  <div class="suma"><span>Wizyty (anonimowe)</span><b>{{ s['Liczba wizyt'] }} ({{ s['Wizyty anonimowe'] }})</b></div>
+  <div class="suma"><span>Przychód na godzinę pracy</span><b>{{ s['Przychód / h']|zl }}</b></div>
+  <div class="suma"><span>Zużycie materiałów wg wizyt</span><b>{{ s['Zużycie materiałów (wg wizyt)']|zl }}</b></div>
+  <div class="suma"><span>Marża na sprzedaży</span><b>{{ s['Marża na sprzedaży']|zl }}</b></div>
+</section>
+<section class="sekcja"><h2>Płatności</h2>
+  {% for kl, v in r['Płatności'].items() %}<div class="suma"><span>{{ 'BLIK' if kl == 'Blik' else kl }}</span><b>{{ v|zl }}</b></div>{% endfor %}
+</section>
+</div>
+<div>
+<section class="sekcja"><h2>Pracownicy</h2>
+  {% for p in r['Pracownicy'] %}
+  <details class="zgoda"><summary><span class="n">{{ p['Fryzjer']|bez_przypisku }}<small class="wyciszone male-litery" style="display:block;font-weight:400">{{ p['Liczba wizyt']|wizyt }} · obrót {{ p['Łączny obrót']|zl(false) }}</small></span><b>{{ p['Do wypłaty']|zl }}</b></summary>
+    <div class="suma"><span>Prowizja</span><b>{{ p['Prowizja razem']|zl }}</b></div>
+    <div class="suma"><span>Podstawa</span><b>{{ p['Podstawa']|zl }}</b></div>
+    <div class="suma"><span>Dodatki / potrącenia</span><b>{{ p['Dodatki']|zl }} / −{{ p['Potrącenia']|zl }}</b></div>
+    <div class="suma"><span>Materiały z wizyt</span><b>{{ p['Koszt materiałów']|zl }}</b></div>
+  </details>
+  {% else %}<p class="pusto">Brak danych.</p>{% endfor %}
+  <p class="male-litery wyciszone mt">Podstawa, dodatki i potrącenia liczą się w pełnej wysokości miesiąca, w którym zaczyna się okres.</p>
+</section>
+</div>
+</div>
+{% else %}
+<section class="sekcja"><h2>{{ ikona('rach', 20) }} Opłacalność usług</h2>
+  <div style="overflow-x:auto">
+  <table class="tabela">
+    <thead><tr><th>Usługa</th><th class="liczba">Liczba</th><th class="liczba">Przychód</th><th class="liczba">Materiały</th><th class="liczba tylko-laptop-tc">Prowizje</th><th class="liczba">Zysk / h</th><th class="liczba">Zysk pełny</th></tr></thead>
+    <tbody>
+    {% for u in r['Usługi'] %}
+    <tr><td>{{ u['Usługa'] }}<small class="wyciszone" style="display:block">śr. {{ u['Średni czas (min)']|int }} min · marża {{ u['Marża bezpośrednia (%)'] }} %</small></td>
+      <td class="liczba">{{ u['Liczba wykonań'] }}</td><td class="liczba">{{ u['Przychód']|zl(false) }}</td><td class="liczba">{{ u['Koszt materiałów']|zl(false) }}</td>
+      <td class="liczba tylko-laptop-tc">{{ u['Prowizje']|zl(false) }}</td><td class="liczba">{{ u['Zysk salonu / h']|zl(false) }}</td>
+      <td class="liczba"><b style="color:{{ 'var(--danger)' if u['Zysk pełny'] < 0 else 'inherit' }}">{{ u['Zysk pełny']|zl(false) }}</b></td></tr>
+    {% else %}<tr><td colspan="7" class="pusto">Brak wykonanych usług w tym okresie.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="male-litery wyciszone mt">Zysk pełny uwzględnia materiały, prowizje oraz koszty stałe i podstawy rozdzielone proporcjonalnie do czasu pracy.</p>
+</section>
+{% endif %}
+
+{% else %}
+<div class="siatka-laptop">
+<div>
+<section class="sekcja"><h2>{{ ikona('ok', 20) }} {{ biezacy|miesiac }}</h2>
+  {% if zamkniecie_biezacego %}
+    <p class="male-litery">Miesiąc jest podsumowany ({{ zamkniecie_biezacego.data_zamkniecia[:16] }}, wersja {{ zamkniecie_biezacego.wersja }}).</p>
+  {% elif stan.mozna %}
+    <p class="male-litery">Salon jest już zamknięty{% if stan.godzina %} (według grafiku do {{ stan.godzina }}){% endif %}. Sprawdź, czy wszystkie wizyty są rozliczone.</p>
+    <form method="post" action="/miesiac/zamknij" class="mt" data-potwierdz="Podsumować {{ biezacy|miesiac }}? Raport zapisze utarg, koszty i wynagrodzenia. Później możesz go przeliczyć ponownie.">
+      <input type="hidden" name="miesiac" value="{{ biezacy }}">
+      <button class="btn akcent duzy szeroki">{{ ikona('ok', 20, 2.5) }} Podsumuj {{ biezacy|miesiac }}</button></form>
+  {% elif stan.ostatni_dzien %}
+    <div class="info-wiersz"><span class="ik">{{ ikona('zegar', 20) }}</span><div>Przycisk podsumowania pojawi się po zamknięciu salonu o {{ stan.godzina }} (według grafiku).<small>Jeśli go nie użyjesz, program podsumuje miesiąc automatycznie 1. dnia następnego miesiąca.</small></div></div>
+  {% else %}
+    <p class="male-litery wyciszone">Przycisk podsumowania pojawi się ostatniego dnia miesiąca po zamknięciu salonu według grafiku. Jeśli go nie użyjesz, program podsumuje miesiąc automatycznie 1. dnia następnego miesiąca.</p>
+  {% endif %}
+  <a class="btn szeroki mt" href="/miesiac/{{ biezacy }}">Podgląd i dodatki do wynagrodzeń</a>
+</section>
+</div>
+<div>
+<section class="sekcja"><h2>{{ ikona('rach', 20) }} Podsumowane miesiące</h2>
+  {% for z in zamkniecia %}
+  <div class="info-wiersz"><a href="/miesiac/{{ z.miesiac }}" style="flex:1">{{ z.miesiac|miesiac }}<small>{{ z.sposob }} · wersja {{ z.wersja }} · zysk {{ z.zysk|zl(false) }}</small></a>
+    <b>{{ z.przychod|zl(false) }}</b>
+    <a class="btn" href="/miesiac/{{ z.miesiac }}/pdf" target="_blank" aria-label="PDF {{ z.miesiac|miesiac }}">PDF</a>
+    <a class="btn tylko-laptop" href="/miesiac/{{ z.miesiac }}/csv" aria-label="CSV {{ z.miesiac|miesiac }}">CSV</a></div>
+  {% else %}<p class="pusto">Żaden miesiąc nie jest jeszcze podsumowany.</p>{% endfor %}
+</section>
+</div>
+</div>
+{% endif %}
+{% endblock %}

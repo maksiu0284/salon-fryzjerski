@@ -1,0 +1,6 @@
+{% extends "baza.html" %}
+{% block tytul %}Rezerwacja – {{ ustawienia.nazwa_salonu }}{% endblock %}
+{% block gora %}<a class="ikona-btn" href="/kalendarz" aria-label="Wróć do kalendarza">{{ ikona('lewo') }}</a><h1>Rezerwacja</h1>{% endblock %}
+{% block tresc %}
+<section class="sekcja pelny-arkusz" data-pelna-strona>{% include szablon_fragmentu %}</section>
+{% endblock %}

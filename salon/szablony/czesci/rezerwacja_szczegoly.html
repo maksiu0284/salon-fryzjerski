@@ -1,0 +1,58 @@
+{% set wlasna = uzytkownik.czy_wlasciciel or r.pracownik_id == uzytkownik.id %}
+<div class="szczegoly-rezerwacji">
+<h3><span>{{ r.imie }} {{ r.nazwisko }}</span>
+  {% if r.status == 'Rozliczona' %}<span class="znacznik z-ok">Rozliczona</span>
+  {% elif r.status == 'Nie przyszedł' %}<span class="znacznik z-warn">Nie przyszła</span>
+  {% elif r.status == 'Odwołana' %}<span class="znacznik z-blad">Odwołana</span>
+  {% else %}<span class="znacznik z-plan">Zaplanowana</span>{% endif %}
+</h3>
+<div class="info-wiersz"><span class="ik">{{ ikona('zegar', 20) }}</span><div>{{ r.data|data_krotko }}, {{ r.godzina }}–{{ r.koniec }}<small>{{ r.czas_min }} min</small></div></div>
+<div class="info-wiersz kolor-{{ r.kolor }}"><span class="ik">{{ ikona('rach', 20) }}</span><div>{{ r.uslugi_opis or 'Usługa do ustalenia' }}<small><span class="kropka-f"></span>{{ r.pracownik|bez_przypisku }}</small></div></div>
+{% if r.telefon %}
+<div class="info-wiersz"><span class="ik">{{ ikona('tel', 20) }}</span><div>{{ r.telefon|telefon }}
+  <small>Zgoda na SMS: {{ 'tak' if r.klient and r.klient.zgoda_sms_przypomnienia == 1 else ('nie' if r.klient and r.klient.zgoda_sms_przypomnienia == 0 else 'brak informacji') }}{% if r.nieobecnosci %} · {{ r.nieobecnosci }} {{ 'nieobecność' if r.nieobecnosci == 1 else 'nieobecności' }} w historii{% endif %}{% if r.sms_wyslany %} · SMS wysłany {{ r.sms_wyslany[:16] }}{% endif %}</small></div></div>
+{% else %}
+<div class="info-wiersz"><span class="ik">{{ ikona('tel', 20) }}</span><div class="wyciszone">Brak numeru telefonu<small>Bez numeru nie można wysłać przypomnienia SMS.</small></div></div>
+{% endif %}
+{% if r.notatki %}<div class="info-wiersz"><span class="ik">{{ ikona('olowek', 20) }}</span><div>{{ r.notatki }}</div></div>{% endif %}
+{% if r.nieobecnosci >= 2 and r.status == 'Zaplanowana' %}<div class="ostrz">{{ ikona('uwaga', 16) }}<span>Ta klientka {{ r.nieobecnosci }} razy nie przyszła na umówioną wizytę.</span></div>{% endif %}
+{% if r.kolizje and r.status == 'Zaplanowana' %}<div class="ostrz">{{ ikona('uwaga', 16) }}<span>Koliduje z: {{ r.kolizje|join('; ') }}</span></div>{% endif %}
+{% if r.poprzednia %}
+<div class="wizyta-mini">
+  <div class="data">{{ r.poprzednia.data[8:10] }}.{{ r.poprzednia.data[5:7] }}<small>{{ r.poprzednia.data[:4] }}</small></div>
+  <div class="t">Poprzednio: {{ r.poprzednia.uslugi|map(attribute='nazwa')|join(' + ') or '—' }}
+    <small>{{ r.poprzednia.pracownik|bez_przypisku }}{% if r.poprzednia.materialy %} · {% for m in r.poprzednia.materialy %}{{ m.nazwa }} {{ m.ilosc|ilosc }}{{ ', ' if not loop.last else '' }}{% endfor %}{% endif %}{% if r.poprzednia.uwagi %} · {{ r.poprzednia.uwagi }}{% endif %}</small></div>
+</div>
+{% endif %}
+
+{% if r.status == 'Zaplanowana' %}
+  {% if wlasna and r.data <= dzis %}
+  <a class="btn glowny duzy szeroki mt" href="/rozlicz?rezerwacja={{ r.id }}">{{ ikona('rach', 20) }} Rozlicz wizytę</a>
+  {% endif %}
+  <div class="siatka2 mt">
+    <button type="button" class="btn" hx-get="/rezerwacja/{{ r.id }}/edycja" hx-target="#arkusz-tresc">{{ ikona('olowek', 19) }} Edytuj</button>
+    <button type="button" class="btn" hx-get="/rezerwacja/{{ r.id }}/przenies" hx-target="#arkusz-tresc">{{ ikona('zegar', 19) }} Przenieś</button>
+    {% if sms and not (r.klient and r.klient.zgoda_sms_przypomnienia == 0) %}
+    <a class="btn" href="{{ sms }}" data-sms="/rezerwacja/{{ r.id }}/sms">{{ ikona('sms', 19) }} SMS</a>
+    {% elif r.telefon %}<span class="btn" aria-disabled="true" style="opacity:.55" title="Klient nie zgodził się na SMS">{{ ikona('sms', 19) }} Bez zgody</span>
+    {% endif %}
+    {% if r.telefon %}<a class="btn" href="tel:{{ r.telefon }}">{{ ikona('sluchawka', 19) }} Zadzwoń</a>{% endif %}
+    {% if r.data <= dzis %}
+    <form method="post" action="/rezerwacja/{{ r.id }}/status"><input type="hidden" name="status" value="nieobecny">
+      <button class="btn szeroki">{{ ikona('x', 19) }} Nie przyszła</button></form>
+    {% endif %}
+  </div>
+  <a class="btn niebezp szeroki mt" href="/rezerwacja/{{ r.id }}/usun" data-otworz="okno-usun-{{ r.id }}">{{ ikona('kosz', 19) }} Usuń rezerwację</a>
+{% elif r.status == 'Nie przyszedł' %}
+  <form method="post" action="/rezerwacja/{{ r.id }}/status" class="mt"><input type="hidden" name="status" value="zaplanowana">
+    <button class="btn drugi szeroki">{{ ikona('aktualizuj', 19) }} Cofnij: jednak przyszła</button></form>
+  <a class="btn niebezp szeroki mt" href="/rezerwacja/{{ r.id }}/usun" data-otworz="okno-usun-{{ r.id }}">{{ ikona('kosz', 19) }} Usuń rezerwację</a>
+{% elif r.status == 'Rozliczona' and r.wizyta_id %}
+  <a class="btn drugi szeroki mt" href="/wizyta/{{ r.wizyta_id }}">{{ ikona('rach', 19) }} Pokaż rozliczenie</a>
+{% endif %}
+{% if not panel %}<button type="button" class="btn szeroki mt" data-zamknij>Zamknij</button>{% endif %}
+
+<dialog id="okno-usun-{{ r.id }}" class="okno">
+  {% include "czesci/rezerwacja_usun_formularz.html" %}
+</dialog>
+</div>

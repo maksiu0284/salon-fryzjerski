@@ -1,0 +1,45 @@
+{% extends "baza.html" %}
+{% block tytul %}Faktura {{ f.numer }}{% endblock %}
+{% block gora %}<a class="ikona-btn" href="/magazyn?k=ksef" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>{{ 'Korekta' if f.korekta else 'Faktura' }} {{ f.numer }}</h1>{% endblock %}
+{% block tresc %}
+{% if przyjeta %}<div class="baner">Ta faktura została już przyjęta. Program nie przyjmie jej drugi raz, aby nie zdublować stanów i kosztu.</div>{% endif %}
+<section class="sekcja"><h2>{{ ikona('rach', 20) }} Dane faktury</h2>
+  <div class="siatka3">
+    <div class="info-wiersz"><div>Sprzedawca<small>{{ f.sprzedawca }}{% if f.nip_sprzedawcy %} · NIP {{ f.nip_sprzedawcy }}{% endif %}</small></div></div>
+    <div class="info-wiersz"><div>Data<small>{{ f.data|data_pl if f.data else '–' }}{% if f.numer_ksef %} · KSeF {{ f.numer_ksef }}{% endif %}</small></div></div>
+    <div class="info-wiersz"><div>Kwota<small>netto {{ f.kwota_netto|zl }} · VAT {{ f.kwota_vat|zl }} · brutto <b>{{ f.kwota_brutto|zl }}</b>{% if f.waluta != 'PLN' %} ({{ f.waluta }}){% endif %}</small></div></div>
+  </div>
+  <p class="male-litery wyciszone">Koszt zostanie dopisany w Finansach {{ 'w kwocie netto (salon jest płatnikiem VAT)' if vat else 'w kwocie brutto' }}. {% if f.korekta %}Ujemne ilości zmniejszą stan magazynu.{% endif %}</p>
+</section>
+<form method="post" action="/magazyn/ksef/{{ token }}">
+<section class="sekcja"><h2>{{ ikona('magazyn', 20) }} Pozycje ({{ f.pozycje|length }})</h2>
+  <p class="male-litery wyciszone">Każdą pozycję przypisz do produktu z magazynu albo wybierz „pomiń” (np. usługa, transport). Propozycje programu trzeba wybrać samodzielnie – nic nie jest przyjmowane bez Twojej decyzji, oprócz dopasowań zapamiętanych wcześniej. Przelicznik: ile jednostek magazynowych to 1 sztuka z faktury (np. karton 6 szt. → 6, tuba 60 ml przy stanie w ml → 60).</p>
+  {% for p in f.pozycje %}
+  <div class="usluga-wiersz" style="display:block;padding:12px 0;border-bottom:1px solid var(--border)">
+    <div class="wiersz" style="justify-content:space-between;align-items:flex-start">
+      <b>{{ p.nr }}. {{ p.nazwa }}</b>
+      <span class="znacznik {{ 'z-ok' if p.zapamietane else ('z-warn' if p.propozycja_id else 'z-blad') }}">{{ 'zapamiętane' if p.zapamietane else ('propozycja ' ~ (p.pewnosc * 100)|round|int ~ '%' if p.propozycja_id else 'brak dopasowania') }}</span>
+    </div>
+    <small class="wyciszone">{{ p.ilosc|ilosc }} {{ p.jednostka }} × {{ (p.cena_netto if vat else p.cena_brutto)|zl }} {{ 'netto' if vat else 'brutto' }} = {{ (p.wartosc_netto if vat else p.wartosc_brutto)|zl }} · VAT {{ p.stawka }}{% if p.indeks %} · indeks {{ p.indeks }}{% endif %}{% if p.gtin %} · EAN {{ p.gtin }}{% endif %}</small>
+    {% if p.propozycja_id and not p.zapamietane %}<p class="male-litery" style="margin:6px 0 0">Propozycja: <b>{{ p.propozycja_nazwa }}</b></p>{% endif %}
+    <div class="siatka3 mt">
+      <div><label class="etykieta" for="pr-{{ p.nr }}">Produkt w magazynie</label>
+        <select class="pole" id="pr-{{ p.nr }}" name="produkt_{{ p.nr }}" required data-podpowiedzi>
+          <option value="" {{ '' if p.zapamietane else 'selected' }} disabled>– wybierz –</option>
+          <option value="pomin">pomiń tę pozycję</option>
+          {% if p.propozycja_id and not p.zapamietane %}<option value="{{ p.propozycja_id }}">Propozycja: {{ p.propozycja_nazwa }}</option>{% endif %}
+          {% for pr in produkty %}<option value="{{ pr.id }}" {{ 'selected' if p.zapamietane and pr.id == p.propozycja_id else '' }}>{{ pr.nazwa }} ({{ pr.jednostka }})</option>{% endfor %}
+        </select></div>
+      <div><label class="etykieta" for="pp-{{ p.nr }}">Przelicznik</label><input class="pole kwota" id="pp-{{ p.nr }}" name="przelicznik_{{ p.nr }}" inputmode="decimal" value="{{ p.przelicznik|ilosc }}"></div>
+      <div><label class="wybor-pola" style="margin-top:28px"><input type="checkbox" name="zapamietaj_{{ p.nr }}" value="1" {{ 'checked' if p.zapamietane else '' }}> Zapamiętaj dla tego dostawcy</label></div>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+<div class="para-przyciskow">
+  <button class="btn drugi" name="anuluj" value="1" formnovalidate>Anuluj</button>
+  {% if not przyjeta %}<button class="btn glowny duzy" data-potwierdz-przycisk="Przyjąć fakturę na stan i dopisać koszt?">{{ ikona('ok', 20, 2.5) }} Przyjmij</button>{% endif %}
+</div>
+</form>
+<p class="male-litery wyciszone mt"><a class="link" href="/magazyn/nowy" target="_blank">Dodaj brakujący produkt</a> w nowej karcie, a potem odśwież tę stronę.</p>
+{% endblock %}

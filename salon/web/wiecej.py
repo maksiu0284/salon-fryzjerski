@@ -1,0 +1,173 @@
+import csv
+import io
+import re
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import FileResponse, Response
+
+from ..baza import ustawienia, wiersze
+from ..logika import pdf as dokumenty, rozliczenia, wizyty
+from ..logika.pracownicy import lista_pracownikow
+from ..logika.zdjecia import sciezka_zdjecia
+from ..narzedzia import dzisiaj, nazwa_miesiaca, poprzedni_miesiac
+from .wspolne import baza, formularz, komunikat, pdf, pobranie, przekieruj, strona, wymagaj
+
+trasy = APIRouter()
+MOTYWY = [("jasny", "Jasny", "slonce"), ("ciemny", "Ciemny", "ksiezyc"), ("systemowy", "Auto", "tel")]
+MENU = [
+    ("/finanse", "got", "Finanse i rozliczenia", "Kasa dnia, koszty, raporty, analiza usług, podsumowania", True),
+    ("/magazyn", "magazyn", "Magazyn", "Stany, dostawy, faktury KSeF, zamówienia", False),
+    ("/grafik", "kal", "Grafik", "Godziny pracy i dni wolne", True),
+    ("/kadra", "lud", "Kadra i cennik", "Pracownicy, PIN, stawki, usługi", True),
+    ("/rodo", "tarcza", "RODO", "Klauzula, zgody do podpisu, nieaktywni klienci", True),
+    ("/ustawienia", "olowek", "Ustawienia salonu", "Godziny, VAT, prowizje, SMS (tryb administratora)", True),
+    ("/bezpieczenstwo", "tarcza", "Bezpieczeństwo i dostęp", "Hasło, kod odzyskiwania, HTTPS, logowania", True),
+    ("/kopie", "dol", "Kopie zapasowe", "Harmonogram, ręczna kopia, przywracanie", True),
+]
+MIESIAC = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
+@trasy.get("/wiecej")
+async def wiecej(request: Request, conn=Depends(baza)):
+    uzytkownik = wymagaj(request, conn)
+    kontekst = {"uzytkownik": uzytkownik, "motywy": MOTYWY, "menu": MENU,
+                "admin_zostalo": uzytkownik["admin_zostalo"]}
+    if uzytkownik["admin"]:
+        biezacy = dzisiaj().isoformat()[:7]
+        kontekst.update({
+            "biezacy": biezacy, "poprzedni": poprzedni_miesiac(dzisiaj()),
+            "zamkniecie_biezacego": rozliczenia.zamkniecie(conn, biezacy),
+            "stan": rozliczenia.stan_przycisku_zamkniecia(conn),
+            "zamkniecia": rozliczenia.lista_zamkniec(conn)[:12],
+        })
+    return strona(request, "wiecej.html", conn, kontekst)
+
+
+@trasy.post("/motyw")
+async def zmien_motyw(request: Request, conn=Depends(baza)):
+    wymagaj(request, conn)
+    f = await formularz(request)
+    if f.get("motyw") in {m[0] for m in MOTYWY}:
+        request.session["motyw"] = f["motyw"]
+    return przekieruj("/wiecej")
+
+
+@trasy.post("/miesiac/zamknij")
+async def zamknij(request: Request, conn=Depends(baza)):
+    uzytkownik = wymagaj(request, conn, wlascicielka=True)
+    f = await formularz(request)
+    miesiac = f.get("miesiac") or dzisiaj().isoformat()[:7]
+    if not MIESIAC.match(miesiac) or miesiac > dzisiaj().isoformat()[:7]:
+        komunikat(request, "Niepoprawny miesiąc.", "blad")
+        return przekieruj("/wiecej")
+    istnieje = rozliczenia.zamkniecie(conn, miesiac)
+    if miesiac == dzisiaj().isoformat()[:7] and not istnieje and not rozliczenia.mozna_zamknac_recznie(conn):
+        stan = rozliczenia.stan_przycisku_zamkniecia(conn)
+        if stan["ostatni_dzien"]:
+            tekst = f"Bieżący miesiąc można podsumować po zamknięciu salonu o {stan['godzina']} (według grafiku)."
+        else:
+            tekst = ("Bieżący miesiąc można podsumować ostatniego dnia miesiąca po zamknięciu salonu według grafiku. "
+                     "Jeśli tego nie zrobisz, program zrobi to sam 1. dnia następnego miesiąca.")
+        komunikat(request, tekst, "info")
+        return przekieruj("/wiecej")
+    sposob = rozliczenia.SPOSOB_KOREKTA if istnieje else rozliczenia.SPOSOB_RECZNY
+    raport = rozliczenia.zamknij_miesiac(conn, miesiac, sposob, uzytkownik["nazwa"])
+    komunikat(request, f"Podsumowano {nazwa_miesiaca(miesiac).lower()} (wersja {raport['Wersja']}).")
+    return przekieruj(f"/miesiac/{miesiac}")
+
+
+@trasy.get("/miesiac/{miesiac}/pdf")
+async def raport_pdf(miesiac: str, request: Request, conn=Depends(baza)):
+    wymagaj(request, conn, wlascicielka=True)
+    if not MIESIAC.match(miesiac):
+        return przekieruj("/wiecej")
+    z = rozliczenia.zamkniecie(conn, miesiac)
+    raport = z["raport"] if z and z.get("raport") else rozliczenia.raport_miesiaca(conn, miesiac)
+    salon = ustawienia(conn).get("nazwa_salonu", "Salon")
+    return pdf(dokumenty.raport_miesiaca(raport, salon, z), f"podsumowanie_{miesiac}.pdf")
+
+
+@trasy.get("/miesiac/{miesiac}/csv")
+async def raport_csv(miesiac: str, request: Request, conn=Depends(baza)):
+    wymagaj(request, conn, wlascicielka=True)
+    if not MIESIAC.match(miesiac):
+        return przekieruj("/wiecej")
+    z = rozliczenia.zamkniecie(conn, miesiac)
+    raport = z["raport"] if z and z.get("raport") else rozliczenia.raport_miesiaca(conn, miesiac)
+    return pobranie(csv_raportu(raport), f"podsumowanie_{miesiac}.csv", "text/csv; charset=utf-8")
+
+
+def csv_raportu(r: dict) -> bytes:
+    bufor = io.StringIO()
+    zapis = csv.writer(bufor, delimiter=";")
+    zapis.writerow(["Podsumowanie", r["Nazwa miesiąca"]])
+    zapis.writerow(["Tryb VAT", r["Tryb VAT"]])
+    zapis.writerow(["Prowizja od sprzedaży", r["Metoda prowizji od sprzedaży"]])
+    zapis.writerow([])
+    zapis.writerow(["Salon", "Wartość"])
+    for k, v in r["Salon"].items():
+        zapis.writerow([k, str(v).replace(".", ",")])
+    zapis.writerow([])
+    zapis.writerow(["Płatności", "Kwota"])
+    for k, v in r["Płatności"].items():
+        zapis.writerow([k, str(v).replace(".", ",")])
+    zapis.writerow([])
+    kolumny = ["Fryzjer", "Liczba wizyt", "Łączny obrót", "Podstawa", "Prowizja razem", "Dodatki", "Potrącenia",
+               "Do wypłaty"]
+    zapis.writerow(kolumny)
+    for p in r["Pracownicy"]:
+        zapis.writerow([str(p.get(k, "")).replace(".", ",") if k != "Fryzjer" else p[k] for k in kolumny])
+    zapis.writerow([])
+    zapis.writerow(["Data", "Kategoria", "Opis", "Kwota"])
+    for k in r["Pozycje kosztów"]:
+        zapis.writerow([k["Data"], k["Kategoria"], k["Opis"], str(k["Kwota"]).replace(".", ",")])
+    return ("\ufeff" + bufor.getvalue()).encode("utf-8")
+
+
+@trasy.get("/miesiac/{miesiac}")
+async def raport_miesiaca(miesiac: str, request: Request, conn=Depends(baza)):
+    uzytkownik = wymagaj(request, conn, wlascicielka=True)
+    if not MIESIAC.match(miesiac):
+        return przekieruj("/wiecej")
+    z = rozliczenia.zamkniecie(conn, miesiac)
+    raport = z["raport"] if z and z.get("raport") else rozliczenia.raport_miesiaca(conn, miesiac)
+    skladniki = wiersze(conn, "SELECT * FROM skladniki_wynagrodzen WHERE miesiac = ? ORDER BY id", (miesiac,))
+    return strona(request, "miesiac.html", conn, {
+        "uzytkownik": uzytkownik, "miesiac": miesiac, "z": z, "r": raport, "skladniki": skladniki,
+        "zespol": lista_pracownikow(conn), "biezacy": dzisiaj().isoformat()[:7],
+        "stan": rozliczenia.stan_przycisku_zamkniecia(conn), "zamkniety": wizyty.czy_miesiac_zamkniety(conn, miesiac),
+    })
+
+
+@trasy.post("/miesiac/{miesiac}/skladnik")
+async def dodaj_skladnik(miesiac: str, request: Request, conn=Depends(baza)):
+    uzytkownik = wymagaj(request, conn, wlascicielka=True)
+    f = await formularz(request)
+    if not MIESIAC.match(miesiac):
+        return przekieruj("/wiecej")
+    try:
+        if f.get("usun"):
+            rozliczenia.usun_skladnik(conn, int(f["usun"]), uzytkownik["nazwa"])
+            komunikat(request, "Usunięto składnik wynagrodzenia.")
+        else:
+            rozliczenia.dodaj_skladnik(conn, miesiac, int(f.get("pracownik_id") or 0), f.get("typ", ""),
+                                       f.get("opis", ""), f.get("kwota"), uzytkownik["nazwa"])
+            komunikat(request, f"Dodano: {f.get('typ', '').lower()}.")
+        if wizyty.czy_miesiac_zamkniety(conn, miesiac):
+            komunikat(request, "Miesiąc był już podsumowany – użyj przycisku Przelicz ponownie, aby uwzględnić zmianę.",
+                      "info")
+    except (ValueError, KeyError) as blad:
+        komunikat(request, str(blad), "blad")
+    return przekieruj(f"/miesiac/{miesiac}#skladniki")
+
+
+@trasy.get("/zdjecie/{wizyta_id}/{rodzaj}")
+async def zdjecie(wizyta_id: int, rodzaj: str, request: Request, conn=Depends(baza)):
+    uzytkownik = wymagaj(request, conn)
+    w = wizyty.pobierz(conn, wizyta_id)
+    if not w or rodzaj not in ("przed", "po"):
+        return Response(status_code=404)
+    sciezka = sciezka_zdjecia(w[f"foto_{rodzaj}"])
+    if not sciezka:
+        return Response(status_code=404)
+    return FileResponse(sciezka, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})

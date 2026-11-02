@@ -1,0 +1,178 @@
+{% extends "baza.html" %}
+{% block tytul %}Kalendarz – {{ ustawienia.nazwa_salonu }}{% endblock %}
+{% block klasa_tresci %}kalendarz-laptop{% endblock %}
+
+{% macro kropki_dnia(d) -%}
+{%- set lista = kropki.get(d.isoformat(), []) -%}
+<span class="kropki"{% if lista %} title="{% for k in lista %}{{ k.nazwa }}: {{ k.liczba|wizyt }}{{ ', ' if not loop.last else '' }}{% endfor %}"{% endif %}>
+  {%- for k in lista[:4] %}<i class="kropka kolor-{{ k.kolor }}"></i>{% endfor %}{% if lista|length > 4 %}<b>+{{ lista|length - 4 }}</b>{% endif -%}
+</span>
+{%- endmacro %}
+
+{% macro karta(r, z_fryzjerka=false) %}
+<button type="button" class="karta kolor-{{ r.kolor }}{{ ' rozliczona' if r.status == 'Rozliczona' else '' }}{{ ' nieobecny' if r.status == 'Nie przyszedł' else '' }}"
+        hx-get="/rezerwacja/{{ r.id }}" hx-target="#arkusz-tresc">
+  <div class="rz1">
+    <span class="klient">{{ r.imie }} {{ r.nazwisko }}</span>
+    {% if r.status == 'Rozliczona' %}<span class="znacznik z-ok">{{ ikona('ok', 13, 3) }} Rozliczona</span>
+    {% elif r.status == 'Nie przyszedł' %}<span class="znacznik z-warn">Nie przyszła</span>
+    {% elif r.kolizja %}<span class="znacznik z-warn">{{ ikona('uwaga', 13, 2.5) }} Kolizja</span>
+    {% else %}<span class="znacznik z-plan">Zaplanowana</span>{% endif %}
+  </div>
+  <div class="opis">{{ r.godzina }}–{{ r.koniec }} · {{ r.uslugi_opis or 'Usługa do ustalenia' }}{% if z_fryzjerka %} · {{ r.pracownik|bez_przypisku }}{% endif %}</div>
+  {% if r.kolizja and r.status == 'Zaplanowana' %}<div class="ostrz">{{ ikona('uwaga', 16) }}<span>Nachodzi na inną wizytę tej fryzjerki</span></div>{% endif %}
+  {% if r.sms_wyslany and r.status == 'Zaplanowana' %}<div class="opis">{{ ikona('sms', 14) }} SMS wysłany</div>{% endif %}
+</button>
+{% endmacro %}
+
+{% macro lista(k, z_fryzjerka=false) %}
+  {% for poz in k.pozycje %}
+  <div class="slot">
+    <div class="godz">{{ poz.godzina }}</div>
+    {% if poz.typ == 'r' %}{{ karta(poz.r, z_fryzjerka) }}
+    {% else %}
+    <button type="button" class="wolne" hx-get="/rezerwacja/nowa?d={{ iso }}&g={{ poz.godzina }}&p={{ k.p.id }}" hx-target="#arkusz-tresc">
+      {{ ikona('plus', 18, 2.5) }} Wolne {{ poz.godzina }}–{{ poz.do }}</button>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="pusto">Brak wizyt w tym dniu.</div>
+  {% endfor %}
+{% endmacro %}
+
+{% block gora %}
+<div class="gora-telefon">
+  <h1>Kalendarz</h1>
+  <a class="ikona-btn" href="/szukaj" aria-label="Szukaj wizyt">{{ ikona('szukaj') }}</a>
+  <a class="awatar kolor-{{ uzytkownik.kolor }}" href="/wiecej" aria-label="Mój profil">{{ uzytkownik.nazwa|bez_przypisku|inicjaly }}</a>
+</div>
+<div class="gora-laptop">
+  <a class="ikona-btn" href="/kalendarz?d={{ poprzedni_dzien }}" aria-label="Poprzedni dzień">{{ ikona('lewo') }}</a>
+  <a class="ikona-btn" href="/kalendarz?d={{ nastepny_dzien }}" aria-label="Następny dzień">{{ ikona('prawo') }}</a>
+  <h1>{{ dzien|data_dlugo }}</h1>
+  {% if dzien != dzis %}<a class="btn" href="/kalendarz?d={{ dzis.isoformat() }}">Dziś</a>{% endif %}
+  <div class="lszuk-box">
+    <form class="wybor lszuk" action="/szukaj" method="get" role="search">{{ ikona('szukaj', 20) }}<input type="search" name="q" autocomplete="off" placeholder="Szukaj: telefon, imię lub nazwisko" aria-label="Szukaj wizyt"
+      hx-get="/szukaj" hx-trigger="input[target.value.trim().length > 1] changed delay:350ms" hx-target="#lszuk-wyniki" hx-select="#wyniki" hx-swap="innerHTML"></form>
+    <div id="lszuk-wyniki" class="lszuk-wyniki" aria-live="polite"></div>
+  </div>
+  <button type="button" class="btn akcent" hx-get="/rezerwacja/nowa?d={{ iso }}" hx-target="#arkusz-tresc">{{ ikona('plus', 20, 2.5) }} Nowa rezerwacja</button>
+</div>
+{% endblock %}
+
+{% block tresc %}
+<div class="tylko-telefon" style="padding-top:2px">
+  <div class="nawig-tyg">
+    <a class="ikona-btn" href="/kalendarz?d={{ poprzedni_tydzien }}&widok={{ widok }}" aria-label="Poprzedni tydzień">{{ ikona('lewo') }}</a>
+    <span class="tytul">{{ mini.nazwa }}</span>
+    {% if dzien != dzis %}<a class="btn" href="/kalendarz?d={{ dzis.isoformat() }}&widok={{ widok }}" style="min-height:44px">Dziś</a>{% endif %}
+    <a class="ikona-btn" href="/kalendarz?d={{ nastepny_tydzien }}&widok={{ widok }}" aria-label="Następny tydzień">{{ ikona('prawo') }}</a>
+  </div>
+  <div class="dni">
+    {% for d in tydzien %}
+    <a class="dzien{{ ' wybrany' if d == dzien else '' }}{{ ' dzis' if d == dzis else '' }}" href="/kalendarz?d={{ d.isoformat() }}&widok={{ widok }}" aria-label="{{ d|data_dlugo }}">
+      <small>{{ skroty[d.weekday()] }}</small><b>{{ d.day }}</b>{{ kropki_dnia(d) }}
+    </a>
+    {% endfor %}
+  </div>
+  <div class="przelacznik" role="tablist">
+    <a role="tab" class="{{ 'aktywny' if widok == 'moj' else '' }}" href="/kalendarz?d={{ iso }}&widok=moj">Mój dzień</a>
+    <a role="tab" class="{{ 'aktywny' if widok == 'salon' else '' }}" href="/kalendarz?d={{ iso }}&widok=salon">Cały salon</a>
+  </div>
+  {% if widok == 'moj' %}
+    {% set k = moja_kolumna %}
+    <div class="naglowek-dnia"><b>{{ dzien|data_dlugo }}</b>
+      <span>{% if k %}{{ k.rezerwacje|selectattr('status', 'ne', 'Odwołana')|list|length|wizyt }} · {{ k.opis_grafiku }}{% else %}Wolne{% endif %}</span></div>
+    {% if k %}{{ lista(k) }}{% else %}<div class="pusto">W tym dniu masz wolne według grafiku.</div>{% endif %}
+  {% else %}
+    <div class="naglowek-dnia"><b>{{ dzien|data_dlugo }}</b><span>{{ podsumowanie.wizyt|wizyt }}</span></div>
+    {% for k in kolumny %}
+      <div class="grupa-fryzjerki kolor-{{ k.p.kolor }}"><span class="kropka-f"></span>{{ k.p.nazwa|bez_przypisku }} <small>{{ k.opis_grafiku }}</small></div>
+      {{ lista(k, false) }}
+    {% else %}
+      <div class="pusto">Nikt nie pracuje w tym dniu według grafiku.</div>
+    {% endfor %}
+  {% endif %}
+  {% if uzytkownik.admin and podsumowanie.sumy and podsumowanie.sumy.liczba %}
+  <div class="sekcja mt">
+    <h2>Utarg dnia <span class="prawo znacznik z-plan">tylko dla właścicielki</span></h2>
+    <div class="suma"><span>Gotówka</span><b>{{ podsumowanie.sumy.gotowka|zl }}</b></div>
+    <div class="suma"><span>Karta</span><b>{{ podsumowanie.sumy.karta|zl }}</b></div>
+    <div class="suma"><span>BLIK</span><b>{{ podsumowanie.sumy.blik|zl }}</b></div>
+    <div class="suma razem"><span>Razem ({{ podsumowanie.sumy.liczba|wizyt }})</span><span>{{ podsumowanie.sumy.razem|zl }}</span></div>
+  </div>
+  {% endif %}
+  <button type="button" class="fab" hx-get="/rezerwacja/nowa?d={{ iso }}" hx-target="#arkusz-tresc">{{ ikona('plus', 22, 2.5) }} Nowa wizyta</button>
+</div>
+
+<div class="tylko-laptop kal-laptop">
+  <div class="lsiatka-wrap">
+    <div class="losgodz" style="height:{{ (godz_do - godz_od) * H }}px">
+      {% for g in range(godz_od, godz_do + 1) %}<div class="lgodz" style="top:{{ (g - godz_od) * H }}px">{{ g }}:00</div>{% endfor %}
+    </div>
+    {% for k in kolumny %}
+    <div class="lkol kolor-{{ k.p.kolor }}">
+      <div class="lnag"><span class="awatar" style="width:34px;height:34px;font-size:13px">{{ k.p.nazwa|bez_przypisku|inicjaly }}</span>
+        <div style="min-width:0"><b>{{ k.p.nazwa|bez_przypisku }}</b><small>{{ k.opis_grafiku }}</small></div></div>
+      <div class="lsiatka" style="height:{{ (godz_do - godz_od) * H }}px">
+        {% set od_min = minuty(k.od) or godz_od * 60 %}{% set do_min = minuty(k.do) or godz_do * 60 %}
+        {% if od_min > godz_od * 60 %}<div class="poza-grafikiem" style="top:0;height:{{ (od_min - godz_od * 60) / 60 * H }}px"></div>{% endif %}
+        {% if do_min < godz_do * 60 %}<div class="poza-grafikiem" style="top:{{ (do_min - godz_od * 60) / 60 * H }}px;bottom:0"></div>{% endif %}
+        {% for pol in range(godz_od * 2, godz_do * 2) %}
+          <button type="button" class="wolny-klik" style="top:{{ (pol - godz_od * 2) * H / 2 }}px" aria-label="Nowa rezerwacja {{ godzina_z_minut(pol * 30) }}"
+                  hx-get="/rezerwacja/nowa?d={{ iso }}&g={{ godzina_z_minut(pol * 30) }}&p={{ k.p.id }}" hx-target="#arkusz-tresc"></button>
+        {% endfor %}
+        {% for r in k.rezerwacje if r.status != 'Odwołana' %}
+          {% set gora_px = ((minuty(r.godzina) or 0) - godz_od * 60) / 60 * H %}
+          <button type="button" class="lblok{{ ' lrozl' if r.status in ('Rozliczona', 'Nie przyszedł') else '' }}{{ ' lwyb' if wybrana and wybrana.id == r.id else '' }}{{ ' lkrotki' if r.czas_min <= 30 else '' }}"
+             style="top:{{ gora_px + 2 }}px;height:{{ [r.czas_min / 60 * H - 4, 26]|max }}px;left:calc({{ 100 * r.pas / r.pasow }}% + 0px);width:calc({{ 100 / r.pasow }}% - 6px)"
+             hx-get="/rezerwacja/{{ r.id }}?panel=1" hx-target="#panel-szczegoly" hx-push-url="/kalendarz?d={{ iso }}&r={{ r.id }}" title="{{ r.godzina }} {{ r.imie }} {{ r.nazwisko }} – {{ r.uslugi_opis or 'Usługa do ustalenia' }}" data-blok>
+            <b>{% if r.status == 'Rozliczona' %}{{ ikona('ok', 13, 3) }} {% endif %}{{ r.godzina }} {{ r.imie }} {{ r.nazwisko }}</b>
+            <small{% if r.czas_min <= 30 %} hidden{% endif %}>{{ r.uslugi_opis or 'Usługa do ustalenia' }} · {{ r.czas_min }} min</small>
+            {% if r.czas_min > 45 %}
+              {% if r.status == 'Rozliczona' %}<span class="znacznik z-ok">Rozliczona</span>
+              {% elif r.status == 'Nie przyszedł' %}<span class="znacznik z-warn">Nie przyszła</span>
+              {% elif r.kolizja %}<span class="znacznik z-warn">{{ ikona('uwaga', 12, 2.5) }} Kolizja</span>{% endif %}
+            {% endif %}
+          </button>
+        {% endfor %}
+        {% if teraz_min is not none and teraz_min >= godz_od * 60 and teraz_min <= godz_do * 60 %}
+          <div class="lteraz" style="top:{{ (teraz_min - godz_od * 60) / 60 * H }}px"></div>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="pusto" style="flex:1">Nikt nie pracuje w tym dniu według grafiku. Kliknij Nowa rezerwacja, aby mimo to zapisać wizytę.</div>
+    {% endfor %}
+  </div>
+  <aside class="lpanel" aria-label="Szczegóły dnia">
+    <div class="lmini-nag">
+      <a href="/kalendarz?d={{ mini.poprzedni }}" aria-label="Poprzedni miesiąc">{{ ikona('lewo', 18) }}</a>
+      <span>{{ mini.nazwa }}</span>
+      <a href="/kalendarz?d={{ mini.nastepny }}" aria-label="Następny miesiąc">{{ ikona('prawo', 18) }}</a>
+    </div>
+    <div class="lmini">
+      {% for n in ['pn', 'wt', 'śr', 'cz', 'pt', 'so', 'nd'] %}<span class="n">{{ n }}</span>{% endfor %}
+      {% for t in mini.tygodnie %}{% for d in t %}
+        <a href="/kalendarz?d={{ d.isoformat() }}" class="{{ 'd' if d == dzien else ('p' if d.month != mini.miesiac else '') }}{{ ' dzis' if d == dzis and d != dzien else '' }}"><span>{{ d.day }}</span>{{ kropki_dnia(d) }}</a>
+      {% endfor %}{% endfor %}
+    </div>
+    <div id="panel-szczegoly">
+      {% if wybrana %}
+        <div hx-get="/rezerwacja/{{ wybrana.id }}?panel=1" hx-trigger="load" hx-swap="outerHTML"></div>
+      {% else %}
+        <p class="wyciszone male-litery">Kliknij wizytę, aby zobaczyć szczegóły. Kliknij puste miejsce w kolumnie fryzjerki, aby dodać rezerwację o tej godzinie.</p>
+      {% endif %}
+    </div>
+    <div style="margin-top:auto;border-top:1px solid var(--border);padding-top:12px;font-size:14px">
+      <div class="suma" style="margin:0"><span>Wizyty w tym dniu</span><b>{{ podsumowanie.wizyt }}</b></div>
+      <div class="suma"><span>Rozliczone</span><b>{{ podsumowanie.rozliczone }}</b></div>
+      {% if podsumowanie.nieobecne %}<div class="suma"><span>Nie przyszły</span><b>{{ podsumowanie.nieobecne }}</b></div>{% endif %}
+      {% if uzytkownik.admin and podsumowanie.sumy %}
+      <div class="suma"><span>Utarg dnia (tylko właścicielka)</span><b>{{ podsumowanie.sumy.razem|zl }}</b></div>
+      {% if podsumowanie.sumy.liczba %}<div class="suma male-litery"><span>Gotówka / karta / BLIK</span><span>{{ podsumowanie.sumy.gotowka|zl(false) }} / {{ podsumowanie.sumy.karta|zl(false) }} / {{ podsumowanie.sumy.blik|zl(false) }}</span></div>{% endif %}
+      {% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

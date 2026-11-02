@@ -1,0 +1,45 @@
+{% extends "baza.html" %}
+{% block tytul %}Rozlicz wizytę{% endblock %}
+{% block gora %}
+<h1>Rozlicz wizytę</h1>
+<a class="awatar kolor-{{ uzytkownik.kolor }}" href="/wiecej" aria-label="Mój profil">{{ uzytkownik.nazwa|bez_przypisku|inicjaly }}</a>
+{% endblock %}
+{% block tresc %}
+<a class="btn akcent duzy szeroki" href="/rozlicz?nowa=1">{{ ikona('plus', 20, 2.5) }} Wizyta bez rezerwacji</a>
+<div class="siatka-laptop mt">
+<section class="sekcja"><h2>{{ ikona('kal', 20) }} Do rozliczenia dzisiaj <span class="prawo znacznik z-plan">{{ do_rozliczenia|length }}</span></h2>
+  {% for r in do_rozliczenia %}
+  <a class="poz kolor-{{ r.kolor }}" href="/rozlicz?rezerwacja={{ r.id }}">
+    <span class="kropka-f"></span><span class="n">{{ r.godzina }} · {{ r.imie }} {{ r.nazwisko }}<small>{{ r.uslugi_opis or 'Usługa do ustalenia' }}{% if uzytkownik.czy_wlasciciel %} · {{ r.pracownik|bez_przypisku }}{% endif %}</small></span>
+    <span class="c">{{ ikona('prawo', 20) }}</span></a>
+  {% else %}<p class="pusto">Wszystkie dzisiejsze rezerwacje są rozliczone.</p>{% endfor %}
+</section>
+<section class="sekcja"><h2>{{ ikona('ok', 20) }} {{ 'Rozliczone dzisiaj' if uzytkownik.czy_wlasciciel else 'Moje rozliczone dzisiaj' }} <span class="prawo znacznik z-ok">{{ rozliczone|length }}</span></h2>
+  {% if uzytkownik.czy_wlasciciel and rozliczone %}
+  {% set fryzjerki = rozliczone|map(attribute='pracownik')|unique|list %}
+  {% if fryzjerki|length > 1 %}
+  <div class="chipy" role="group" aria-label="Filtr fryzjerki">
+    <button type="button" class="chip wyb" data-filtr-fryzjerki="">Wszystkie</button>
+    {% for f in fryzjerki %}<button type="button" class="chip" data-filtr-fryzjerki="{{ f }}">{{ f|bez_przypisku }}</button>{% endfor %}
+  </div>
+  {% endif %}
+  {% endif %}
+  <div class="lista-rozliczonych" data-lista-rozliczonych>
+  {% for w in rozliczone %}
+  <div class="poz rozliczona kolor-{{ w.kolor }}" data-fryzjerka="{{ w.pracownik }}">
+    <span class="kropka-f"></span>
+    <a class="n" href="/wizyta/{{ w.id }}">{{ w.godzina }} · {{ w.imie }} {{ w.nazwisko }}<small>{{ w.uslugi_opis or 'Sprzedaż produktów' }}{% if uzytkownik.czy_wlasciciel %} · {{ w.pracownik|bez_przypisku }}{% endif %} · {{ w.platnosc }} · {{ w.razem|zl }}</small></a>
+    <a class="btn male" href="/wizyta/{{ w.id }}/edycja">{{ ikona('olowek', 16) }} Popraw</a>
+  </div>
+  {% else %}<p class="pusto">Brak rozliczonych wizyt.</p>{% endfor %}
+  </div>
+  {% if sumy and sumy.liczba %}
+  <div class="suma mt"><span>Gotówka</span><b>{{ sumy.gotowka|zl }}</b></div>
+  <div class="suma"><span>Karta</span><b>{{ sumy.karta|zl }}</b></div>
+  <div class="suma"><span>BLIK</span><b>{{ sumy.blik|zl }}</b></div>
+  <div class="suma razem"><span>Razem</span><span>{{ sumy.razem|zl }}</span></div>
+  <p class="male-litery wyciszone mt">Sumy płatności są widoczne tylko w trybie administratora.</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

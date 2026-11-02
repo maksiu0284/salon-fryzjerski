@@ -1,0 +1,40 @@
+{% macro wiersz_uslugi(u) %}
+<div class="usluga-wiersz" data-pozycja="usluga">
+  <input type="hidden" name="uslugi_id[]" value="{{ u.usluga_id or '' }}">
+  <input type="hidden" name="uslugi_nazwa[]" value="{{ u.nazwa }}">
+  <input type="hidden" name="uslugi_czas[]" value="{{ u.czas_min or 0 }}">
+  <div class="nazwa"><span data-nazwa>{{ u.nazwa }}</span>
+    <small><select name="uslugi_rodzaj[]" class="rodzaj-mini" aria-label="Rodzaj usługi">
+      {% for r in rodzaje %}<option{{ ' selected' if r == u.rodzaj else '' }}>{{ r }}</option>{% endfor %}
+    </select> · <span data-czas>{{ u.czas_min or 0 }}</span> min{% if u.cennik is defined and u.cennik %} · cennik {{ u.cennik|zl(false) }}{% endif %}</small></div>
+  <input class="pole male kwota" name="uslugi_cena[]" inputmode="decimal" value="{{ '%.2f'|format(u.cena|liczba)|replace('.', ',') }}" aria-label="Cena usługi {{ u.nazwa }}" data-cena>
+  <button type="button" class="usun-x" data-usun aria-label="Usuń usługę {{ u.nazwa }}">{{ ikona('x', 18, 2.4) }}</button>
+</div>
+{% endmacro %}
+
+{% macro wiersz_materialu(m) %}
+<div class="usluga-wiersz" data-pozycja="material">
+  <input type="hidden" name="mat_id[]" value="{{ m.produkt_id }}">
+  <div class="nazwa"><span data-nazwa>{{ m.nazwa }}</span><small><span data-jedn>{{ m.jednostka }}</span> · stan <span data-stan>{{ m.stan|ilosc }}</span></small></div>
+  <div class="krokowy" data-krok="{{ 1 if m.jednostka in ('szt.', 'szt', 'op.') else 5 }}">
+    <button type="button" data-minus aria-label="Mniej">−</button>
+    <input name="mat_ilosc[]" inputmode="decimal" value="{{ m.ilosc|ilosc }}" aria-label="Ilość {{ m.nazwa }}">
+    <button type="button" data-plus aria-label="Więcej">+</button>
+  </div>
+  <button type="button" class="usun-x" data-usun aria-label="Usuń materiał {{ m.nazwa }}">{{ ikona('x', 18, 2.4) }}</button>
+</div>
+{% endmacro %}
+
+{% macro wiersz_sprzedazy(s) %}
+<div class="usluga-wiersz zawijany" data-pozycja="sprzedaz">
+  <input type="hidden" name="spr_id[]" value="{{ s.produkt_id }}">
+  <div class="nazwa"><span data-nazwa>{{ s.nazwa }}</span><small>stan <span data-stan>{{ s.stan|ilosc }}</span> {{ s.jednostka }}</small></div>
+  <div class="krokowy" data-krok="1">
+    <button type="button" data-minus aria-label="Mniej">−</button>
+    <input name="spr_ilosc[]" inputmode="numeric" value="{{ s.ilosc|ilosc }}" aria-label="Ilość {{ s.nazwa }}" data-ilosc>
+    <button type="button" data-plus aria-label="Więcej">+</button>
+  </div>
+  <input class="pole male kwota" name="spr_cena[]" inputmode="decimal" value="{{ '%.2f'|format(s.cena|liczba)|replace('.', ',') }}" aria-label="Cena za sztukę {{ s.nazwa }}" data-cena>
+  <button type="button" class="usun-x" data-usun aria-label="Usuń produkt {{ s.nazwa }}">{{ ikona('x', 18, 2.4) }}</button>
+</div>
+{% endmacro %}

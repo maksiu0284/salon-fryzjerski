@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pl" class="{{ 'dark' if motyw == 'ciemny' else '' }}" data-motyw="{{ motyw }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f7461">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>{% block tytul %}{{ ustawienia.nazwa_salonu }}{% endblock %}</title>
+{% block glowa %}{% endblock %}
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/statyczne/ikony/ikona-192.png">
+<link rel="apple-touch-icon" href="/statyczne/ikony/ikona-192.png">
+<link rel="stylesheet" href="/statyczne/salon.css?v={{ WERSJA }}">
+{% if motyw == 'systemowy' %}<script>if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');</script>{% endif %}
+<script src="/statyczne/htmx.min.js?v={{ WERSJA }}" defer></script>
+<script src="/statyczne/aplikacja.js?v={{ WERSJA }}" defer></script>
+</head>
+<body class="{% block klasa_body %}{% endblock %}" data-wylogowanie="{{ ustawienia.auto_wylogowanie_min if uzytkownik else 0 }}">
+{% block cala %}
+<div class="uklad">
+  {% if uzytkownik %}{% include "czesci/menu_boczne.html" %}{% endif %}
+  <div class="glowna">
+    {% if uzytkownik and uzytkownik.admin %}<div class="pasek-admina" role="status"><span>{{ ikona('tarcza', 16) }} Tryb administratora · zostało {{ uzytkownik.admin_zostalo }} min</span>
+      <form method="post" action="/tryb-administratora/wylacz"><button class="btn male">Zakończ</button></form></div>{% endif %}
+    <header class="gora">{% block gora %}<h1>{{ ustawienia.nazwa_salonu }}</h1>{% endblock %}</header>
+    {% block przed_trescia %}{% endblock %}
+    <main class="tresc {% block klasa_tresci %}{% endblock %}">
+      {% block tresc %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% if uzytkownik %}{% include "czesci/nawigacja.html" %}{% endif %}
+{% endblock %}
+<div id="toasty" class="toasty" aria-live="polite">{% for k in komunikaty or [] %}
+  <div class="komunikat {{ k.rodzaj }}" role="{{ 'alert' if k.rodzaj == 'blad' else 'status' }}">{{ ikona('ok' if k.rodzaj == 'ok' else 'uwaga', 20) }}<span>{{ k.tresc }}</span></div>
+{% endfor %}</div>
+<dialog id="arkusz" class="arkusz" aria-label="Szczegóły"><div class="zawartosc"><div class="uchwyt"></div><div id="arkusz-tresc"></div></div></dialog>
+{% block okna %}{% endblock %}
+</body>
+</html>

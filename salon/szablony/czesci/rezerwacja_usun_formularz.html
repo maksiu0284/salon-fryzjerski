@@ -1,0 +1,7 @@
+<form method="post" action="/rezerwacja/{{ r.id }}/usun">
+  <h3>Usunąć rezerwację?</h3>
+  <p>{{ r.imie }} {{ r.nazwisko }}, {{ r.data|data_krotko }} {{ r.godzina }}. Wybierz powód:</p>
+  <label class="radio"><input type="radio" name="powod" value="odwolal" checked><span>Klient odwołał wizytę<small>Rezerwacja zostaje w historii klienta jako odwołana.</small></span></label>
+  <label class="radio"><input type="radio" name="powod" value="pomylka"><span>Pomyłka przy zapisie<small>Rezerwacja zostanie usunięta całkowicie.</small></span></label>
+  <div class="siatka2 mt">{% if pelna_strona %}<a class="btn" href="/kalendarz?d={{ r.data }}&r={{ r.id }}">Anuluj</a>{% else %}<button type="button" class="btn" data-zamknij>Anuluj</button>{% endif %}<button class="btn niebezp-pelny">{{ ikona('kosz', 19) }} Usuń</button></div>
+</form>

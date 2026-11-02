@@ -1,0 +1,20 @@
+{% extends "baza.html" %}
+{% block tytul %}Odzyskiwanie hasła{% endblock %}
+{% block cala %}
+<main class="logowanie">
+  <div class="logo"><span>{{ ikona('tarcza', 24) }}</span>Nowe hasło administratora</div>
+  {% if blad %}<div class="komunikat blad" role="alert">{{ ikona('uwaga', 20) }}<span>{{ blad }}</span></div>{% endif %}
+  <form method="post" action="/odzyskiwanie" class="sekcja">
+    <label class="etykieta" for="kod">Kod odzyskiwania (np. ABCD-EFGH-JKLM-NPQR)</label>
+    <input class="pole" id="kod" name="kod" autocomplete="off" autocapitalize="characters" required>
+    <label class="etykieta" for="haslo">Nowe hasło</label>
+    <input class="pole" id="haslo" name="haslo" type="password" autocomplete="new-password" minlength="12" required>
+    <label class="etykieta" for="haslo2">Powtórz nowe hasło</label>
+    <input class="pole" id="haslo2" name="haslo2" type="password" autocomplete="new-password" minlength="12" required>
+    <label class="etykieta" for="pin">Nowy PIN właścicielki (opcjonalnie, 6 cyfr)</label>
+    <input class="pole" id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password">
+    <button class="btn glowny duzy szeroki mt">Ustaw nowe hasło</button>
+    <a class="btn szeroki mt" href="/logowanie">Wróć do logowania</a>
+  </form>
+</main>
+{% endblock %}

@@ -1,0 +1,5 @@
+<nav class="nawigacja" aria-label="Nawigacja">
+  {% for adres, ik, nazwa in [('/kalendarz', 'kal', 'Kalendarz'), ('/rozlicz', 'rach', 'Rozlicz'), ('/klienci', 'lud', 'Klienci'), ('/wiecej', 'wiecej', 'Więcej')] %}
+  <a href="{{ adres }}" class="{{ 'aktywny' if sciezka.startswith(adres) or (adres == '/klienci' and sciezka.startswith('/szukaj')) or (adres == '/rozlicz' and sciezka.startswith('/wizyta')) else '' }}"><span class="pig">{{ ikona(ik) }}</span>{{ nazwa }}</a>
+  {% endfor %}
+</nav>

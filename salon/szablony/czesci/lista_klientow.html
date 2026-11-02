@@ -1,0 +1,11 @@
+{% set ukryj_tel = ustawienia.maskowanie_telefonow == '1' and not (uzytkownik and uzytkownik.czy_wlasciciel) %}
+<div id="lista-klientow">
+<p class="male-litery wyciszone" style="margin:0 2px 8px">{{ razem }} {{ 'klient' if razem == 1 else 'klientów' }}{% if razem > klienci|length %}, pokazano {{ klienci|length }}{% endif %}</p>
+{% for k in klienci %}
+<a class="poz" href="/klient/{{ k.id }}">
+  <span class="awatar" style="width:40px;height:40px;font-size:14px;--kolor:var(--c6)">{{ (k.imie ~ ' ' ~ k.nazwisko)|inicjaly }}</span>
+  <span class="n">{{ k.imie|podswietl(fraza) }} {{ k.nazwisko|podswietl(fraza) }}<small>{{ (k.telefon|maskuj) if ukryj_tel else (k.telefon|telefon) }} · {{ k.wizyty|wizyt }}{% if k.ostatnia %} · ostatnio {{ k.ostatnia|data_krotko }}{% endif %}{% if k.nieobecnosci %} · {{ k.nieobecnosci }} nieobecn.{% endif %}</small></span>
+  {{ ikona('prawo', 18) }}
+</a>
+{% else %}<p class="pusto">{{ 'Brak klientów pasujących do wyszukiwania.' if fraza else 'Brak klientów. Klienci dopisują się sami przy rezerwacji i rozliczeniu.' }}</p>{% endfor %}
+</div>

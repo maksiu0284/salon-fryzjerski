@@ -1,0 +1,7 @@
+WERSJA = "4.0.1"
+NAZWA_PROGRAMU = "Salon Fryzjerski"
+AUTOR = "Maksymilian Staszewski"
+EMAIL_AUTORA = "maksymilianstaszewski@gmail.com"
+LICENCJA = "GPL-3.0-or-later"
+STRONA_PROJEKTU = "https://github.com/maksiu0284/salon-fryzjerski"
+STRONA_WSPARCIA = "https://github.com/sponsors/maksiu0284"

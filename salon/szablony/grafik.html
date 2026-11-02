@@ -1,0 +1,50 @@
+{% extends "baza.html" %}
+{% block tytul %}Grafik{% endblock %}
+{% block gora %}<a class="ikona-btn tylko-telefon" href="/wiecej" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>Grafik</h1>{% endblock %}
+{% block tresc %}
+<div class="nawig-tyg">
+  <a class="ikona-btn" href="/grafik?m={{ poprzedni }}" aria-label="Poprzedni miesiąc">{{ ikona('lewo') }}</a>
+  <div class="tytul">{{ miesiac|miesiac }}</div>
+  <a class="ikona-btn" href="/grafik?m={{ nastepny }}" aria-label="Następny miesiąc">{{ ikona('prawo') }}</a>
+</div>
+<div class="para-przyciskow" style="margin-bottom:10px">
+  <button type="button" class="btn" data-zaznacz-dni="robocze">Pn–Pt</button>
+  <button type="button" class="btn" data-zaznacz-dni="5">Soboty</button>
+  <button type="button" class="btn" data-zaznacz-dni="wszystkie">Cały miesiąc</button>
+</div>
+<form data-grafik{% if wyczysc %} data-wyczysc="1"{% endif %} onsubmit="return false">
+  <div class="kalendarz-grafik">
+    {% for d in dni %}<div class="nag">{{ d }}</div>{% endfor %}
+    {% for t in tygodnie %}{% for d in t %}
+    {% set iso = d.isoformat() %}
+    <label class="{{ 'poza' if d.month != mies else '' }}{{ ' dzis' if iso == dzis else '' }}">
+      <input type="checkbox" value="{{ iso }}" data-dzien data-tydzien="{{ d.weekday() }}"{{ ' disabled' if d.month != mies else '' }} aria-label="{{ iso|data_dlugo }}">
+      <b>{{ d.day }}</b>
+      {% for g in wpisy.get(iso, []) %}
+      <span class="wpis kolor-{{ kolory.get(g.pracownik_id, 'c6') }}{{ ' wolne-dzien' if g.wolne else '' }}">{{ g.pracownik|bez_przypisku|imie }} {{ 'wolne' if g.wolne else g.od ~ '–' ~ g['do'] }}</span>
+      {% endfor %}
+    </label>
+    {% endfor %}{% endfor %}
+  </div>
+</form>
+<p class="male-litery wyciszone mt">Zaznacz dni (także w kolejnych miesiącach – wybór jest zapamiętywany przy zmianie miesiąca), wybierz osoby i godziny. Dni bez wpisu traktowane są jak praca w godzinach otwarcia salonu. Ostatni dzień miesiąca salon zamyka się o {{ zamkniecia.get(ostatni) or 'nie pracuje' }} – po tej godzinie pojawi się przycisk podsumowania miesiąca.</p>
+
+<form method="post" action="/grafik" class="sekcja mt" data-zapis-grafiku>
+  <input type="hidden" name="miesiac" value="{{ miesiac }}">
+  <div class="wiersz" style="justify-content:space-between"><b data-licznik-dni>Nie wybrano dni</b><button type="button" class="btn" data-wyczysc-dni>{{ ikona('x', 16, 2.4) }} Wyczyść</button></div>
+  <div class="grupa">Osoby</div>
+  {% for p in zespol %}
+  <label class="wybor-pola"><input type="checkbox" name="pracownicy[]" value="{{ p.id }}"{{ ' checked' if loop.length == 1 else '' }}><span class="kropka-f kolor-{{ p.kolor }}"></span>{{ p.nazwa|bez_przypisku }}</label>
+  {% endfor %}
+  <div class="siatka2">
+    <div><label class="etykieta" for="g-od">Od</label><input class="pole" id="g-od" type="time" name="od" value="{{ ustawienia.godzina_otwarcia }}" step="900"></div>
+    <div><label class="etykieta" for="g-do">Do</label><input class="pole" id="g-do" type="time" name="do" value="{{ ustawienia.godzina_zamkniecia }}" step="900"></div>
+  </div>
+  <label class="przelacz-wiersz"><span>Dzień wolny / urlop</span><input type="checkbox" class="suwak" name="wolne" value="1"></label>
+  <label class="etykieta" for="g-opis">Opis (opcjonalnie)</label><input class="pole" id="g-opis" name="opis" placeholder="np. urlop, szkolenie">
+  <div class="siatka2 mt">
+    <button class="btn niebezp" name="akcja" value="usun" data-wymaga-dni>{{ ikona('kosz', 18) }} Usuń wpisy</button>
+    <button class="btn glowny" name="akcja" value="zapisz" data-wymaga-dni>{{ ikona('ok', 18, 2.5) }} Zapisz</button>
+  </div>
+</form>
+{% endblock %}

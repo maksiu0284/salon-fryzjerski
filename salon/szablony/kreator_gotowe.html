@@ -1,0 +1,18 @@
+{% extends "baza.html" %}
+{% block tytul %}Salon gotowy{% endblock %}
+{% block cala %}
+<main class="logowanie">
+  <div class="logo"><span>{{ ikona('ok', 24) }}</span>{{ ustawienia.nazwa_salonu }}</div>
+  <div class="sekcja">
+    <h2>Podstawowe dane zapisane</h2>
+    <p>Po zalogowaniu (PIN właścicielki) i włączeniu trybu administratora uzupełnij kolejne kroki. Każdy można pominąć i wrócić do niego później w menu Administracja.</p>
+    <ol class="kroki">
+      <li><b>Grafik pracy</b> – godziny otwarcia salonu i dni pracy (menu Grafik).</li>
+      <li><b>Fryzjerki</b> – profile, PIN-y i prowizje (Kadra i cennik).</li>
+      <li><b>Cennik</b> – usługi, czas i ceny (Kadra i cennik).</li>
+    </ol>
+    {% if https %}<p class="male-litery wyciszone">Program uruchomi się teraz ponownie z szyfrowanym połączeniem (HTTPS) i utworzy certyfikat salonu z nazwą „{{ ustawienia.nazwa_salonu }}”. Przeglądarka może raz zapytać o zaufanie do certyfikatu.</p>{% endif %}
+    <form method="post" action="/kreator/gotowe"><button class="btn glowny duzy szeroki mt">Przejdź do logowania</button></form>
+  </div>
+</main>
+{% endblock %}

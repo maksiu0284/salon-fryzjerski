@@ -1,0 +1,126 @@
+{% extends "baza.html" %}
+{% block tytul %}Magazyn{% endblock %}
+{% block gora %}<a class="ikona-btn tylko-telefon" href="/wiecej" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>Magazyn</h1>
+{% if uzytkownik.admin %}<a class="btn glowny" href="/magazyn/nowy">{{ ikona('plus', 18, 2.5) }} Produkt</a>{% endif %}{% endblock %}
+{% block tresc %}
+{% if uzytkownik.admin %}<div class="filtry">{% for kl, n in zakladki %}<a class="{{ 'wyb' if kl == k else '' }}" href="/magazyn?k={{ kl }}">{{ n }}</a>{% endfor %}</div>{% endif %}
+
+{% if k == 'stany' %}
+<form method="get" action="/magazyn" class="wybor" style="margin-bottom:12px">{{ ikona('szukaj', 20) }}<input name="q" value="{{ fraza }}" placeholder="Szukaj produktu" aria-label="Szukaj produktu" enterkeyhint="search" type="search" autocomplete="off" data-filtruj="#lista-stanow" data-brak="#stany-brak"></form>
+<section class="sekcja">
+  <h2>{{ ikona('magazyn', 20) }} Stany <span class="prawo male-litery wyciszone">{{ produkty|length }} poz.{% if niskie %} · <span class="stan-niski">{{ niskie }} do zamówienia</span>{% endif %}</span></h2>
+  <div id="lista-stanow">{% for p in produkty %}
+  {% set niski = p.min_stan > 0 and p.stan < p.min_stan %}
+  <a class="poz" href="/magazyn/produkt/{{ p.id }}">
+    <span class="n">{{ p.nazwa }}<small>{{ p.pojemnosc|ilosc }} {{ p.jednostka }} w op.{% if p.min_stan %} · minimum {{ p.min_stan|ilosc }} {{ p.jednostka }}{% endif %}{% if p.do_sprzedazy %} · sprzedaż {{ p.cena_sprzedazy|zl(false) }}{% endif %}</small></span>
+    <span class="c{{ ' stan-niski' if niski or p.stan < 0 else '' }}">{{ p.stan|ilosc }} {{ p.jednostka }}</span>
+  </a>
+  {% else %}<p class="pusto" data-brak>{{ 'Brak produktów pasujących do wyszukiwania.' if fraza else 'Magazyn jest pusty.' }}</p>{% endfor %}</div>
+  <p class="pusto" id="stany-brak" hidden>Brak produktów pasujących do wyszukiwania.</p>
+  {% if uzytkownik.admin %}<div class="suma razem"><span>Wartość magazynu ({{ 'netto' if vat else 'brutto' }})</span><span>{{ wartosc|zl }}</span></div>{% endif %}
+</section>
+
+{% elif k == 'dostawa' %}
+<section class="sekcja" style="max-width:620px">
+  <h2>{{ ikona('plus', 20) }} Przyjmij dostawę</h2>
+  <form method="post" action="/magazyn/dostawa">
+    <label class="etykieta" for="d-prod">Produkt</label>
+    <select class="pole" id="d-prod" name="produkt_id" required data-podpowiedzi>{% for p in produkty %}<option value="{{ p.id }}"{{ ' selected' if p.id == wybrany else '' }}>{{ p.nazwa }} ({{ p.pojemnosc|ilosc }} {{ p.jednostka }})</option>{% endfor %}</select>
+    <div class="siatka2">
+      <div><label class="etykieta" for="d-op">Liczba opakowań</label><input class="pole kwota" id="d-op" name="opakowan" inputmode="decimal" value="1" required></div>
+      <div><label class="etykieta" for="d-cena">Cena za opakowanie (zł)</label><input class="pole kwota" id="d-cena" name="cena" inputmode="decimal" placeholder="0,00"></div>
+    </div>
+    <div class="siatka2">
+      <div><label class="etykieta" for="d-rc">Cena jest</label><select class="pole" id="d-rc" name="rodzaj_ceny"><option value="brutto"{{ '' if vat else ' selected' }}>brutto</option><option value="netto"{{ ' selected' if vat else '' }}>netto</option></select></div>
+      <div><label class="etykieta" for="d-vat">Stawka VAT (%)</label><select class="pole" id="d-vat" name="stawka_vat">{% for s in stawki %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="siatka2">
+      <div><label class="etykieta" for="d-data">Data dostawy</label><input class="pole" id="d-data" type="date" name="data" value="{{ dzis }}"></div>
+      <div><label class="etykieta" for="d-dok">Nr dokumentu</label><input class="pole" id="d-dok" name="dokument" placeholder="np. FV 12/11"></div>
+    </div>
+    <label class="etykieta" for="d-h">Hurtownia</label>
+    <input class="pole" id="d-h" name="hurtownia" list="lista-hurtowni" placeholder="Nazwa hurtowni">
+    <datalist id="lista-hurtowni">{% for h in hurtownie %}<option value="{{ h.nazwa }}">{% endfor %}</datalist>
+    <label class="przelacz-wiersz"><span>Dopisz koszt w Finansach<small class="wyciszone male-litery" style="display:block">Wyłącz, jeśli tę fakturę dodasz z KSeF lub ręcznie w kosztach.</small></span><input type="checkbox" class="suwak" name="koszt" value="1" checked></label>
+    <button class="btn glowny duzy szeroki mt">{{ ikona('ok', 20, 2.5) }} Przyjmij na stan</button>
+  </form>
+  <p class="male-litery wyciszone mt">Materiały zużywane są w kolejności dostaw (FIFO), więc koszt wizyty liczy się po cenie rzeczywiście zapłaconej.</p>
+</section>
+
+{% elif k == 'ksef' %}
+<div class="siatka-laptop">
+<div>
+<section class="sekcja"><h2>{{ ikona('dol', 20) }} Wczytaj fakturę z KSeF</h2>
+  <p class="male-litery wyciszone">Pobierz fakturę w formacie XML z Aplikacji Podatnika KSeF (lub od księgowej) i wskaż plik. Program odczyta pozycje, zaproponuje produkty z magazynu i pokaże podgląd do sprawdzenia.</p>
+  <form method="post" action="/magazyn/ksef" enctype="multipart/form-data" class="mt">
+    <input class="pole" type="file" name="plik" accept=".xml,text/xml,application/xml" required style="padding:10px">
+    <button class="btn glowny szeroki mt">{{ ikona('szukaj', 19) }} Pokaż podgląd</button>
+  </form>
+  <p class="male-litery wyciszone mt">Ta sama faktura nie zostanie przyjęta dwa razy. Korekty faktur zmieniają stan o różnicę.</p>
+</section>
+<section class="sekcja" id="mapowania"><h2>Zapamiętane dopasowania</h2>
+  {% for m in mapowania %}
+  <form method="post" action="/magazyn/mapowanie/{{ m.id }}/usun" class="usluga-wiersz">
+    <div class="nazwa">{{ m.nazwa_faktury }}<small class="wyciszone male-litery" style="display:block">→ {{ m.produkt }} · ×{{ m.przelicznik|ilosc }}{% if m.hurtownia %} · {{ m.hurtownia }}{% endif %}</small></div>
+    <button class="usun-x" aria-label="Usuń dopasowanie">{{ ikona('x', 16, 2.4) }}</button>
+  </form>
+  {% else %}<p class="pusto">Brak. Zaznacz „zapamiętaj” przy przyjmowaniu faktury.</p>{% endfor %}
+</section>
+</div>
+<div>
+<section class="sekcja"><h2>{{ ikona('rach', 20) }} Przyjęte faktury</h2>
+  {% for d in dokumenty %}
+  <div class="info-wiersz"><div style="flex:1">{{ d.numer or d.numer_ksef }}<small>{{ d.data|data_krotko }} · {{ d.sprzedawca }}{% if d.rodzaj != 'VAT' %} · {{ d.rodzaj }}{% endif %}</small></div><b>{{ d.kwota_brutto|zl }}</b></div>
+  {% else %}<p class="pusto">Nie przyjęto jeszcze żadnej faktury.</p>{% endfor %}
+</section>
+</div>
+</div>
+
+{% elif k == 'zamowienie' %}
+<div class="siatka-laptop">
+<section class="sekcja"><h2>{{ ikona('uwaga', 20) }} Poniżej minimum</h2>
+  {% for p in pozycje %}
+  <a class="poz" href="/magazyn?k=dostawa&p={{ p.id }}"><span class="n">{{ p.nazwa }}<small>stan {{ p.stan|ilosc }} / minimum {{ p.min_stan|ilosc }} {{ p.jednostka }}</small></span><span class="c">{{ p.opakowan }} op.</span></a>
+  {% else %}<p class="pusto">Wszystkie produkty są powyżej minimum.</p>{% endfor %}
+</section>
+{% if tekst %}
+<section class="sekcja"><h2>Tekst zamówienia</h2>
+  <textarea class="pole kod-tekst" id="tekst-zamowienia" rows="10" readonly>{{ tekst }}</textarea>
+  <div class="para-przyciskow mt">
+    <button type="button" class="btn drugi" data-kopiuj="#tekst-zamowienia">Kopiuj</button>
+    <a class="btn" href="/magazyn/zamowienie.txt">{{ ikona('dol', 18) }} Pobierz</a>
+  </div>
+</section>
+{% endif %}
+</div>
+
+{% elif k == 'hurtownie' %}
+<div class="siatka-laptop">
+<section class="sekcja"><h2>{{ ikona('plus', 20) }} Dodaj hurtownię</h2>
+  <form method="post" action="/magazyn/hurtownia">
+    <label class="etykieta" for="h-n">Nazwa</label><input class="pole" id="h-n" name="nazwa" required>
+    <label class="etykieta" for="h-nip">NIP (opcjonalnie)</label><input class="pole" id="h-nip" name="nip" inputmode="numeric">
+    <button class="btn glowny szeroki mt">Zapisz</button>
+  </form>
+  <p class="male-litery wyciszone mt">Hurtownie z faktur KSeF dopisują się same.</p>
+</section>
+<section class="sekcja"><h2>Hurtownie</h2>
+  {% for h in hurtownie %}
+  <form method="post" action="/magazyn/hurtownia" class="usluga-wiersz" data-potwierdz="Usunąć hurtownię {{ h.nazwa }}?">
+    <div class="nazwa">{{ h.nazwa }}{% if h.nip %}<small class="wyciszone male-litery" style="display:block">NIP {{ h.nip }}</small>{% endif %}</div>
+    <button class="usun-x" name="usun" value="{{ h.id }}" aria-label="Usuń hurtownię">{{ ikona('x', 16, 2.4) }}</button>
+  </form>
+  {% else %}<p class="pusto">Brak hurtowni.</p>{% endfor %}
+</section>
+</div>
+
+{% elif k == 'import' %}
+<section class="sekcja"><h2>{{ ikona('dol', 20) }} Import listy produktów</h2>
+  <p class="male-litery wyciszone">Jeden produkt w wierszu, pola oddzielone średnikiem (można wkleić z arkusza):<br><b>nazwa; jednostka (ml/g/szt); pojemność opakowania; cena opakowania brutto; minimum; VAT; sprzedaż (tak/nie); cena sprzedaży</b>. Produkt o istniejącej nazwie zostanie zaktualizowany.</p>
+  <form method="post" action="/magazyn/import" class="mt">
+    <textarea class="pole kod-tekst" name="tekst" rows="10" placeholder="Farba Majirel 6.0;ml;50;32,90;200;23;nie;&#10;Szampon Absolut Repair 300 ml;szt;1;45;2;23;tak;79"></textarea>
+    <button class="btn glowny szeroki mt">Importuj</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

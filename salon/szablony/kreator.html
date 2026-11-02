@@ -1,0 +1,25 @@
+{% extends "baza.html" %}
+{% block tytul %}Pierwsze uruchomienie{% endblock %}
+{% block cala %}
+<main class="logowanie">
+  <div class="logo"><span>{{ ikona('kal', 24) }}</span>Salon Fryzjerski {{ WERSJA }}</div>
+  <p class="wyciszone" style="margin-bottom:14px">Pierwsze uruchomienie. Podaj podstawowe dane salonu. Wszystko można później zmienić w ustawieniach.</p>
+  {% if blad %}<div class="komunikat blad" role="alert">{{ ikona('uwaga', 20) }}<span>{{ blad }}</span></div>{% endif %}
+  <form method="post" action="/kreator" class="sekcja">
+    <h2><span class="nr">1</span> Salon</h2>
+    <label class="etykieta" for="nazwa_salonu">Nazwa salonu</label>
+    <input class="pole" id="nazwa_salonu" name="nazwa_salonu" value="{{ dane.nazwa_salonu or '' }}" required>
+    <label class="etykieta" for="imie">Imię i nazwisko właścicielki</label>
+    <input class="pole" id="imie" name="imie" value="{{ dane.imie or '' }}" required>
+    <h2 class="mt"><span class="nr">2</span> PIN do codziennego logowania</h2>
+    <input class="pole pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required aria-label="PIN">
+    <h2 class="mt"><span class="nr">3</span> Hasło administratora</h2>
+    <p class="wyciszone male-litery">Chroni finanse, kadrę i ustawienia. Co najmniej 12 znaków, np. trzy słowa i cyfra.</p>
+    <label class="etykieta" for="haslo">Hasło</label>
+    <input class="pole" id="haslo" name="haslo" type="password" autocomplete="new-password" minlength="12" required>
+    <label class="etykieta" for="haslo2">Powtórz hasło</label>
+    <input class="pole" id="haslo2" name="haslo2" type="password" autocomplete="new-password" minlength="12" required>
+    <button class="btn glowny duzy szeroki mt">Zapisz i utwórz kod odzyskiwania</button>
+  </form>
+</main>
+{% endblock %}

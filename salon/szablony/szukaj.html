@@ -1,0 +1,42 @@
+{% extends "baza.html" %}
+{% block tytul %}Szukaj wizyt{% endblock %}
+{% block gora %}
+<a class="ikona-btn" href="/kalendarz" aria-label="Wróć do kalendarza">{{ ikona('lewo') }}</a>
+<h1>Szukaj wizyt</h1>
+{% endblock %}
+{% block tresc %}
+{% set ukryj_tel = ustawienia.maskowanie_telefonow == '1' and not (uzytkownik and uzytkownik.czy_wlasciciel) %}
+<form method="get" action="/szukaj" role="search">
+  <input type="hidden" name="filtr" value="{{ filtr }}">
+  <div class="wybor" style="cursor:text">{{ ikona('szukaj', 20) }}
+    <input name="q" type="search" value="{{ fraza }}" placeholder="Telefon, imię lub nazwisko" aria-label="Szukaj wizyt" autofocus
+           hx-get="/szukaj" hx-trigger="input changed delay:450ms" hx-target="#wyniki" hx-select="#wyniki" hx-swap="outerHTML" hx-include="closest form" hx-replace-url="true"></div>
+</form>
+<div class="filtry">{% for k, n in filtry %}<a class="{{ 'wyb' if k == filtr else '' }}" href="/szukaj?q={{ fraza|url }}&filtr={{ k }}">{{ n }}</a>{% endfor %}</div>
+<div id="wyniki">
+{% if not fraza %}
+  <p class="pusto">Wpisz co najmniej 3 cyfry numeru telefonu albo fragment imienia lub nazwiska.</p>
+{% else %}
+  {% for g in grupy %}
+  <div class="wynik">
+    <div class="klientwiersz"><div><b>{{ g.imie|podswietl(fraza) }} {{ g.nazwisko|podswietl(fraza) }}</b>
+      <small>{% if g.telefon %}{{ (g.telefon|maskuj) if ukryj_tel else (g.telefon|telefon) }} · {% endif %}{% if filtr == 'zaplanowane' %}{{ g.rezerwacje|length }} {{ 'zaplanowana' if g.rezerwacje|length == 1 else 'zaplanowane' }}{% elif filtr == 'nieobecnosci' %}{{ g.rezerwacje|length }} nieobecności{% else %}{{ g.rezerwacje|length|wizyt }}{% endif %}{% if not g.rezerwacje %} · brak{% endif %}</small></div>
+      {% if g.telefon and g.rezerwacje %}<a class="ikona-btn" href="tel:{{ g.telefon }}" aria-label="Zadzwoń do {{ g.imie }}">{{ ikona('sluchawka', 19) }}</a>
+      {% else %}<button type="button" class="link" hx-get="/rezerwacja/nowa?t={{ g.telefon|url }}&i={{ g.imie|url }}&n={{ g.nazwisko|url }}" hx-target="#arkusz-tresc">+ Umów</button>{% endif %}
+    </div>
+    {% for r in g.rezerwacje %}
+    <a class="wizyta-mini kolor-{{ r.kolor }}" href="/kalendarz?d={{ r.data }}&r={{ r.id }}">
+      <div class="data">{{ r.data[8:10] }}.{{ r.data[5:7] }}<small>{{ r.godzina }}</small></div>
+      <div class="t"><span class="kropka-f"></span>{{ r.pracownik|bez_przypisku }}{% if r.status != 'Zaplanowana' %} · <span class="znacznik {{ 'z-ok' if r.status == 'Rozliczona' else 'z-warn' }}">{{ 'Nie przyszła' if r.status == 'Nie przyszedł' else r.status }}</span>{% endif %}
+        <small>{{ r.uslugi_opis or 'Usługa do ustalenia' }} · {{ r.czas_min }} min</small></div>
+      {{ ikona('prawo', 18) }}
+    </a>
+    {% endfor %}
+    {% if g.klient_id %}<a class="link male-litery" href="/klient/{{ g.klient_id }}">Karta klienta</a>{% endif %}
+  </div>
+  {% else %}
+  <p class="pusto">Nic nie znaleziono dla „{{ fraza }}”.</p>
+  {% endfor %}
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "baza.html" %}
+{% block tytul %}Logowanie – {{ ustawienia.nazwa_salonu }}{% endblock %}
+{% block cala %}
+<main class="logowanie">
+  <div class="logo"><span>{{ ikona('kal', 24) }}</span>{{ ustawienia.nazwa_salonu }}</div>
+  <form method="post" action="/logowanie" class="sekcja">
+    <h2>Kto się loguje?</h2>
+    <div class="profile">
+      {% for p in profile %}
+      <label class="profil kolor-{{ p.kolor }}">
+        <input type="radio" name="profil" value="{{ p.id }}" {{ 'checked' if wybrany and wybrany|int == p.id or (not wybrany and profile|length == 1) else '' }} required>
+        <span class="awatar">{{ p.nazwa|bez_przypisku|inicjaly }}</span>
+        <span>{{ p.nazwa|bez_przypisku }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <label class="etykieta" for="pin">PIN (6 cyfr)</label>
+    <input class="pole pin" id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required {{ 'autofocus' if wybrany else '' }}>
+    <button class="btn glowny duzy szeroki mt">Zaloguj</button>
+  </form>
+  <p class="wyciszone male-litery" style="text-align:center"><a class="link" href="/odzyskiwanie">Nie pamiętam hasła administratora</a></p>
+  {% if kody %}
+  <details class="sekcja polacz-telefon">
+    <summary><b>{{ ikona('tel', 20) }} Podłącz telefon</b></summary>
+    <p class="male-litery wyciszone">Telefon musi być w tej samej sieci Wi-Fi. Zeskanuj kod aparatem telefonu. Najpierw jednorazowo zainstaluj certyfikat salonu, potem otwórz aplikację.</p>
+    {% for nazwa, url, qr in kody %}
+    <div class="info-wiersz adres-qr">{% if qr %}<button type="button" class="qr" data-powieksz-qr aria-label="Powiększ kod QR: {{ nazwa }}">{{ qr|safe }}</button>{% endif %}<div>{{ nazwa }}<small><a class="link" href="{{ url }}">{{ url }}</a></small></div></div>
+    {% endfor %}
+  </details>
+  {% endif %}
+  <p class="wyciszone male-litery" style="text-align:center;margin-top:12px">{{ NAZWA_PROGRAMU }} {{ WERSJA }} · {{ AUTOR }} · {{ LICENCJA }}</p>
+</main>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "baza.html" %}
+{% block tytul %}{{ k.imie }} {{ k.nazwisko }}{% endblock %}
+{% block gora %}
+<a class="ikona-btn" href="/klienci" aria-label="Wróć do listy klientów">{{ ikona('lewo') }}</a>
+<h1>{{ k.imie }} {{ k.nazwisko }}</h1>
+<button type="button" class="ikona-btn" data-otworz="okno-dane-klienta" aria-label="Edytuj dane klienta">{{ ikona('olowek', 20) }}</button>
+{% endblock %}
+{% block tresc %}
+<div class="siatka-laptop">
+<div>
+<section class="sekcja">
+  <div class="klientwiersz"><div><b>{{ k.telefon|telefon }}</b><small>{{ wizyty|length|wizyt }}{% if wizyty %} · ostatnio {{ wizyty[0].data|data_krotko }}{% endif %}{% if nieobecne %} · {{ nieobecne|length }} {{ 'nieobecność' if nieobecne|length == 1 else 'nieobecności' }}{% endif %}</small></div></div>
+  {% if k.notatka %}<div class="info-wiersz"><span class="ik">{{ ikona('olowek', 20) }}</span><div>{{ k.notatka }}</div></div>{% endif %}
+  <div class="siatka2 mt">
+    <a class="btn" href="tel:{{ k.telefon }}">{{ ikona('sluchawka', 19) }} Zadzwoń</a>
+    <button type="button" class="btn glowny" hx-get="/rezerwacja/nowa?t={{ k.telefon|url }}&i={{ k.imie|url }}&n={{ k.nazwisko|url }}" hx-target="#arkusz-tresc">{{ ikona('plus', 19, 2.5) }} Umów wizytę</button>
+  </div>
+</section>
+<section class="sekcja" id="zgody"><h2>{{ ikona('tarcza', 20) }} Zgody (RODO)</h2>
+  {% for rodzaj, (kolumna, etykieta, tekst) in zgody.items() %}
+  {% set v = k[kolumna] %}
+  <details class="zgoda">
+    <summary><span class="n">{{ etykieta }}</span>
+      <span class="znacznik {{ 'z-ok' if v == 1 else ('z-blad' if v == 0 else 'z-warn') }}">{{ 'tak' if v == 1 else ('nie' if v == 0 else 'brak informacji') }}</span></summary>
+    <p class="male-litery wyciszone">{{ tekst }}</p>
+    <form method="post" action="/klient/{{ k.id }}/zgoda">
+      <input type="hidden" name="rodzaj" value="{{ rodzaj }}">
+      <label class="etykieta" for="sp-{{ rodzaj }}">Jak klient wyraził decyzję</label>
+      <select class="pole" id="sp-{{ rodzaj }}" name="sposob">{% for s in sposoby %}<option>{{ s }}</option>{% endfor %}</select>
+      <div class="siatka2 mt">
+        <button class="btn drugi" name="wartosc" value="tak">{{ ikona('ok', 18, 2.5) }} Zgoda</button>
+        <button class="btn niebezp" name="wartosc" value="nie">{{ ikona('x', 18, 2.5) }} Brak zgody</button>
+      </div>
+    </form>
+  </details>
+  {% endfor %}
+  <p class="male-litery wyciszone mt">Każda zmiana zapisuje się z datą, osobą i treścią zgody.</p>
+  <a class="btn drugi szeroki mt" href="/klient/{{ k.id }}/zgody.pdf" target="_blank">{{ ikona('dol', 18) }} Formularz zgód do podpisu (PDF)</a>
+</section>
+{% if k.zgoda_dane_zdrowotne == 1 %}
+<section class="sekcja" id="zdrowie"><h2>{{ ikona('uwaga', 20) }} Informacje o zdrowiu</h2>
+  <form method="post" action="/klient/{{ k.id }}/dane-zdrowotne">
+    <label class="etykieta" for="kz">Alergie, stan skóry głowy, przeciwwskazania</label>
+    <textarea class="pole" id="kz" name="dane_zdrowotne" rows="3">{{ k.dane_zdrowotne or '' }}</textarea>
+    <button class="btn drugi szeroki mt">Zapisz</button>
+  </form>
+  <p class="male-litery wyciszone mt">Klient wyraził wyraźną zgodę. Wycofanie zgody usunie te informacje.</p>
+</section>
+{% endif %}
+{% if zaplanowane %}
+<section class="sekcja"><h2>{{ ikona('kal', 20) }} Zaplanowane</h2>
+  {% for r in zaplanowane %}
+  <a class="wizyta-mini kolor-{{ r.kolor }}" href="/kalendarz?d={{ r.data }}&r={{ r.id }}">
+    <div class="data">{{ r.data[8:10] }}.{{ r.data[5:7] }}<small>{{ r.godzina }}</small></div>
+    <div class="t"><span class="kropka-f"></span>{{ r.pracownik|bez_przypisku }}<small>{{ r.uslugi_opis or 'Usługa do ustalenia' }} · {{ r.czas_min }} min</small></div>
+  </a>
+  {% endfor %}
+</section>
+{% endif %}
+</div>
+<div>
+<section class="sekcja"><h2>{{ ikona('rach', 20) }} Historia wizyt</h2>
+  {% for w in wizyty %}
+  <a class="wizyta-mini kolor-{{ w.kolor }}" href="/wizyta/{{ w.id }}">
+    <div class="data">{{ w.data[8:10] }}.{{ w.data[5:7] }}<small>{{ w.data[:4] }}</small></div>
+    <div class="t">{{ w.uslugi_opis or 'Sprzedaż produktów' }}<small><span class="kropka-f"></span>{{ w.pracownik|bez_przypisku }}{% if w.materialy %} · {{ w.materialy }}{% endif %}{% if w.uwagi %} · {{ w.uwagi }}{% endif %}</small>
+      {% if w.foto_przed or w.foto_po %}<div class="miniatury">{% for rodzaj in ('przed', 'po') if w['foto_' ~ rodzaj] %}<img src="/zdjecie/{{ w.id }}/{{ rodzaj }}" alt="Zdjęcie {{ rodzaj }}" loading="lazy" style="width:72px;height:72px">{% endfor %}</div>{% endif %}
+    </div>
+    {% if uzytkownik.admin %}<b class="male-litery">{{ w.razem|zl(false) }}</b>{% endif %}
+  </a>
+  {% else %}<p class="pusto">Brak rozliczonych wizyt.</p>{% endfor %}
+</section>
+{% if nieobecne or odwolane %}
+<section class="sekcja"><h2>{{ ikona('uwaga', 20) }} Nieobecności i odwołania</h2>
+  {% for r in (nieobecne + odwolane)|sort(attribute='data', reverse=true) %}
+  <div class="info-wiersz"><div>{{ r.data|data_krotko }}, {{ r.godzina }} · {{ 'Nie przyszła' if r.status == 'Nie przyszedł' else 'Odwołała' }}<small>{{ r.uslugi_opis or '' }} · {{ r.pracownik|bez_przypisku }}</small></div></div>
+  {% endfor %}
+</section>
+{% endif %}
+{% if uzytkownik.admin and historia_zgod %}
+<section class="sekcja"><h2>Historia zgód</h2>
+  {% for h in historia_zgod %}<div class="info-wiersz"><div>{{ zgody[h.rodzaj][1] if h.rodzaj in zgody else h.rodzaj }}: {{ 'tak' if h.wartosc == 1 else ('nie' if h.wartosc == 0 else 'brak informacji') }}<small>{{ h.czas[:16] }} · {{ h.kto|bez_przypisku }} · {{ h.sposob }}</small></div></div>{% endfor %}
+</section>
+{% endif %}
+{% if uzytkownik.admin %}
+<section class="sekcja"><h2>{{ ikona('tarcza', 20) }} Dane osobowe (RODO)</h2>
+  <a class="btn drugi szeroki" href="/klient/{{ k.id }}/eksport">{{ ikona('dol', 18) }} Pobierz dane klienta (ZIP)</a>
+  <form method="post" action="/klient/{{ k.id }}/anonimizuj" class="mt" data-potwierdz="Usunąć dane osobowe klienta {{ k.imie }} {{ k.nazwisko }}? Tej operacji nie można cofnąć.">
+    <label class="etykieta" for="k-anon">Wpisz USUŃ, aby usunąć dane osobowe</label><input class="pole" id="k-anon" name="potwierdzenie" autocomplete="off" required>
+    <button class="btn niebezp szeroki mt">{{ ikona('kosz', 18) }} Usuń dane osobowe</button>
+  </form>
+  <p class="male-litery wyciszone mt">Wizyty zostają w rozliczeniach i raportach bez danych osobowych. Przyszłe rezerwacje zostaną odwołane.</p>
+</section>
+{% endif %}
+</div>
+</div>
+{% endblock %}
+{% block okna %}
+<dialog id="okno-dane-klienta" class="okno">
+  <form method="post" action="/klient/{{ k.id }}/dane">
+    <h3>Dane klienta</h3>
+    <label class="etykieta" for="kd-imie">Imię</label><input class="pole" id="kd-imie" name="imie" value="{{ k.imie }}" required>
+    <label class="etykieta" for="kd-nazw">Nazwisko</label><input class="pole" id="kd-nazw" name="nazwisko" value="{{ k.nazwisko }}">
+    <label class="etykieta" for="kd-tel">Telefon</label><input class="pole" id="kd-tel" name="telefon" type="tel" inputmode="tel" value="{{ k.telefon|telefon }}" required>
+    <label class="etykieta" for="kd-not">Notatka (bez informacji o zdrowiu, jeśli brak zgody)</label><textarea class="pole" id="kd-not" name="notatka" rows="3">{{ k.notatka }}</textarea>
+    <p class="male-litery wyciszone mt">Zmiana obejmie też wcześniejsze wizyty i rezerwacje tego klienta.</p>
+    <div class="siatka2 mt"><button type="button" class="btn" data-zamknij>Anuluj</button><button class="btn glowny">Zapisz</button></div>
+  </form>
+</dialog>
+{% endblock %}

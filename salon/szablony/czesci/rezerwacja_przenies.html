@@ -1,0 +1,24 @@
+{% from "czesci/pola.html" import pole_godziny %}
+<form method="post" action="/rezerwacja/{{ r.id }}/przenies" class="formularz-rezerwacji" data-rezerwacja data-przenies>
+  <h3><span>Przenieś wizytę</span>
+    <button type="button" class="ikona-btn" data-zamknij aria-label="Zamknij">{{ ikona('x', 20) }}</button></h3>
+  <input type="hidden" name="rezerwacja_id" value="{{ r.id }}">
+  <input type="hidden" name="czas_min" value="{{ r.czas_min }}">
+  <p class="male-litery wyciszone">{{ r.imie }} {{ r.nazwisko }} · {{ r.uslugi_opis or 'Usługa do ustalenia' }} · {{ r.czas_min }} min<br>
+    Obecnie: {{ r.data|data_krotko }}, {{ r.godzina }} · {{ r.pracownik|bez_przypisku }}</p>
+  <div class="siatka2">
+    <div><label class="etykieta" for="p-data">Nowa data</label>
+      <input class="pole" id="p-data" type="date" name="data" value="{{ r.data }}" required data-kolizje></div>
+    <div><label class="etykieta" for="p-godz">Nowa godzina</label>{{ pole_godziny('p-godz', r.godzina, true, true) }}</div>
+  </div>
+  <label class="etykieta" for="p-prac">Fryzjerka</label>
+  <select class="pole" id="p-prac" name="pracownik_id" data-kolizje>
+    {% for p in zespol %}<option value="{{ p.id }}"{{ ' selected' if p.id == r.pracownik_id else '' }}>{{ p.nazwa|bez_przypisku }}</option>{% endfor %}
+  </select>
+  {% for u in r.uslugi if u.usluga_id %}<input type="hidden" name="uslugi[]" value="{{ u.usluga_id }}">{% endfor %}
+  <div id="wynik-kolizji" aria-live="polite"></div>
+  <div class="stopka-arkusza siatka2">
+    <button type="button" class="btn" hx-get="/rezerwacja/{{ r.id }}" hx-target="#arkusz-tresc">Wróć</button>
+    <button class="btn glowny">{{ ikona('ok', 19, 2.5) }} Przenieś</button>
+  </div>
+</form>

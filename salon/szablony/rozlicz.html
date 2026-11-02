@@ -1,0 +1,190 @@
+{% extends "baza.html" %}
+{% from "czesci/pozycje_rozliczenia.html" import wiersz_uslugi, wiersz_materialu, wiersz_sprzedazy %}
+{% from "czesci/pola.html" import pole_godziny, wybor_uslug %}
+{% set edycja = wizyta is not none %}
+{% block tytul %}{{ 'Popraw rozliczenie' if edycja else 'Rozlicz wizytę' }}{% endblock %}
+{% block klasa_body %}ma-pasek{% endblock %}
+{% block gora %}
+<a class="ikona-btn" href="{{ '/wizyta/%d'|format(wizyta.id) if edycja else '/kalendarz?d=' ~ (dane.data or '') }}" aria-label="Wróć">{{ ikona('lewo') }}</a>
+<h1>{{ 'Popraw rozliczenie' if edycja else 'Rozlicz wizytę' }}</h1>
+<span class="awatar kolor-{{ uzytkownik.kolor }}">{{ uzytkownik.nazwa|bez_przypisku|inicjaly }}</span>
+{% endblock %}
+{% block tresc %}
+<form id="rozliczenie" method="post" enctype="multipart/form-data" data-rozliczenie
+      action="{{ '/wizyta/%d/edycja'|format(wizyta.id) if edycja else '/rozlicz' }}">
+  {% if blad %}<div class="komunikat blad" role="alert">{{ ikona('uwaga', 20) }}<span>{{ blad }}</span></div>{% endif %}
+  {% if edycja %}<div class="baner">{{ ikona('uwaga', 20) }}<div>Edytujesz rozliczoną wizytę z {{ wizyta.data|data_krotko }}, {{ wizyta.godzina }} ({{ wizyta.imie }} {{ wizyta.nazwisko }}). Zmiany przeliczą utarg, prowizję i stan magazynu.</div></div>{% endif %}
+  <input type="hidden" name="rezerwacja_id" value="{{ dane.rezerwacja_id or '' }}">
+  <div class="siatka-laptop">
+  <div>
+  <section class="sekcja"><h2><span class="nr">1</span>Klient</h2>
+    <div data-dane-klienta{{ ' class=ukryte' if dane.anonimowy else '' }}>
+      <label class="etykieta" for="k-tel" style="margin-top:0">Telefon</label>
+      <input class="pole" id="k-tel" type="tel" name="telefon" inputmode="tel" autocomplete="off" value="{{ dane.telefon|telefon if dane.telefon else '' }}"
+             hx-get="/klienci/podpowiedz" hx-trigger="input changed delay:350ms" hx-target="#podpowiedzi-klienta">
+      <div id="podpowiedzi-klienta" data-podpowiedzi-klienta></div>
+      <div class="siatka2">
+        <div><label class="etykieta" for="k-imie">Imię</label><input class="pole" id="k-imie" name="imie" autocomplete="off" value="{{ dane.imie or '' }}"
+          hx-get="/klienci/podpowiedz" hx-trigger="input changed delay:350ms" hx-target="#podpowiedzi-klienta-imie" hx-include="[name=imie],[name=nazwisko],[name=telefon]" hx-vals='{"po_nazwisku": "1"}'></div>
+        <div><label class="etykieta" for="k-nazw">Nazwisko</label><input class="pole" id="k-nazw" name="nazwisko" autocomplete="off" value="{{ dane.nazwisko or '' }}"
+          hx-get="/klienci/podpowiedz" hx-trigger="input changed delay:350ms" hx-target="#podpowiedzi-klienta-imie" hx-include="[name=imie],[name=nazwisko],[name=telefon]" hx-vals='{"po_nazwisku": "1"}'></div>
+      </div>
+      <div id="podpowiedzi-klienta-imie" data-podpowiedzi-klienta></div>
+      {% if klient %}
+      <div class="zgody mt">
+        {% for klucz, (kolumna, etykieta, tekst) in zgody.items() if klucz != 'dane_zdrowotne' %}
+          {% set v = klient[kolumna] %}
+          <span class="znacznik {{ 'z-ok' if v == 1 else ('z-blad' if v == 0 else 'z-warn') }}">{% if v == 1 %}{{ ikona('ok', 13, 3) }} {% endif %}{{ etykieta }}{% if v is none %}: brak informacji{% elif v == 0 %}: nie{% endif %}</span>
+        {% endfor %}
+        <a class="link male-litery" href="/klient/{{ klient.id }}">Karta klienta</a>
+      </div>
+      {% endif %}
+      {% if dane.notatki_rezerwacji %}<div class="ostrz">{{ ikona('olowek', 16) }}<span>Notatka z rezerwacji: {{ dane.notatki_rezerwacji }}</span></div>{% endif %}
+    </div>
+    <label class="przelacz-wiersz"><span>Klient nie podaje danych<small class="wyciszone male-litery" style="display:block">Wizyta zapisze się jako „Klient anonimowy”, bez zdjęć i historii.</small></span>
+      <input type="checkbox" class="suwak" name="anonimowy" value="1"{{ ' checked' if dane.anonimowy else '' }} data-anonimowy></label>
+    {% if uzytkownik.czy_wlasciciel %}
+    {% if uzytkownik.admin %}
+    <div class="siatka2 mt">
+      <div><label class="etykieta" for="w-data">Data</label><input class="pole" id="w-data" type="date" name="data" max="{{ dzis }}" value="{{ dane.data }}"></div>
+      <div><label class="etykieta" for="w-godz">Godzina</label>{{ pole_godziny('w-godz', dane.godzina, false) }}</div>
+    </div>
+    {% else %}
+    <input type="hidden" name="data" value="{{ dane.data }}">
+    <label class="etykieta" for="w-godz">Godzina</label>{{ pole_godziny('w-godz', dane.godzina, false) }}
+    {% endif %}
+    <label class="etykieta" for="w-prac">Fryzjerka</label>
+    <select class="pole" id="w-prac" name="pracownik_id">
+      {% for p in zespol %}<option value="{{ p.id }}"{{ ' selected' if p.id == dane.pracownik_id|int else '' }}>{{ p.nazwa|bez_przypisku }}</option>{% endfor %}
+    </select>
+    {% else %}
+    <input type="hidden" name="data" value="{{ dane.data }}"><input type="hidden" name="pracownik_id" value="{{ uzytkownik.id }}">
+    <label class="etykieta" for="w-godz">Godzina</label>{{ pole_godziny('w-godz', dane.godzina, false) }}
+    {% endif %}
+  </section>
+
+  <section class="sekcja"><h2><span class="nr">2</span>Usługi</h2>
+    <div data-lista="usluga">{% for u in dane.uslugi %}{{ wiersz_uslugi(u) }}{% endfor %}</div>
+    <p class="wyciszone male-litery pusta-lista" data-pusto="usluga">Nie wybrano jeszcze usługi.</p>
+    <div class="mt">{{ wybor_uslug('usluga', najczestsze, kategorie) }}</div>
+  </section>
+
+  <section class="sekcja"><h2><span class="nr">3</span>Zużyte materiały</h2>
+    <div data-lista="material">{% for m in dane.materialy %}{{ wiersz_materialu(m) }}{% endfor %}</div>
+    {% if materialy %}
+    <div class="wybieracz mt" data-wybieracz="material">
+      <div class="wybor" style="cursor:text">{{ ikona('szukaj', 20) }}
+        <input type="search" placeholder="Dodaj materiał – wpisz nazwę" aria-label="Dodaj materiał" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" data-wybieracz-pole>{{ ikona('plus', 20, 2.5) }}</div>
+      <div class="lista-podpowiedzi" data-wybieracz-lista hidden role="listbox" aria-label="Materiały">
+        {% for p in materialy %}
+        <button type="button" class="poz opcja" role="option" data-opcja data-dodaj="material" data-szukaj="{{ p.nazwa }} {{ p.kategoria or '' }}" data-id="{{ p.id }}" data-nazwa="{{ p.nazwa }}" data-jedn="{{ p.jednostka }}" data-stan="{{ p.stan|ilosc }}">
+          <span class="kwadrat">{{ ikona('plus', 16, 3) }}</span><span class="n">{{ p.nazwa }}<small>stan {{ p.stan|ilosc }} {{ p.jednostka }}</small></span></button>
+        {% endfor %}
+        <p class="pusto" data-brak hidden>Brak takiego materiału w magazynie.</p>
+      </div>
+    </div>
+    {% else %}<p class="wyciszone male-litery">Magazyn jest pusty. Produkty dodaje się w Magazynie (tryb administratora).</p>{% endif %}
+  </section>
+  </div>
+  <div>
+  <section class="sekcja"><h2><span class="nr">4</span>Sprzedaż produktów</h2>
+    <div data-lista="sprzedaz">{% for s in dane.sprzedaz %}{{ wiersz_sprzedazy(s) }}{% endfor %}</div>
+    {% if do_sprzedazy %}
+    <div class="wybieracz mt" data-wybieracz="sprzedaz">
+      <div class="wybor" style="cursor:text">{{ ikona('szukaj', 20) }}
+        <input type="search" placeholder="Dodaj produkt – wpisz nazwę" aria-label="Dodaj produkt do sprzedaży" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" data-wybieracz-pole>{{ ikona('plus', 20, 2.5) }}</div>
+      <div class="lista-podpowiedzi" data-wybieracz-lista hidden role="listbox" aria-label="Produkty">
+        {% for p in do_sprzedazy %}
+        <button type="button" class="poz opcja" role="option" data-opcja data-dodaj="sprzedaz" data-szukaj="{{ p.nazwa }}" data-id="{{ p.id }}" data-nazwa="{{ p.nazwa }}" data-jedn="{{ p.jednostka }}" data-stan="{{ p.stan|ilosc }}" data-cena="{{ p.cena_sprzedazy }}">
+          <span class="kwadrat">{{ ikona('plus', 16, 3) }}</span><span class="n">{{ p.nazwa }}<small>stan {{ p.stan|ilosc }}</small></span><span class="c">{{ p.cena_sprzedazy|zl(false) }}</span></button>
+        {% endfor %}
+        <p class="pusto" data-brak hidden>Brak takiego produktu do sprzedaży.</p>
+      </div>
+    </div>
+    {% else %}<p class="wyciszone male-litery">Brak produktów oznaczonych do sprzedaży w magazynie.</p>{% endif %}
+  </section>
+
+  <section class="sekcja" data-sekcja-zdjec{{ ' hidden' if dane.anonimowy else '' }}><h2><span class="nr">5</span>Zdjęcia</h2>
+    {% if wizyta and (wizyta.foto_przed or wizyta.foto_po) %}
+    <div class="miniatury">
+      {% for rodzaj in ('przed', 'po') if wizyta['foto_' ~ rodzaj] %}
+      <label class="wybor-pola" style="flex-direction:column;align-items:flex-start;gap:4px"><img src="/zdjecie/{{ wizyta.id }}/{{ rodzaj }}" alt="Zdjęcie {{ rodzaj }}">
+        <span><input type="checkbox" name="usun_zdjecia[]" value="{{ rodzaj }}" style="width:20px;height:20px;vertical-align:middle"> usuń „{{ rodzaj }}”</span></label>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="zdjecia mt">
+      {% for rodzaj, napis in (('przed', 'Przed'), ('po', 'Po')) %}
+      <label class="btn" style="position:relative">{{ ikona('aparat', 19) }} <span data-napis-zdjecia>{{ napis }}</span>
+        <input type="file" name="foto_{{ rodzaj }}" accept="image/*" capture="environment" style="position:absolute;inset:0;opacity:0" data-zdjecie></label>
+      {% endfor %}
+    </div>
+    <div data-podglad-zdjec class="miniatury"></div>
+    {% if not (klient and klient.zgoda_zdjecia == 1) %}
+    <label class="wybor-pola mt"><input type="checkbox" name="zgoda_zdjecia" value="1"><span>Klient zgodził się na zdjęcia przed i po<small class="wyciszone male-litery" style="display:block">Zgoda zapisze się w karcie klienta. Bez niej zdjęcia nie zostaną zapisane.</small></span></label>
+    {% else %}<p class="male-litery wyciszone mt">{{ ikona('ok', 14, 3) }} Klient ma zapisaną zgodę na zdjęcia.</p>{% endif %}
+  </section>
+
+  <section class="sekcja"><h2><span class="nr">6</span>Płatność</h2>
+    <div class="platnosci" role="radiogroup" aria-label="Sposób płatności">
+      {% for wartosc, ik, napis in platnosci %}
+      <label class="plat{{ ' plat-dziel' if wartosc == 'Dzielona' else '' }}"><input type="radio" name="platnosc" value="{{ wartosc }}"{{ ' checked' if dane.platnosc == wartosc else '' }}>{{ ikona(ik, 24) }}{{ napis }}</label>
+      {% endfor %}
+    </div>
+    <div data-podzial{{ ' hidden' if dane.platnosc != 'Dzielona' else '' }} class="mt">
+      {% for klucz, napis in (('gotowka', 'Gotówka'), ('karta', 'Karta'), ('blik', 'BLIK')) %}
+      <div class="wiersz mt"><label class="rosnie" for="kw-{{ klucz }}">{{ napis }}</label>
+        <input class="pole male kwota" id="kw-{{ klucz }}" name="kwota_{{ klucz }}" inputmode="decimal" value="{{ ('%.2f'|format(dane['kwota_' ~ klucz]|liczba))|replace('.', ',') if dane['kwota_' ~ klucz] else '' }}" data-czesc></div>
+      {% endfor %}
+      <div class="suma"><span>Pozostało do podziału</span><b data-pozostalo>0,00 zł</b></div>
+    </div>
+    <div class="suma"><span>Usługi</span><span data-suma-uslug>0,00 zł</span></div>
+    <div class="suma"><span>Produkty</span><span data-suma-produktow>0,00 zł</span></div>
+    <div class="suma razem"><span>Razem</span><span data-razem>0,00 zł</span></div>
+    <label class="etykieta" for="w-uwagi">Uwagi do wizyty</label>
+    <textarea class="pole" id="w-uwagi" name="uwagi" rows="2">{{ dane.uwagi or '' }}</textarea>
+    {% if edycja %}<label class="etykieta" for="w-powod">Powód poprawki (zapisze się w historii zmian)</label>
+      <input class="pole" id="w-powod" name="powod_zmiany" value="{{ dane.powod_zmiany or '' }}" placeholder="np. zła cena, zmiana płatności">{% endif %}
+  </section>
+  {% if edycja %}
+  <button type="button" class="btn niebezp szeroki" data-otworz="okno-usun-wizyte">{{ ikona('kosz', 19) }} Usuń całą wizytę</button>
+  <p class="male-litery wyciszone mt">Fryzjerka poprawia tylko swoje wizyty z dzisiaj. Właścicielka poprawia wszystkie wizyty z dzisiaj, a w trybie administratora – z całego bieżącego miesiąca.</p>
+  {% endif %}
+  </div>
+  </div>
+  <div class="dolny-pasek">
+    <div class="kwota">Do zapłaty<b data-razem-pasek>0 zł</b></div>
+    {% if edycja %}<a class="btn" href="/wizyta/{{ wizyta.id }}" style="flex:0 0 110px">Anuluj</a>{% endif %}
+    <button type="button" class="btn glowny duzy" data-zatwierdz>{{ ikona('ok', 22, 2.6) }} {{ 'Zapisz zmiany' if edycja else 'Zapisz rozliczenie' }}</button>
+  </div>
+</form>
+
+<template id="szablon-usluga">{{ wiersz_uslugi({'usluga_id': '', 'nazwa': '', 'rodzaj': rodzaje[0], 'cena': 0, 'czas_min': 0}) }}</template>
+<template id="szablon-material">{{ wiersz_materialu({'produkt_id': '', 'nazwa': '', 'jednostka': '', 'stan': 0, 'ilosc': 0}) }}</template>
+<template id="szablon-sprzedaz">{{ wiersz_sprzedazy({'produkt_id': '', 'nazwa': '', 'jednostka': '', 'stan': 0, 'ilosc': 1, 'cena': 0}) }}</template>
+{% endblock %}
+
+{% block okna %}
+<dialog id="okno-potwierdzenia" class="okno" aria-label="Potwierdzenie">
+  <h3>{{ 'Zapisać zmiany?' if edycja else 'Zapisać rozliczenie?' }}</h3>
+  <div data-podsumowanie></div>
+  <div class="siatka2 mt"><button type="button" class="btn" data-zamknij>Wróć</button>
+    <button type="button" class="btn glowny" data-wyslij="rozliczenie">{{ ikona('ok', 19, 2.5) }} Zapisz</button></div>
+</dialog>
+{% if edycja %}
+<dialog id="okno-usun-wizyte" class="okno">
+  <form method="post" action="/wizyta/{{ wizyta.id }}/usun">
+    <h3>Usunąć rozliczoną wizytę?</h3>
+    <p>{{ wizyta.imie }} {{ wizyta.nazwisko }} · {{ wizyta.data|data_krotko }}, {{ wizyta.godzina }} · {{ wizyta.razem|zl }} ({{ wizyta.platnosc|lower }})</p>
+    <p class="male-litery">Po usunięciu kwota zniknie z utargu, prowizja zostanie przeliczona, zużyte materiały wrócą do magazynu (do tych samych partii), a rezerwacja wróci do stanu „Zaplanowana”.</p>
+    <label class="etykieta" for="powod-usun">Powód (zapisze się w historii zmian)</label>
+    <select class="pole" id="powod-usun" name="powod" data-powod>
+      <option>Pomyłka – zła klientka</option><option>Pomyłka – zła fryzjerka</option><option>Wizyta wpisana dwa razy</option>
+      <option>Klient zrezygnował, zwrot pieniędzy</option><option value="inny">Inny powód…</option>
+    </select>
+    <input class="pole mt" name="powod_opis" placeholder="Wpisz powód" data-powod-opis hidden>
+    <div class="siatka2 mt"><button type="button" class="btn" data-zamknij>Nie, wróć</button><button class="btn niebezp-pelny">{{ ikona('kosz', 19) }} Usuń</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

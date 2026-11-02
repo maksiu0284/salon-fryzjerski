@@ -1,0 +1,68 @@
+{% extends "baza.html" %}
+{% block tytul %}{{ p.nazwa if p else 'Nowy produkt' }}{% endblock %}
+{% block gora %}<a class="ikona-btn" href="/magazyn" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>{{ p.nazwa if p else 'Nowy produkt' }}</h1>{% endblock %}
+{% block tresc %}
+<div class="siatka-laptop">
+<div>
+{% if p %}
+<section class="sekcja">
+  <div class="suma razem" style="margin-top:0;padding-top:0;border:0"><span>Stan</span><span class="{{ 'stan-niski' if p.stan < p.min_stan or p.stan < 0 else '' }}">{{ p.stan|ilosc }} {{ p.jednostka }}</span></div>
+  <div class="suma"><span>Opakowanie</span><b>{{ p.pojemnosc|ilosc }} {{ p.jednostka }}</b></div>
+  <div class="suma"><span>Minimum</span><b>{{ p.min_stan|ilosc }} {{ p.jednostka }}</b></div>
+  {% if p.niedobor %}<div class="suma"><span>Niedobór do pokrycia z dostawy</span><b class="stan-niski">{{ p.niedobor|ilosc }} {{ p.jednostka }}</b></div>{% endif %}
+  {% if p.do_sprzedazy %}<div class="suma"><span>Cena sprzedaży</span><b>{{ p.cena_sprzedazy|zl }}</b></div>{% endif %}
+  {% if not p.aktywny %}<p class="male-litery wyciszone mt">Produkt jest ukryty. Zapisz go ponownie, aby przywrócić na listę.</p>{% endif %}
+</section>
+{% endif %}
+{% if uzytkownik.admin %}
+{% if p %}
+<section class="sekcja"><h2>{{ ikona('aktualizuj', 20) }} Inwentaryzacja</h2>
+  <form method="post" action="/magazyn/produkt/{{ p.id }}/korekta" class="wiersz" data-potwierdz="Ustawić nowy stan produktu {{ p.nazwa }}?">
+    <input class="pole kwota rosnie" name="stan" inputmode="decimal" placeholder="Stan po przeliczeniu ({{ p.jednostka }})" aria-label="Stan po przeliczeniu">
+    <button class="btn drugi">Ustaw</button>
+  </form>
+  <a class="btn glowny szeroki mt" href="/magazyn?k=dostawa&p={{ p.id }}">{{ ikona('plus', 18, 2.5) }} Przyjmij dostawę</a>
+</section>
+{% endif %}
+<section class="sekcja"><h2>{{ ikona('olowek', 20) }} {{ 'Dane produktu' if p else 'Nowy produkt' }}</h2>
+  <form method="post" action="/magazyn/produkt">
+    {% if p %}<input type="hidden" name="id" value="{{ p.id }}">{% endif %}
+    <label class="etykieta" for="p-n">Nazwa</label><input class="pole" id="p-n" name="nazwa" value="{{ p.nazwa if p else '' }}" required>
+    <div class="siatka2">
+      <div><label class="etykieta" for="p-j">Jednostka</label><select class="pole" id="p-j" name="jednostka">{% for j in jednostki %}<option{{ ' selected' if p and p.jednostka == j else '' }}>{{ j }}</option>{% endfor %}</select></div>
+      <div><label class="etykieta" for="p-poj">Pojemność opakowania</label><input class="pole kwota" id="p-poj" name="pojemnosc" inputmode="decimal" value="{{ (p.pojemnosc|ilosc) if p else '1' }}"></div>
+    </div>
+    <div class="siatka2">
+      <div><label class="etykieta" for="p-c">Cena opakowania brutto</label><input class="pole kwota" id="p-c" name="cena_opakowania" inputmode="decimal" value="{{ p.cena_opakowania if p else '' }}" placeholder="0,00"></div>
+      <div><label class="etykieta" for="p-min">Minimum na stanie</label><input class="pole kwota" id="p-min" name="min_stan" inputmode="decimal" value="{{ (p.min_stan|ilosc) if p else '0' }}"></div>
+    </div>
+    <label class="etykieta" for="p-vat">Stawka VAT (%)</label>
+    <select class="pole" id="p-vat" name="stawka_vat">{% for s in stawki %}<option value="{{ s }}"{{ ' selected' if p and p.stawka_vat|int == s else '' }}>{{ s }}</option>{% endfor %}</select>
+    <label class="przelacz-wiersz"><span>Produkt na sprzedaż klientom</span><input type="checkbox" class="suwak" name="do_sprzedazy" value="1"{{ ' checked' if p and p.do_sprzedazy else '' }}></label>
+    <label class="etykieta" for="p-cs">Cena sprzedaży brutto (za {{ 'szt.' if not p or p.jednostka == 'szt' else p.jednostka }})</label>
+    <input class="pole kwota" id="p-cs" name="cena_sprzedazy" inputmode="decimal" value="{{ p.cena_sprzedazy if p and p.cena_sprzedazy else '' }}" placeholder="0,00">
+    <button class="btn glowny szeroki mt">Zapisz</button>
+  </form>
+  {% if p %}
+  <form method="post" action="/magazyn/produkt/{{ p.id }}/usun" class="mt" data-potwierdz="Usunąć produkt {{ p.nazwa }}? Jeśli ma historię, zostanie tylko ukryty.">
+    <button class="btn niebezp szeroki">{{ ikona('kosz', 18) }} Usuń produkt</button></form>
+  {% endif %}
+</section>
+{% endif %}
+</div>
+{% if p and uzytkownik.admin %}
+<div>
+<section class="sekcja"><h2>Partie (FIFO)</h2>
+  {% for x in partie %}
+  <div class="info-wiersz"><div style="flex:1">{{ x.data|data_krotko }} · {{ x.zrodlo }}{% if x.hurtownia %} · {{ x.hurtownia }}{% endif %}<small>przyjęto {{ x.ilosc|ilosc }} · zostało {{ x.pozostalo|ilosc }} · {{ (x.cena_netto if vat else x.cena_brutto)|zl }}/{{ p.jednostka }} {{ 'netto' if vat else 'brutto' }}{% if x.dokument %} · {{ x.dokument }}{% endif %}</small></div></div>
+  {% else %}<p class="pusto">Brak dostaw.</p>{% endfor %}
+</section>
+<section class="sekcja"><h2>Ostatnie ruchy</h2>
+  {% for r in ruchy %}
+  <div class="info-wiersz"><div style="flex:1">{{ r.typ|capitalize }}{% if r.opis %} · {{ r.opis }}{% endif %}<small>{{ r.czas[:16] }}{% if r.uzytkownik %} · {{ r.uzytkownik|bez_przypisku }}{% endif %}{% if r.wizyta_id %} · <a class="link" href="/wizyta/{{ r.wizyta_id }}">wizyta</a>{% endif %}{% if r.cofniety %} · cofnięty{% endif %}</small></div><b>{{ '+' if r.ilosc > 0 else '' }}{{ r.ilosc|ilosc }}</b></div>
+  {% else %}<p class="pusto">Brak ruchów.</p>{% endfor %}
+</section>
+</div>
+{% endif %}
+</div>
+{% endblock %}

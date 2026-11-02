@@ -1,0 +1,89 @@
+{% extends "baza.html" %}
+{% block tytul %}Więcej{% endblock %}
+{% block gora %}<h1>Więcej</h1>{% endblock %}
+{% block tresc %}
+<div class="siatka-laptop">
+<div>
+<section class="sekcja">
+  <div class="klientwiersz"><div style="display:flex;gap:12px;align-items:center">
+    <span class="awatar kolor-{{ uzytkownik.kolor }}">{{ uzytkownik.nazwa|bez_przypisku|inicjaly }}</span>
+    <div><b>{{ uzytkownik.nazwa|bez_przypisku }}</b><small>{{ 'Właścicielka' if uzytkownik.czy_wlasciciel else 'Fryzjerka' }}</small></div></div>
+    <form method="post" action="/wyloguj"><button class="btn">{{ ikona('wyloguj', 19) }} Wyloguj</button></form>
+  </div>
+</section>
+
+{% if uzytkownik.admin %}
+<section class="sekcja"><h2>{{ ikona('rach', 20) }} Podsumowanie miesiąca</h2>
+  {% if zamkniecie_biezacego %}
+    <p class="male-litery">{{ biezacy|miesiac }} jest podsumowany ({{ zamkniecie_biezacego.data_zamkniecia[:16] }}, {{ zamkniecie_biezacego.sposob|lower }}, wersja {{ zamkniecie_biezacego.wersja }}).</p>
+    <a class="btn drugi szeroki mt" href="/miesiac/{{ biezacy }}">Pokaż podsumowanie</a>
+  {% elif stan.mozna %}
+    <p class="male-litery">Salon jest już zamknięty{% if stan.godzina %} (według grafiku do {{ stan.godzina }}){% endif %}. Sprawdź, czy wszystkie wizyty są rozliczone, i podsumuj {{ biezacy|miesiac }}.</p>
+    <form method="post" action="/miesiac/zamknij" class="mt" data-potwierdz="Podsumować {{ biezacy|miesiac }}? Raport zapisze utarg, koszty i wynagrodzenia. Później możesz go przeliczyć ponownie.">
+      <input type="hidden" name="miesiac" value="{{ biezacy }}">
+      <button class="btn akcent duzy szeroki">{{ ikona('ok', 20, 2.5) }} Podsumuj {{ biezacy|miesiac }}</button></form>
+  {% else %}
+    {% if stan.ostatni_dzien %}
+    <div class="info-wiersz"><span class="ik">{{ ikona('zegar', 20) }}</span><div>Dziś jest ostatni dzień miesiąca. Przycisk podsumowania pojawi się po zamknięciu salonu o {{ stan.godzina }} (według grafiku).<small>Jeśli go nie użyjesz, program podsumuje miesiąc automatycznie 1. dnia następnego miesiąca.</small></div></div>
+    {% else %}
+    <p class="male-litery wyciszone">Przycisk podsumowania pojawi się ostatniego dnia miesiąca po zamknięciu salonu według grafiku. Jeśli go nie użyjesz, program podsumuje miesiąc automatycznie 1. dnia następnego miesiąca.</p>
+    {% endif %}
+  {% endif %}
+  <a class="btn szeroki mt" href="/miesiac/{{ biezacy }}">Podgląd bieżącego miesiąca</a>
+  {% if zamkniecia %}
+  <div class="grupa">Podsumowane miesiące</div>
+  {% for z in zamkniecia %}
+  <a class="poz" href="/miesiac/{{ z.miesiac }}"><span class="n">{{ z.miesiac|miesiac }}<small>{{ z.sposob }} · wersja {{ z.wersja }}</small></span><span class="c">{{ z.przychod|zl(false) }}</span></a>
+  {% endfor %}
+  {% endif %}
+</section>
+{% endif %}
+</div>
+<div>
+<section class="sekcja"><h2>{{ ikona('slonce', 20) }} Wygląd</h2>
+  <form method="post" action="/motyw" class="platnosci">
+    {% for k, n, ik in motywy %}
+    <label class="plat"><input type="radio" name="motyw" value="{{ k }}"{{ ' checked' if motyw == k else '' }} onchange="this.form.submit()">{{ ikona(ik, 22) }}{{ n }}</label>
+    {% endfor %}
+  </form>
+  <p class="male-litery wyciszone mt">Auto – jasny lub ciemny tak jak w ustawieniach telefonu albo laptopa.</p>
+</section>
+
+{% if uzytkownik.czy_wlasciciel %}
+<section class="sekcja"><h2>{{ ikona('tarcza', 20) }} Tryb administratora</h2>
+  {% if uzytkownik.admin %}
+    <p class="male-litery">Włączony jeszcze przez około {{ admin_zostalo }} min. Możesz zmieniać ustawienia salonu, bezpieczeństwo i kopie zapasowe.</p>
+    <form method="post" action="/tryb-administratora/wylacz" class="mt"><button class="btn szeroki">Wyłącz tryb administratora</button></form>
+  {% else %}
+    <form method="post" action="/tryb-administratora">
+      <input type="hidden" name="powrot" value="/wiecej">
+      <label class="etykieta" for="haslo-admina" style="margin-top:0">Hasło administratora</label>
+      <input class="pole" id="haslo-admina" type="password" name="haslo" autocomplete="current-password" required>
+      <p class="male-litery wyciszone mt">Finanse, podsumowania, magazyn i KSeF, grafik, kadra i cennik, RODO, ustawienia, bezpieczeństwo i kopie zapasowe.</p>
+      <button class="btn drugi szeroki mt">Włącz na 30 minut</button>
+    </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="sekcja lista-menu">
+  {% for adres, ik, nazwa, opis, tylko_wl in menu if uzytkownik.admin or not tylko_wl %}
+  <a href="{{ adres }}">{{ ikona(ik, 21) }}<span>{{ nazwa }}<small>{{ opis }}</small></span></a>
+  {% endfor %}
+  <a href="#o-programie" data-otworz="okno-o-programie">{{ ikona('tarcza', 21) }}<span>O programie<small>{{ NAZWA_PROGRAMU }} {{ WERSJA }}</small></span></a>
+</section>
+</div>
+</div>
+{% endblock %}
+{% block okna %}
+<dialog id="okno-o-programie" class="okno">
+  <h3>{{ NAZWA_PROGRAMU }}</h3>
+  <p>Wersja {{ WERSJA }}</p>
+  <p>Autor: {{ AUTOR }}, <a class="link" href="mailto:{{ EMAIL_AUTORA }}">{{ EMAIL_AUTORA }}</a></p>
+  <p>Strona projektu: <a class="link" href="{{ STRONA_PROJEKTU }}" target="_blank" rel="noopener">{{ STRONA_PROJEKTU|replace('https://', '') }}</a></p>
+  <p>Licencja: {{ LICENCJA }}. Program jest wolnym oprogramowaniem: możesz go rozpowszechniać i modyfikować na warunkach Powszechnej Licencji Publicznej GNU w wersji 3 lub późniejszej. Program jest dostarczany bez jakiejkolwiek gwarancji.</p>
+  <p class="male-litery wyciszone">Program jest darmowy. Jeśli Ci pomaga, możesz dobrowolnie wesprzeć jego rozwój.</p>
+  <a class="btn drugi szeroki" href="{{ STRONA_WSPARCIA }}" target="_blank" rel="noopener">Wesprzyj projekt (dobrowolnie)</a>
+  <button type="button" class="btn szeroki mt" data-zamknij>Zamknij</button>
+</dialog>
+{% endblock %}

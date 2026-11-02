@@ -1,0 +1,64 @@
+{% extends "baza.html" %}
+{% block tytul %}Ustawienia salonu{% endblock %}
+{% block gora %}<a class="ikona-btn tylko-telefon" href="/wiecej" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>Ustawienia salonu</h1>{% endblock %}
+{% macro przelacznik(nazwa, tytul, opis='') %}
+<label class="przelacz-wiersz"><span>{{ tytul }}{% if opis %}<small class="wyciszone male-litery" style="display:block">{{ opis }}</small>{% endif %}</span><input type="checkbox" class="suwak" name="{{ nazwa }}" value="1" {{ 'checked' if ustawienia[nazwa] == '1' else '' }}></label>
+{% endmacro %}
+{% macro stawka(nazwa, tytul) %}
+<div><label class="etykieta" for="u-{{ nazwa }}">{{ tytul }}</label><select class="pole" id="u-{{ nazwa }}" name="{{ nazwa }}">{% for s in stawki %}<option value="{{ s }}" {{ 'selected' if ustawienia[nazwa] == s else '' }}>{{ s }}%</option>{% endfor %}</select></div>
+{% endmacro %}
+{% block tresc %}
+<form method="post" action="/ustawienia">
+<div class="siatka-laptop">
+<div>
+<section class="sekcja"><h2>{{ ikona('dom', 20) }} Salon</h2>
+  <label class="etykieta" for="u-n">Nazwa salonu</label><input class="pole" id="u-n" name="nazwa_salonu" value="{{ ustawienia.nazwa_salonu }}" required>
+  <label class="etykieta" for="u-w">Właścicielka</label><input class="pole" id="u-w" name="imie_wlascicielki" value="{{ ustawienia.imie_wlascicielki }}">
+  <div class="siatka2">
+    <div><label class="etykieta" for="u-o">Otwarcie</label><input class="pole" id="u-o" type="time" name="godzina_otwarcia" value="{{ ustawienia.godzina_otwarcia }}" required></div>
+    <div><label class="etykieta" for="u-z">Zamknięcie</label><input class="pole" id="u-z" type="time" name="godzina_zamkniecia" value="{{ ustawienia.godzina_zamkniecia }}" required></div>
+  </div>
+  <p class="male-litery wyciszone">Godziny pokazywane w kalendarzu. Przycisk podsumowania miesiąca pojawia się po zamknięciu salonu według grafiku (najpóźniejsza godzina pracy w ostatnim dniu miesiąca), a gdy grafiku nie ma – po tej godzinie zamknięcia.</p>
+  <div class="siatka2">
+    <div><label class="etykieta" for="u-sms">Telefony w salonie (SMS)</label><select class="pole" id="u-sms" name="typ_systemu_sms">{% for t in ['Android', 'iPhone'] %}<option {{ 'selected' if ustawienia.typ_systemu_sms == t else '' }}>{{ t }}</option>{% endfor %}</select></div>
+    <div><label class="etykieta" for="u-aw">Auto-wylogowanie (min, 0 = wył.)</label><input class="pole" id="u-aw" name="auto_wylogowanie_min" inputmode="numeric" value="{{ ustawienia.auto_wylogowanie_min }}"></div>
+  </div>
+</section>
+<section class="sekcja"><h2>{{ ikona('rach', 20) }} VAT i prowizje</h2>
+  {{ przelacznik('platnik_vat', 'Salon jest płatnikiem VAT', 'Koszty i marża liczone netto. Podsumowanie i PDF pokazują użyty tryb.') }}
+  <div class="siatka3">
+    <div><label class="etykieta" for="u-vod">Od miesiąca</label><input class="pole" id="u-vod" type="month" name="platnik_vat_od_miesiaca" value="{{ ustawienia.platnik_vat_od_miesiaca }}"></div>
+    {{ stawka('stawka_vat_uslug', 'VAT usług') }}
+    {{ stawka('stawka_vat_produktow', 'VAT produktów') }}
+  </div>
+  <label class="etykieta">Prowizja od sprzedaży produktów</label>
+  <div>
+    <label class="radio"><input type="radio" name="metoda_prowizji_sprzedazy" value="{{ sprzedaz }}" {{ 'checked' if ustawienia.metoda_prowizji_sprzedazy != marza else '' }}><span>od ceny sprzedaży</span></label>
+    <label class="radio"><input type="radio" name="metoda_prowizji_sprzedazy" value="{{ marza }}" {{ 'checked' if ustawienia.metoda_prowizji_sprzedazy == marza else '' }}><span>od marży (cena − koszt zakupu)</span></label>
+  </div>
+  <label class="etykieta" for="u-mod">Metoda obowiązuje od miesiąca</label><input class="pole" id="u-mod" type="month" name="metoda_prowizji_od_miesiaca" value="{{ ustawienia.metoda_prowizji_od_miesiaca }}">
+  <p class="male-litery wyciszone">Wcześniejsze miesiące liczą się dotychczasową metodą. Podsumowane miesiące nie zmieniają się same.</p>
+</section>
+</div>
+<div>
+<section class="sekcja"><h2>{{ ikona('tarcza', 20) }} RODO i prywatność</h2>
+  <label class="etykieta" for="u-ra">Administrator danych (firma)</label><input class="pole" id="u-ra" name="rodo_administrator" value="{{ ustawienia.rodo_administrator }}" placeholder="{{ ustawienia.nazwa_salonu }}">
+  <label class="etykieta" for="u-rad">Adres</label><input class="pole" id="u-rad" name="rodo_adres" value="{{ ustawienia.rodo_adres }}">
+  <div class="siatka2">
+    <div><label class="etykieta" for="u-nip">NIP</label><input class="pole" id="u-nip" name="rodo_nip" inputmode="numeric" value="{{ ustawienia.rodo_nip }}"></div>
+    <div><label class="etykieta" for="u-rk">Kontakt (telefon / e-mail)</label><input class="pole" id="u-rk" name="rodo_kontakt" value="{{ ustawienia.rodo_kontakt }}"></div>
+  </div>
+  <label class="etykieta" for="u-okr">Przechowywanie danych nieaktywnych klientów (lata)</label><input class="pole" id="u-okr" name="okres_przechowywania_lat" inputmode="numeric" value="{{ ustawienia.okres_przechowywania_lat }}">
+  {{ przelacznik('maskowanie_telefonow', 'Ukrywaj numery na listach dla fryzjerek', 'Na listach klientów i w wyszukiwarce widać tylko trzy ostatnie cyfry. Pełny numer jest w szczegółach wizyty, aby można było zadzwonić lub wysłać SMS.') }}
+</section>
+<button class="btn glowny duzy szeroki">{{ ikona('ok', 20, 2.5) }} Zapisz ustawienia</button>
+<section class="sekcja mt"><h2>{{ ikona('uwaga', 20) }} Zgłoś błąd</h2>
+  <p class="male-litery wyciszone">Plik zawiera wersję programu, dane systemu i ostatnie błędy zapisane przez program ({{ liczba_bledow }}). Nie zawiera danych klientów ani wizyt. Dopisz w nim, co się stało, i wyślij na adres {{ EMAIL_AUTORA }} lub dołącz w zgłoszeniu na stronie projektu.</p>
+  <div class="wiersz"><a class="btn drugi" href="/ustawienia/zglos-blad">Pobierz plik zgłoszenia</a>
+  <a class="btn drugi" href="{{ STRONA_PROJEKTU }}/issues/new" target="_blank" rel="noopener">Zgłoś na GitHub</a>
+  <a class="btn drugi" href="mailto:{{ EMAIL_AUTORA }}?subject={{ ('Błąd: ' ~ NAZWA_PROGRAMU ~ ' ' ~ WERSJA)|urlencode }}">Napisz e-mail</a></div>
+</section>
+</div>
+</div>
+</form>
+{% endblock %}

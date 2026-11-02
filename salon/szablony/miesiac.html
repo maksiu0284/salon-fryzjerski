@@ -1,0 +1,70 @@
+{% extends "baza.html" %}
+{% block tytul %}Podsumowanie – {{ miesiac|miesiac }}{% endblock %}
+{% block gora %}
+<a class="ikona-btn" href="/wiecej" aria-label="Wróć">{{ ikona('lewo') }}</a>
+<h1>{{ miesiac|miesiac }}</h1>
+<a class="btn" href="/miesiac/{{ miesiac }}/pdf" target="_blank">{{ ikona('dol', 18) }} PDF</a>
+<a class="btn tylko-laptop" href="/miesiac/{{ miesiac }}/csv">CSV</a>
+{% endblock %}
+{% block tresc %}
+{% set s = r['Salon'] %}
+{% if z %}
+<div class="komunikat ok">{{ ikona('ok', 20) }}<span>Podsumowano {{ z.data_zamkniecia[:16] }} · {{ z.sposob }} · wersja {{ z.wersja }}</span></div>
+{% else %}
+<div class="baner">{{ ikona('uwaga', 20) }}<div>Podgląd na bieżąco – miesiąc nie jest jeszcze podsumowany. {% if miesiac == biezacy %}{% if stan.mozna %}Salon jest już zamknięty – możesz podsumować miesiąc.{% elif stan.ostatni_dzien %}Podsumowanie będzie możliwe po zamknięciu salonu o {{ stan.godzina }} (według grafiku).{% else %}Podsumowanie będzie możliwe ostatniego dnia miesiąca po zamknięciu salonu według grafiku, a jeśli go nie zrobisz – program zrobi to sam 1. dnia następnego miesiąca.{% endif %}{% endif %}</div></div>
+{% endif %}
+<p class="male-litery wyciszone" style="margin:0 2px 12px">{{ r['Tryb VAT'] }} Prowizja od sprzedaży: {{ r['Metoda prowizji od sprzedaży'] }}.</p>
+<div class="siatka-laptop">
+<div>
+<section class="sekcja"><h2>Salon</h2>
+  {% for k in ['Przychód damskie', 'Przychód męskie', 'Przychód sprzedaż'] %}<div class="suma"><span>{{ k }}</span><b>{{ s[k]|zl }}</b></div>{% endfor %}
+  <div class="suma razem"><span>Przychód brutto</span><span>{{ s['Przychód brutto']|zl }}</span></div>
+  {% for k in ['Wynagrodzenia razem', 'Zakupy materiałów (faktury)', 'Koszty stałe'] %}<div class="suma"><span>{{ k }}</span><b>{{ s[k]|zl }}</b></div>{% endfor %}
+  <div class="suma razem"><span>Zysk</span><span>{{ s['Zysk netto']|zl }}</span></div>
+  <div class="suma"><span>Rentowność</span><b>{{ s['Rentowność (%)'] }} %</b></div>
+  <div class="suma"><span>Wizyty (w tym anonimowe)</span><b>{{ s['Liczba wizyt'] }} ({{ s['Wizyty anonimowe'] }})</b></div>
+  <div class="suma"><span>Godziny pracy</span><b>{{ s['Godziny pracy'] }} h</b></div>
+  <div class="suma"><span>Zużycie materiałów wg wizyt</span><b>{{ s['Zużycie materiałów (wg wizyt)']|zl }}</b></div>
+  <div class="suma"><span>Marża na sprzedaży</span><b>{{ s['Marża na sprzedaży']|zl }}</b></div>
+</section>
+<section class="sekcja"><h2>Płatności</h2>
+  {% for k, v in r['Płatności'].items() %}<div class="suma"><span>{{ 'BLIK' if k == 'Blik' else k }}</span><b>{{ v|zl }}</b></div>{% endfor %}
+</section>
+</div>
+<div>
+<section class="sekcja" id="skladniki"><h2>Wynagrodzenia</h2>
+  {% for p in r['Pracownicy'] %}
+  <details class="zgoda"{{ ' open' if loop.length == 1 else '' }}>
+    <summary><span class="n">{{ p['Fryzjer']|bez_przypisku }}<small class="wyciszone male-litery" style="display:block;font-weight:400">{{ p['Liczba wizyt']|wizyt }} · obrót {{ p['Łączny obrót']|zl(false) }}</small></span><b>{{ p['Do wypłaty']|zl }}</b></summary>
+    <div class="suma"><span>Podstawa</span><b>{{ p['Podstawa']|zl }}</b></div>
+    <div class="suma"><span>Prowizja ({{ p['Stawki (%)']['Damskie'] }}% / {{ p['Stawki (%)']['Męskie'] }}% / {{ p['Stawki (%)']['Sprzedaż'] }}%)</span><b>{{ p['Prowizja razem']|zl }}</b></div>
+    <div class="suma"><span>Dodatki</span><b>{{ p['Dodatki']|zl }}</b></div>
+    <div class="suma"><span>Potrącenia</span><b>−{{ p['Potrącenia']|zl }}</b></div>
+    {% for sk in skladniki if sk.pracownik_id == p['id'] %}
+    <form method="post" action="/miesiac/{{ miesiac }}/skladnik" class="usluga-wiersz">
+      <div class="nazwa">{{ sk.typ }}: {{ sk.opis or '—' }}</div><b>{{ '−' if sk.typ == 'Potrącenie' else '' }}{{ sk.kwota|zl }}</b>
+      <button class="usun-x" name="usun" value="{{ sk.id }}" aria-label="Usuń składnik">{{ ikona('x', 16, 2.4) }}</button>
+    </form>
+    {% endfor %}
+  </details>
+  {% else %}<p class="pusto">Brak danych o wynagrodzeniach.</p>{% endfor %}
+  <form method="post" action="/miesiac/{{ miesiac }}/skladnik" class="mt">
+    <div class="grupa">Dodaj dodatek lub potrącenie</div>
+    <div class="siatka2">
+      <select class="pole" name="pracownik_id" aria-label="Pracownik">{% for p in zespol %}<option value="{{ p.id }}">{{ p.nazwa|bez_przypisku }}</option>{% endfor %}</select>
+      <select class="pole" name="typ" aria-label="Rodzaj"><option>Dodatek</option><option>Potrącenie</option></select>
+    </div>
+    <div class="wiersz mt"><input class="pole rosnie" name="opis" placeholder="Opis, np. premia, zaliczka" aria-label="Opis">
+      <input class="pole male kwota" name="kwota" inputmode="decimal" placeholder="0,00" aria-label="Kwota" required></div>
+    <button class="btn drugi szeroki mt">{{ ikona('plus', 19, 2.5) }} Dodaj</button>
+  </form>
+</section>
+{% if z or (miesiac == biezacy and stan.mozna) or miesiac < biezacy %}
+<form method="post" action="/miesiac/zamknij" data-potwierdz="{{ 'Przeliczyć ponownie? Powstanie nowa wersja podsumowania.' if z else 'Podsumować miesiąc?' }}">
+  <input type="hidden" name="miesiac" value="{{ miesiac }}">
+  <button class="btn {{ 'drugi' if z else 'akcent' }} duzy szeroki">{{ ikona('aktualizuj' if z else 'ok', 20) }} {{ 'Przelicz ponownie' if z else 'Podsumuj miesiąc' }}</button>
+</form>
+{% endif %}
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "baza.html" %}
+{% block tytul %}Klienci{% endblock %}
+{% block gora %}
+<h1>Klienci</h1>
+<a class="ikona-btn" href="/szukaj" aria-label="Szukaj wizyt">{{ ikona('kal', 20) }}</a>
+<a class="btn glowny" href="/klienci/nowy">{{ ikona('plus', 18, 2.5) }} Nowy klient</a>
+{% endblock %}
+{% block tresc %}
+<form method="get" action="/klienci" role="search">
+  <div class="wybor" style="cursor:text">{{ ikona('szukaj', 20) }}
+    <input name="q" type="search" value="{{ fraza }}" placeholder="Telefon, imię lub nazwisko" aria-label="Szukaj klienta"
+           hx-get="/klienci" hx-trigger="input changed delay:350ms" hx-target="#lista-klientow" hx-swap="outerHTML" hx-replace-url="true"></div>
+</form>
+<div class="mt">{% include "czesci/lista_klientow.html" %}</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "baza.html" %}
+{% block tytul %}Wizyta {{ w.data|data_krotko }}{% endblock %}
+{% block gora %}
+<a class="ikona-btn" href="/kalendarz?d={{ w.data }}" aria-label="Wróć do kalendarza">{{ ikona('lewo') }}</a>
+<h1>Rozliczenie wizyty</h1>
+{% endblock %}
+{% block tresc %}
+<section class="sekcja kolor-{{ w.kolor }}">
+  <h2>{{ w.imie }} {{ w.nazwisko }} <span class="prawo znacznik z-ok">{{ ikona('ok', 13, 3) }} Rozliczona</span></h2>
+  <div class="info-wiersz"><span class="ik">{{ ikona('kal', 20) }}</span><div>{{ w.data|data_dlugo }}, {{ w.godzina }}<small>{{ w.czas_min }} min</small></div></div>
+  <div class="info-wiersz"><span class="ik">{{ ikona('lud', 20) }}</span><div><span class="kropka-f"></span>{{ w.pracownik|bez_przypisku }}</div></div>
+  {% if w.telefon %}<div class="info-wiersz"><span class="ik">{{ ikona('tel', 20) }}</span><div>{{ w.telefon|telefon }}{% if w.klient_id %}<small><a class="link male-litery" href="/klient/{{ w.klient_id }}">Karta klienta</a></small>{% endif %}</div></div>{% endif %}
+  {% if w.uwagi %}<div class="info-wiersz"><span class="ik">{{ ikona('olowek', 20) }}</span><div>{{ w.uwagi }}</div></div>{% endif %}
+</section>
+<section class="sekcja"><h2>Usługi</h2>
+  <table class="tabela"><tbody>
+  {% for u in w.uslugi %}<tr><td>{{ u.nazwa }}<br><small class="wyciszone">{{ u.rodzaj }} · {{ u.czas_min }} min</small></td><td class="liczba">{{ u.cena|zl }}</td></tr>
+  {% else %}<tr><td class="wyciszone">Bez usług</td><td></td></tr>{% endfor %}
+  </tbody></table>
+  {% if w.sprzedaz %}<h2 class="mt">Sprzedaż</h2><table class="tabela"><tbody>
+  {% for s in w.sprzedaz %}<tr><td>{{ s.nazwa }}<br><small class="wyciszone">{{ s.ilosc|ilosc }} × {{ s.cena|zl }}</small></td><td class="liczba">{{ s.wartosc|zl }}</td></tr>{% endfor %}
+  </tbody></table>{% endif %}
+  {% if w.materialy %}<h2 class="mt">Zużyte materiały</h2><table class="tabela"><tbody>
+  {% for m in w.materialy %}<tr><td>{{ m.nazwa }}</td><td class="liczba">{{ m.ilosc|ilosc }}</td>{% if uzytkownik.admin %}<td class="liczba wyciszone">{{ m.koszt|zl }}</td>{% endif %}</tr>{% endfor %}
+  </tbody></table>{% endif %}
+  <div class="suma razem"><span>Razem ({{ w.platnosc|lower }})</span><span>{{ w.razem|zl }}</span></div>
+  {% if w.platnosc == 'Dzielona' %}<div class="suma male-litery"><span>Gotówka / karta / BLIK</span><span>{{ w.kwota_gotowka|zl }} / {{ w.kwota_karta|zl }} / {{ w.kwota_blik|zl }}</span></div>{% endif %}
+</section>
+{% if w.foto_przed or w.foto_po %}
+<section class="sekcja"><h2>Zdjęcia</h2><div class="miniatury">
+  {% for rodzaj in ('przed', 'po') if w['foto_' ~ rodzaj] %}<a href="/zdjecie/{{ w.id }}/{{ rodzaj }}" target="_blank"><img src="/zdjecie/{{ w.id }}/{{ rodzaj }}" alt="Zdjęcie {{ rodzaj }}"></a>{% endfor %}
+</div></section>
+{% endif %}
+{% if mozna %}
+<a class="btn drugi duzy szeroki" href="/wizyta/{{ w.id }}/edycja">{{ ikona('olowek', 20) }} Popraw rozliczenie</a>
+{% else %}<p class="male-litery wyciszone">{{ powod }}</p>{% endif %}
+{% if historia %}
+<section class="sekcja mt"><h2>Historia zmian</h2>
+  {% for h in historia %}<div class="info-wiersz"><div>{{ h.akcja }}<small>{{ h.czas[:16] }} · {{ h.uzytkownik|bez_przypisku }}</small></div></div>{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

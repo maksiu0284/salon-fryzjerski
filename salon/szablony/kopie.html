@@ -1,0 +1,42 @@
+{% extends "baza.html" %}
+{% block tytul %}Kopie zapasowe{% endblock %}
+{% block gora %}<a class="ikona-btn tylko-telefon" href="/wiecej" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>Kopie zapasowe</h1>{% endblock %}
+{% block tresc %}
+{% if k.ostatni_blad %}<div class="baner">Ostatnia automatyczna kopia nie powiodła się: {{ k.ostatni_blad }}</div>{% elif zalegla %}<div class="baner">Zaplanowana kopia nie została jeszcze wykonana. Program wykona ją przy najbliższej okazji – możesz też zrobić ją teraz.</div>{% endif %}
+<div class="siatka-laptop">
+<div>
+<section class="sekcja"><h2>{{ ikona('got', 20) }} Stan</h2>
+  <div class="info-wiersz"><div>Ostatnia kopia<small>{{ k.ostatnia or 'jeszcze nie wykonano' }}{% if k.ostatnia_info %} · {{ k.ostatnia_info }}{% endif %}</small></div></div>
+  <form method="post" action="/kopie/teraz"><button class="btn glowny duzy szeroki">{{ ikona('got', 20) }} Zrób kopię teraz</button></form>
+  <p class="male-litery wyciszone mt">Kopia zawiera bazę danych, zdjęcia i ustawienia udostępniania. Przechowuj kopie także poza tym komputerem (pendrive, dysk sieciowy).</p>
+</section>
+<section class="sekcja"><h2>{{ ikona('zegar', 20) }} Harmonogram</h2>
+  <form method="post" action="/kopie/ustawienia">
+    <label class="etykieta" for="k-kat">Folder kopii</label><input class="pole" id="k-kat" name="katalog" value="{{ k.katalog }}" placeholder="{{ domyslny }}">
+    <div class="siatka2">
+      <div><label class="etykieta" for="k-cz">Częstotliwość</label><select class="pole" id="k-cz" name="czestotliwosc">{% for c in czestotliwosci %}<option {{ 'selected' if c == k.czestotliwosc else '' }}>{{ c }}</option>{% endfor %}</select></div>
+      <div><label class="etykieta" for="k-g">Godzina</label><input class="pole" id="k-g" type="time" name="godzina" value="{{ k.godzina }}"></div>
+      <div><label class="etykieta" for="k-d">Dzień (co tydzień)</label><select class="pole" id="k-d" name="dzien_tygodnia">{% for d in dni %}<option value="{{ loop.index0 }}" {{ 'selected' if loop.index0 == k.dzien_tygodnia else '' }}>{{ d }}</option>{% endfor %}</select></div>
+      <div><label class="etykieta" for="k-i">Ile kopii zachować</label><input class="pole" id="k-i" name="ile_zachowac" inputmode="numeric" value="{{ k.ile_zachowac }}"></div>
+    </div>
+    <button class="btn drugi szeroki mt">Zapisz harmonogram</button>
+  </form>
+</section>
+</div>
+<div>
+<section class="sekcja"><h2>{{ ikona('dol', 20) }} Zapisane kopie ({{ lista|length }})</h2>
+  {% for p in lista %}
+  <div class="poz"><span class="n">{{ p.data }}<small>{{ p.plik }} · {{ p.mb }} MB</small></span><a class="btn drugi" href="/kopie/pobierz/{{ p.plik|url }}">{{ ikona('dol', 18) }} Pobierz</a></div>
+  {% else %}<p class="pusto">Brak kopii w wybranym folderze.</p>{% endfor %}
+</section>
+<section class="sekcja"><h2>{{ ikona('aktualizuj', 20) }} Przywróć z kopii</h2>
+  <p>Zastępuje wszystkie obecne dane danymi z kopii. Przed przywróceniem program sam zapisze kopię bieżącego stanu.</p>
+  <form method="post" action="/kopie/przywroc" enctype="multipart/form-data" data-potwierdz="Przywrócić dane z kopii? Obecne dane zostaną zastąpione.">
+    <label class="etykieta" for="k-plik">Plik kopii (ZIP)</label><input class="pole" id="k-plik" type="file" name="plik" accept=".zip,application/zip" required>
+    <label class="etykieta" for="k-pot">Wpisz PRZYWRÓĆ, aby potwierdzić</label><input class="pole" id="k-pot" name="potwierdzenie" autocomplete="off" required>
+    <button class="btn niebezp szeroki mt">Przywróć dane</button>
+  </form>
+</section>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% set pozycje = [
+  ('/kalendarz', 'kal', 'Kalendarz', true),
+  ('/rozlicz', 'rach', 'Rozlicz wizytę', true),
+  ('/klienci', 'lud', 'Klienci', true),
+  ('/szukaj', 'szukaj', 'Szukaj wizyt', true),
+  ('/finanse', 'got', 'Finanse', uzytkownik.admin),
+  ('/magazyn', 'magazyn', 'Magazyn', true),
+  ('/grafik', 'zegar', 'Grafik', uzytkownik.admin),
+  ('/kadra', 'lud', 'Kadra i cennik', uzytkownik.admin),
+  ('/ustawienia', 'olowek', 'Administracja', uzytkownik.admin),
+  ('/administrator', 'tarcza', 'Tryb administratora', uzytkownik.czy_wlasciciel and not uzytkownik.admin),
+  ('/wiecej', 'wiecej', 'Więcej', true),
+] %}
+<nav class="lbok" aria-label="Menu główne">
+  <div class="llogo"><span>{{ ikona('kal', 20) }}</span>{{ ustawienia.nazwa_salonu }}</div>
+  {% for adres, ik, nazwa, widoczne in pozycje if widoczne %}
+  <a class="lm{{ ' akt' if sciezka.startswith(adres) else '' }}" href="{{ adres }}">{{ ikona(ik, 21) }}<span>{{ nazwa }}</span></a>
+  {% endfor %}
+  <div class="lstopka">
+    <span class="awatar kolor-{{ uzytkownik.kolor }}" style="width:38px;height:38px;font-size:14px">{{ uzytkownik.nazwa|bez_przypisku|inicjaly }}</span>
+    <div><b>{{ uzytkownik.nazwa|bez_przypisku }}</b>
+      <form method="post" action="/wyloguj"><small>{{ 'Właścicielka' if uzytkownik.czy_wlasciciel else 'Fryzjerka' }} · <button class="link" style="padding:0;font-size:13px">Wyloguj</button></small></form></div>
+  </div>
+</nav>

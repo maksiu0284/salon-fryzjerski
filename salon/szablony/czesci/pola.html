@@ -1,0 +1,36 @@
+{% macro pole_godziny(id, wartosc, kolizje=true, wolne=false) -%}
+<div class="pole-godziny" data-pole-godziny{{ ' data-wolne' if wolne else '' }}>
+  <input class="pole" id="{{ id }}" name="godzina" type="text" inputmode="numeric" autocomplete="off" maxlength="5"
+         placeholder="GG:MM" value="{{ wartosc or '' }}" required pattern="([01]?[0-9]|2[0-3])[:.]?[0-5][0-9]"
+         title="Godzina w formacie GG:MM, np. 09:30" role="combobox" aria-expanded="false" aria-autocomplete="list"{{ ' data-kolizje' if kolizje else '' }}>
+  <div class="lista-podpowiedzi lista-godzin" data-lista-godzin hidden role="listbox" aria-label="Wybierz godzinę"></div>
+</div>
+{%- endmacro %}
+
+{% macro opcja_uslugi(u, najczestsza=false, rodzaj='usluga') -%}
+<button type="button" class="poz opcja" role="option" data-opcja data-dodaj="{{ rodzaj }}"{{ ' data-najczestsza' if najczestsza else '' }}
+        data-szukaj="{{ u.nazwa }} {{ u.kategoria or '' }}" data-id="{{ u.id }}" data-nazwa="{{ u.nazwa }}" data-rodzaj="{{ u.rodzaj }}"
+        data-cena="{{ u.cena }}" data-cena-tekst="{{ u.cena|zl }}" data-czas="{{ u.czas_min }}">
+  <span class="kwadrat">{{ ikona('plus', 16, 3) }}</span><span class="n">{{ u.nazwa }}<small>{{ u.czas_min }} min · {{ u.kategoria or u.rodzaj or 'Inne' }}</small></span><span class="c">{{ u.cena|zl(false) }}</span>
+</button>
+{%- endmacro %}
+
+{% macro wybor_uslug(rodzaj, najczestsze, kategorie, etykieta='Dodaj usługę – wpisz nazwę') -%}
+<div class="wybieracz" data-wybieracz="{{ rodzaj }}">
+  <div class="wybor" style="cursor:text">{{ ikona('szukaj', 20) }}
+    <input type="search" placeholder="{{ etykieta }}" aria-label="{{ etykieta }}" autocomplete="off" enterkeyhint="search"
+           role="combobox" aria-expanded="false" aria-autocomplete="list" data-wybieracz-pole>{{ ikona('plus', 20, 2.5) }}</div>
+  <div class="lista-podpowiedzi" data-wybieracz-lista hidden role="listbox" aria-label="Usługi">
+    {% if najczestsze %}
+    <div class="grupa" data-grupa-najczestsze>Najczęściej wybierane</div>
+    {% for u in najczestsze %}{{ opcja_uslugi(u, true, 'usluga') }}{% endfor %}
+    <button type="button" class="link wiecej" data-wiecej>Pokaż wszystkie usługi</button>
+    {% endif %}
+    {% for kategoria, lista in kategorie %}
+    <div class="grupa" data-grupa>{{ kategoria }}</div>
+    {% for u in lista %}{{ opcja_uslugi(u, false, 'usluga') }}{% endfor %}
+    {% endfor %}
+    <p class="pusto" data-brak hidden>Brak takiej usługi. Usługi i zestawy (np. „Strzyżenie + modelowanie”) dodaje się w Kadrze i cenniku.</p>
+  </div>
+</div>
+{%- endmacro %}

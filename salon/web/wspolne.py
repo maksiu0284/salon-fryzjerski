@@ -1,0 +1,192 @@
+import json
+import re
+import time
+from urllib.parse import quote, urlsplit
+
+from fastapi import Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.templating import Jinja2Templates
+from markupsafe import Markup, escape
+
+from .. import AUTOR, EMAIL_AUTORA, LICENCJA, NAZWA_PROGRAMU, STRONA_PROJEKTU, STRONA_WSPARCIA, WERSJA
+from ..baza import polaczenie, ustawienia, wiersz
+from ..ikony import ikona
+from ..konfiguracja import KATALOG_SZABLONOW, PRZYPISEK_WLASCICIELA
+from ..narzedzia import (
+    data_dlugo, data_krotko, godzina_z_minut, minuty, data_pl, formatuj_telefon, ilosc_tekst, imie_z_nazwy, inicjaly, liczba, maskuj_telefon,
+    nazwa_miesiaca, procent, zl, bez_ogonkow, data_slownie,
+)
+
+def podswietl(tekst, fraza) -> Markup:
+    tekst = str(tekst or "")
+    slowa = [re.escape(s) for s in str(fraza or "").split() if len(s) >= 2]
+    if not slowa:
+        return escape(tekst)
+    wzor = re.compile("(" + "|".join(slowa) + ")", re.IGNORECASE)
+    czesci = wzor.split(tekst)
+    return Markup("").join(Markup("<mark>%s</mark>") % c if i % 2 else escape(c) for i, c in enumerate(czesci))
+
+
+def odmiana(n, jeden: str, kilka: str, wiele: str) -> str:
+    n = int(n or 0)
+    if n == 1:
+        slowo = jeden
+    elif n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        slowo = kilka
+    else:
+        slowo = wiele
+    return f"{n} {slowo}"
+
+
+szablony = Jinja2Templates(directory=str(KATALOG_SZABLONOW))
+szablony.env.globals.update(
+    ikona=ikona, WERSJA=WERSJA, NAZWA_PROGRAMU=NAZWA_PROGRAMU, AUTOR=AUTOR, EMAIL_AUTORA=EMAIL_AUTORA,
+    LICENCJA=LICENCJA, STRONA_PROJEKTU=STRONA_PROJEKTU, STRONA_WSPARCIA=STRONA_WSPARCIA, minuty=minuty, godzina_z_minut=godzina_z_minut,
+)
+szablony.env.filters.update(
+    zl=zl, data_pl=data_pl, data_dlugo=data_dlugo, data_krotko=data_krotko, telefon=formatuj_telefon,
+    maskuj=maskuj_telefon, inicjaly=inicjaly, imie=imie_z_nazwy, ilosc=ilosc_tekst, procent=procent,
+    miesiac=nazwa_miesiaca, url=quote, liczba=liczba,
+    bez_przypisku=lambda n: str(n or "").replace(PRZYPISEK_WLASCICIELA, ""),
+    json=lambda v: json.dumps(v, ensure_ascii=False), podswietl=podswietl,
+    wizyt=lambda n: odmiana(n, "wizyta", "wizyty", "wizyt"),
+    bez_ogonkow=bez_ogonkow, data_slownie=data_slownie,
+)
+
+
+class Przekierowanie(Exception):
+    def __init__(self, adres: str):
+        self.adres = adres
+
+
+async def baza():
+    with polaczenie() as conn:
+        yield conn
+
+
+def adres_klienta(request: Request) -> str:
+    return request.client.host if request.client else ""
+
+
+def komunikat(request: Request, tresc: str, rodzaj: str = "ok") -> None:
+    lista = request.session.get("komunikaty", [])
+    lista.append({"tresc": tresc, "rodzaj": rodzaj})
+    request.session["komunikaty"] = lista[-4:]
+
+
+def zaloguj(request: Request, pracownik: dict) -> None:
+    request.session.clear()
+    request.session["uid"] = int(pracownik["id"])
+    request.session["aktywnosc"] = int(time.time())
+
+
+def wyloguj(request: Request) -> None:
+    motyw = request.session.get("motyw")
+    request.session.clear()
+    if motyw:
+        request.session["motyw"] = motyw
+
+
+def biezacy(request: Request, conn) -> dict | None:
+    uid = request.session.get("uid")
+    if not uid:
+        return None
+    p = wiersz(conn, "SELECT * FROM pracownicy WHERE id = ? AND aktywny = 1", (int(uid),))
+    if not p:
+        wyloguj(request)
+        return None
+    limit = int(liczba(ustawienia(conn).get("auto_wylogowanie_min"), 15))
+    teraz = int(time.time())
+    if limit > 0 and teraz - int(request.session.get("aktywnosc", teraz)) > limit * 60:
+        wyloguj(request)
+        komunikat(request, "Wylogowano po okresie bezczynności.", "info")
+        return None
+    request.session["aktywnosc"] = teraz
+    p["czy_wlasciciel"] = int(p["czy_wlasciciel"])
+    admin_do = int(request.session.get("admin_do", 0) or 0)
+    p["admin"] = bool(admin_do > teraz and p["czy_wlasciciel"])
+    p["admin_zostalo"] = max(1, (admin_do - teraz + 59) // 60) if p["admin"] else 0
+    return p
+
+
+def wymagaj(request: Request, conn, wlascicielka: bool = False) -> dict:
+    p = biezacy(request, conn)
+    if not p:
+        raise Przekierowanie("/logowanie")
+    if wlascicielka and not p["czy_wlasciciel"]:
+        komunikat(request, "Ta część programu jest dostępna tylko dla właścicielki.", "blad")
+        raise Przekierowanie("/kalendarz")
+    if wlascicielka and not p["admin"]:
+        raise Przekierowanie(adres_administratora(request))
+    return p
+
+
+def adres_administratora(request: Request) -> str:
+    sciezka = request.url.path + ("?" + request.url.query if request.url.query else "")
+    if request.method != "GET" or request.headers.get("hx-request"):
+        sciezka = urlsplit(request.headers.get("referer") or "").path or "/wiecej"
+    return f"/administrator?powrot={quote(sciezka)}"
+
+
+def wymagaj_pinu_wlascicielki(request: Request, conn) -> dict:
+    p = wymagaj(request, conn)
+    if not p["czy_wlasciciel"]:
+        komunikat(request, "Ta część programu jest dostępna tylko dla właścicielki.", "blad")
+        raise Przekierowanie("/kalendarz")
+    return p
+
+
+def strona(request: Request, szablon: str, conn, kontekst: dict | None = None, kod: int = 200) -> HTMLResponse:
+    dane = dict(kontekst or {})
+    dane.setdefault("uzytkownik", None)
+    dane["ustawienia"] = ustawienia(conn)
+    dane["motyw"] = request.session.get("motyw", "jasny")
+    dane["komunikaty"] = request.session.pop("komunikaty", [])
+    dane["sciezka"] = request.url.path
+    return szablony.TemplateResponse(request, szablon, dane, status_code=kod)
+
+
+def fragment(request: Request, szablon: str, conn, kontekst: dict | None = None, kod: int = 200) -> HTMLResponse:
+    if not request.headers.get("hx-request") and szablon.startswith("czesci/rezerwacja_"):
+        return strona(request, "strona_fragmentu.html", conn, {**(kontekst or {}), "szablon_fragmentu": szablon}, kod)
+    dane = dict(kontekst or {})
+    dane["ustawienia"] = ustawienia(conn)
+    dane["sciezka"] = request.url.path
+    return szablony.TemplateResponse(request, szablon, dane, status_code=kod)
+
+
+def przekieruj(adres: str) -> RedirectResponse:
+    return RedirectResponse(adres, status_code=303)
+
+
+async def formularz(request: Request) -> dict:
+    dane = await request.form()
+    wynik = {}
+    for klucz in dane.keys():
+        wartosci = dane.getlist(klucz)
+        if klucz.endswith("[]"):
+            wynik[klucz[:-2]] = wartosci
+        else:
+            wynik[klucz] = wartosci[-1]
+    return wynik
+
+
+def wymagaj_admina(request: Request, conn) -> dict:
+    return wymagaj(request, conn, wlascicielka=True)
+
+
+def pobranie(dane: bytes, nazwa: str, typ: str = "application/octet-stream") -> Response:
+    return Response(dane, media_type=typ, headers={
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(nazwa)}", "Cache-Control": "no-store"})
+
+
+def pdf(dane: bytes, nazwa: str) -> Response:
+    return Response(dane, media_type="application/pdf", headers={
+        "Content-Disposition": f"inline; filename*=UTF-8''{quote(nazwa)}", "Cache-Control": "no-store"})
+
+
+def liczba_calkowita(wartosc, domyslna: int = 0) -> int:
+    try:
+        return int(str(wartosc).strip())
+    except (TypeError, ValueError):
+        return domyslna

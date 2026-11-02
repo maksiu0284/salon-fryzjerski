@@ -1,0 +1,14 @@
+{% extends "baza.html" %}
+{% block tytul %}Kod odzyskiwania{% endblock %}
+{% block cala %}
+<main class="logowanie">
+  <div class="logo"><span>{{ ikona('tarcza', 24) }}</span>Kod odzyskiwania</div>
+  <div class="sekcja">
+    <p>Zapisz ten kod na kartce i schowaj w bezpiecznym miejscu. Pozwala ustawić nowe hasło administratora, gdy stare zostanie zapomniane. Kod działa jeden raz i nie będzie już pokazany.</p>
+    <div class="kod">{{ kod }}</div>
+    <a class="btn drugi szeroki" href="/kod-odzyskiwania.pdf" target="_blank">{{ ikona('dol', 18) }} Pobierz kartkę PDF do wydruku</a>
+    <p class="male-litery wyciszone mt">Kartkę PDF można pobrać tylko raz. Nowy kod unieważnia poprzedni.</p>
+    <a class="btn glowny duzy szeroki mt" href="{{ dalej }}">Zapisałam kod – dalej</a>
+  </div>
+</main>
+{% endblock %}

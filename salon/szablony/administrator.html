@@ -1,0 +1,16 @@
+{% extends "baza.html" %}
+{% block tytul %}Tryb administratora{% endblock %}
+{% block gora %}<a class="ikona-btn" href="/wiecej" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>Tryb administratora</h1>{% endblock %}
+{% block tresc %}
+<section class="sekcja" style="max-width:520px;margin:0 auto">
+  <h2>{{ ikona('tarcza', 20) }} Potwierdź hasłem</h2>
+  <p class="male-litery wyciszone">Finanse, podsumowania miesięcy, magazyn i KSeF, grafik, kadra i cennik, RODO, ustawienia, bezpieczeństwo i kopie zapasowe są dostępne po wpisaniu hasła administratora. Tryb pozostanie włączony przez 30 minut. Ekrany administracji są przygotowane głównie pod laptopa.</p>
+  <form method="post" action="/tryb-administratora">
+    <input type="hidden" name="powrot" value="{{ powrot }}">
+    <label class="etykieta" for="haslo-admina">Hasło administratora</label>
+    <input class="pole" id="haslo-admina" type="password" name="haslo" autocomplete="current-password" required autofocus>
+    <button class="btn glowny duzy szeroki mt">{{ ikona('tarcza', 20) }} Włącz tryb administratora</button>
+  </form>
+  <a class="btn szeroki mt" href="/odzyskiwanie">Nie pamiętam hasła administratora</a>
+</section>
+{% endblock %}

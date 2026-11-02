@@ -1,0 +1,9 @@
+{% extends "baza.html" %}
+{% block tytul %}Usuń rezerwację{% endblock %}
+{% block gora %}<a class="ikona-btn" href="/kalendarz?d={{ r.data }}&r={{ r.id }}" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>Usuń rezerwację</h1>{% endblock %}
+{% block tresc %}
+<section class="sekcja" style="max-width:560px;margin:0 auto">
+  {% set pelna_strona = true %}
+  {% include "czesci/rezerwacja_usun_formularz.html" %}
+</section>
+{% endblock %}

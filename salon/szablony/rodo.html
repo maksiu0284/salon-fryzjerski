@@ -1,0 +1,39 @@
+{% extends "baza.html" %}
+{% block tytul %}RODO{% endblock %}
+{% block gora %}<a class="ikona-btn tylko-telefon" href="/wiecej" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>RODO i dane klientów</h1>{% endblock %}
+{% block tresc %}
+{% if brak_danych %}<div class="baner">Uzupełnij adres i kontakt administratora danych w <a class="link" href="/ustawienia">Ustawieniach salonu</a> – pojawią się w klauzuli informacyjnej.</div>{% endif %}
+<div class="siatka-laptop">
+<div>
+<section class="sekcja"><h2>{{ ikona('tarcza', 20) }} Dokumenty do wydruku</h2>
+  <div class="para-przyciskow">
+    <a class="btn drugi" href="/rodo/klauzula.pdf" target="_blank">{{ ikona('dol', 18) }} Klauzula informacyjna</a>
+    <a class="btn drugi" href="/rodo/zgody.pdf" target="_blank">{{ ikona('dol', 18) }} Formularz zgód</a>
+  </div>
+  <p class="male-litery wyciszone mt">Klauzulę wywieś w salonie lub podaj klientowi. Formularz zgód z imieniem klienta pobierzesz też z jego karty.</p>
+</section>
+<section class="sekcja"><h2>Klauzula informacyjna</h2>
+  {% for tytul, tresc in klauzula %}<h3 style="font-size:15px;margin:12px 0 4px">{{ tytul }}</h3><p class="male-litery" style="margin:0">{{ tresc }}</p>{% endfor %}
+</section>
+</div>
+<div>
+<section class="sekcja"><h2>{{ ikona('lud', 20) }} Prawa klienta</h2>
+  <div class="info-wiersz"><div>Dostęp i przenoszenie danych<small>Na karcie klienta: „Pobierz dane klienta” – plik ZIP z PDF, CSV, JSON i zdjęciami.</small></div></div>
+  <div class="info-wiersz"><div>Usunięcie danych<small>Na karcie klienta: „Usuń dane osobowe”. Wizyty zostają w rozliczeniach bez imienia, nazwiska i telefonu, zdjęcia są usuwane.</small></div></div>
+  <div class="info-wiersz"><div>Wycofanie zgody<small>Na karcie klienta w sekcji Zgody. Wycofanie zgody na dane o zdrowiu usuwa zapisane informacje.</small></div></div>
+</section>
+<section class="sekcja" id="nieaktywni"><h2>{{ ikona('zegar', 20) }} Nieaktywni ponad {{ a.lat }} {{ 'rok' if a.lat == 1 else ('lata' if a.lat < 5 else 'lat') }} ({{ nieaktywni|length }})</h2>
+  {% if nieaktywni %}
+  <form method="post" action="/rodo/anonimizuj-nieaktywnych" data-potwierdz="Usunąć dane osobowe zaznaczonych klientów? Tej operacji nie można cofnąć.">
+    {% for k in nieaktywni %}
+    <label class="wybor-pola"><input type="checkbox" name="klienci[]" value="{{ k.id }}" checked> <span>{{ k.imie }} {{ k.nazwisko }}<small class="wyciszone male-litery" style="display:block">{{ k.telefon|maskuj }} · ostatnio {{ k.ostatnia|data_pl if k.ostatnia else 'brak wizyt' }}</small></span></label>
+    {% endfor %}
+    <label class="etykieta" for="r-pot">Wpisz USUŃ, aby potwierdzić</label><input class="pole" id="r-pot" name="potwierdzenie" autocomplete="off" required>
+    <button class="btn niebezp szeroki mt">{{ ikona('kosz', 18) }} Usuń dane zaznaczonych</button>
+  </form>
+  {% else %}<p class="pusto">Brak klientów do usunięcia.</p>{% endif %}
+  <p class="male-litery wyciszone mt">Okres przechowywania zmienisz w Ustawieniach salonu.</p>
+</section>
+</div>
+</div>
+{% endblock %}

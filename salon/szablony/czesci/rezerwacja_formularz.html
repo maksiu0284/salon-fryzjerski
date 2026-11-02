@@ -1,0 +1,55 @@
+{% from "czesci/pola.html" import pole_godziny, wybor_uslug %}
+{% macro kafel_uslugi(u) -%}
+<span class="kafel-uslugi" data-kafel data-id="{{ u.id }}" data-czas="{{ u.czas_min }}"><input type="hidden" name="uslugi[]" value="{{ u.id }}">
+  <span class="n"><span data-nazwa>{{ u.nazwa }}</span><small data-opis>{{ u.czas_min }} min · {{ u.cena|zl }}</small></span>
+  <button type="button" class="usun-x" data-usun-kafel aria-label="Usuń usługę">{{ ikona('x', 16, 2.4) }}</button></span>
+{%- endmacro %}
+{% set edycja = rezerwacja is not none %}
+<form method="post" action="{{ '/rezerwacja/%d/edycja'|format(rezerwacja.id) if edycja else '/rezerwacja/nowa' }}" class="formularz-rezerwacji" data-rezerwacja>
+  <h3><span>{{ 'Edycja rezerwacji' if edycja else 'Nowa rezerwacja' }}</span>
+    <button type="button" class="ikona-btn" data-zamknij aria-label="Zamknij">{{ ikona('x', 20) }}</button></h3>
+  {% if edycja %}<input type="hidden" name="rezerwacja_id" value="{{ rezerwacja.id }}">
+    {% if rezerwacja.sms_wyslany %}<div class="baner">{{ ikona('sms', 18) }}<span>Do klienta wysłano już SMS. Po zmianie terminu wyślij nowe przypomnienie.</span></div>{% endif %}
+  {% endif %}
+  <div class="siatka2">
+    <div><label class="etykieta" for="r-data">Data</label>
+      <input class="pole" id="r-data" type="date" name="data" value="{{ dane.data }}" required data-kolizje></div>
+    <div><label class="etykieta" for="r-godz">Godzina</label>{{ pole_godziny('r-godz', dane.godzina, true, true) }}</div>
+  </div>
+  <label class="etykieta" for="r-prac">Fryzjerka</label>
+  <select class="pole" id="r-prac" name="pracownik_id" data-kolizje>
+    {% for p in zespol %}<option value="{{ p.id }}"{{ ' selected' if p.id == dane.pracownik_id|int else '' }}>{{ p.nazwa|bez_przypisku }}</option>{% endfor %}
+  </select>
+
+  <label class="etykieta">Usługi <span class="wyciszone" data-licznik-uslug></span></label>
+  {% set wybrane = dane.uslugi or [] %}
+  <div class="kafle-uslug" data-wybrane-uslugi>
+    {% for uid in wybrane %}{% for kategoria, lista in kategorie %}{% for u in lista if u.id == uid|int %}
+    {{ kafel_uslugi(u) }}
+    {% endfor %}{% endfor %}{% endfor %}
+  </div>
+  <p class="wyciszone male-litery pusta-lista" data-pusto-uslug{{ ' hidden' if wybrane else '' }}>Nie wybrano jeszcze usługi.</p>
+  {{ wybor_uslug('usluga-rezerwacji', najczestsze, kategorie) }}
+  <template data-szablon-kafla>{{ kafel_uslugi({'id': '', 'nazwa': '', 'czas_min': 0, 'cena': 0}) }}</template>
+  <label class="etykieta" for="r-czas">Czas wizyty (min) – wyliczany z usług, można zmienić</label>
+  <input class="pole" id="r-czas" type="number" name="czas_min" min="5" max="720" step="5" inputmode="numeric" value="{{ dane.czas_min or '' }}" placeholder="60" data-kolizje data-czas-wizyty>
+
+  <label class="etykieta" for="r-tel">Telefon klienta</label>
+  <input class="pole" id="r-tel" type="tel" name="telefon" inputmode="tel" autocomplete="off" value="{{ dane.telefon|telefon if dane.telefon else '' }}"
+         hx-get="/klienci/podpowiedz" hx-trigger="input changed delay:350ms" hx-target="#podpowiedzi-klienta">
+  <div id="podpowiedzi-klienta" data-podpowiedzi-klienta></div>
+  <div class="siatka2">
+    <div><label class="etykieta" for="r-imie">Imię</label><input class="pole" id="r-imie" name="imie" autocomplete="off" value="{{ dane.imie or '' }}"
+      hx-get="/klienci/podpowiedz" hx-trigger="input changed delay:350ms" hx-target="#podpowiedzi-klienta-imie" hx-include="closest form" hx-vals='{"po_nazwisku": "1"}'></div>
+    <div><label class="etykieta" for="r-nazw">Nazwisko</label><input class="pole" id="r-nazw" name="nazwisko" autocomplete="off" value="{{ dane.nazwisko or '' }}"
+      hx-get="/klienci/podpowiedz" hx-trigger="input changed delay:350ms" hx-target="#podpowiedzi-klienta-imie" hx-include="closest form" hx-vals='{"po_nazwisku": "1"}'></div>
+  </div>
+  <div id="podpowiedzi-klienta-imie" data-podpowiedzi-klienta></div>
+  <label class="etykieta" for="r-not">Notatki</label>
+  <textarea class="pole" id="r-not" name="notatki" rows="2">{{ dane.notatki or '' }}</textarea>
+  <div id="wynik-kolizji" aria-live="polite"></div>
+  <div class="stopka-arkusza siatka2">
+    <button type="button" class="btn" data-zamknij>Anuluj</button>
+    <button class="btn glowny">{{ ikona('ok', 19, 2.5) }} Zapisz</button>
+  </div>
+</form>

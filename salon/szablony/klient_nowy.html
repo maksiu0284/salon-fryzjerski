@@ -1,0 +1,27 @@
+{% extends "baza.html" %}
+{% block tytul %}Nowy klient{% endblock %}
+{% block gora %}
+<a class="ikona-btn" href="/klienci" aria-label="Wróć do listy klientów">{{ ikona('lewo') }}</a>
+<h1>Nowy klient</h1>
+{% endblock %}
+{% block tresc %}
+<form method="post" action="/klienci/nowy" class="sekcja" style="max-width:620px">
+  {% if blad %}<div class="komunikat blad" role="alert">{{ ikona('uwaga', 20) }}<span>{{ blad }}{% if istniejacy %} <a class="link" href="/klient/{{ istniejacy.id }}">Otwórz kartę: {{ istniejacy.imie }} {{ istniejacy.nazwisko }}</a>{% endif %}</span></div>{% endif %}
+  <label class="etykieta" for="n-tel">Telefon</label>
+  <input class="pole" id="n-tel" name="telefon" type="tel" inputmode="tel" autocomplete="off" required value="{{ dane.telefon or '' }}" placeholder="np. 500 000 009">
+  <div class="siatka2 mt">
+    <div><label class="etykieta" for="n-imie">Imię</label><input class="pole" id="n-imie" name="imie" required autocomplete="off" autocapitalize="words" value="{{ dane.imie or '' }}"></div>
+    <div><label class="etykieta" for="n-nazw">Nazwisko</label><input class="pole" id="n-nazw" name="nazwisko" autocomplete="off" autocapitalize="words" value="{{ dane.nazwisko or '' }}"></div>
+  </div>
+  <label class="etykieta mt" for="n-not">Notatka</label>
+  <textarea class="pole" id="n-not" name="notatka" rows="2">{{ dane.notatka or '' }}</textarea>
+  <h2 class="mt">{{ ikona('tarcza', 20) }} Zgody (RODO)</h2>
+  <p class="male-litery wyciszone">Zaznacz tylko zgody, które klient wyraził. Niezaznaczone pozostaną jako „brak informacji”.</p>
+  {% for rodzaj, (kolumna, etykieta, tekst) in zgody.items() %}
+  <label class="wybor-pola"><input type="checkbox" name="zgoda_{{ rodzaj }}" value="1" {{ 'checked' if rodzaj in (dane.zgody or []) else '' }}> <span><b>{{ etykieta }}</b><br><small class="wyciszone">{{ tekst }}</small></span></label>
+  {% endfor %}
+  <label class="etykieta mt" for="n-sp">Jak klient wyraził zgody</label>
+  <select class="pole" id="n-sp" name="sposob">{% for s in sposoby %}<option{{ ' selected' if s == dane.sposob else '' }}>{{ s }}</option>{% endfor %}</select>
+  <button class="btn glowny duzy szeroki mt">{{ ikona('ok', 20, 2.5) }} Zapisz klienta</button>
+</form>
+{% endblock %}
