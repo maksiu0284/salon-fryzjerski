@@ -1,4 +1,6 @@
 import json
+from decimal import Decimal
+from ..narzedzia import iloczyn_kwot
 from datetime import date, datetime
 
 from ..baza import transakcja, ustawienie, wartosc, wiersz, wiersze, zapisz_historie
@@ -16,18 +18,22 @@ SPOSOB_AUTOMATYCZNY = "Automatyczne (1. dzień miesiąca)"
 SPOSOB_KOREKTA = "Korekta (przeliczono ponownie)"
 
 OPIS_METODY = (
-    "Zysk netto = przychód − wynagrodzenia (podstawa + prowizje + dodatki − potrącenia) − koszty stałe "
-    "− faktury za materiały z hurtowni. Zużycie materiałów z wizyt (FIFO) służy do oceny opłacalności usług "
-    "i wyników fryzjerek, nie jest odejmowane drugi raz. Koszty stałe oraz podstawy, dodatki i potrącenia "
-    "rozdzielane są na usługi proporcjonalnie do czasu pracy. Wynik nie uwzględnia podatku dochodowego."
+    "Wynik salonu = przychody brutto − wszystkie koszty w Finansach − należne pensje "
+    "(podstawa + prowizje + dodatki − potrącenia). Zaliczki i wypłaty zmniejszają tylko pozostałą wypłatę. "
+    "FIFO służy wyłącznie analizie opłacalności i nie jest odejmowane drugi raz. "
+    "Wynik uwzględnia także podatki wpisane w Finansach. Rozliczamy pełne miesiące; "
+    "alokacja kosztów na usługi według czasu jest przybliżeniem."
 )
 
 
 def r2(x) -> float:
-    return round(liczba(x), 2)
+    return kwota(x)
 
 
 def metoda_prowizji(conn, miesiac: str) -> str:
+    zapis = wiersz(conn,"SELECT metoda FROM metody_prowizji WHERE od_miesiaca<=? ORDER BY od_miesiaca DESC LIMIT 1",(miesiac,))
+    if zapis:
+        return zapis["metoda"]
     metoda = ustawienie(conn, "metoda_prowizji_sprzedazy", METODA_PROWIZJI_SPRZEDAZ)
     od = ustawienie(conn, "metoda_prowizji_od_miesiaca", "")
     if metoda == METODA_PROWIZJI_MARZA and (not od or miesiac >= od):
@@ -38,7 +44,7 @@ def metoda_prowizji(conn, miesiac: str) -> str:
 def marza_sprzedazy(pozycje: list[dict], vat: bool) -> float:
     wynik = 0.0
     for p in pozycje:
-        wartosc_sprzedazy = netto(p["wartosc"], p["stawka_vat"]) if vat else liczba(p["wartosc"])
+        wartosc_sprzedazy = liczba(p["wartosc"])
         wynik += wartosc_sprzedazy - liczba(p["koszt"])
     return wynik
 
@@ -82,36 +88,63 @@ def _skladniki(conn, miesiac: str | None) -> dict:
 
 
 def rozliczenie_pracownikow(conn, od: str, do: str, miesiac: str | None = None, pracownik_id=None) -> list[dict]:
+    from .wynagrodzenia import miesiace, stawki
+    zakres = miesiace(od, do)
+    if len(zakres) > 1:
+        zbior = {}
+        for m in zakres:
+            for p in rozliczenie_pracownikow(conn,*zakres_miesiaca(m),m,pracownik_id):
+                if p["id"] not in zbior:
+                    zbior[p["id"]] = dict(p)
+                else:
+                    z = zbior[p["id"]]
+                    for k,v in p.items():
+                        if isinstance(v,(int,float)) and k != "id" and not k.endswith("/ h"):
+                            z[k] = r2(z[k]+v)
+                    z["Składniki"] += p["Składniki"]
+                    z["Usługi"] += p["Usługi"]
+        for p in zbior.values():
+            for kl, num in (("Obrót / h","Łączny obrót"),("Wynagrodzenie / h","Należna pensja"),("Zysk salonu / h","Zysk dla salonu")):
+                p[kl] = r2(p[num]/p["Czas pracy (h)"]) if p["Czas pracy (h)"] else 0
+        return list(zbior.values())
+    miesiac = miesiac or zakres[0]
     wizyty = _dane_okresu(conn, od, do, pracownik_id)
     metoda = metoda_prowizji(conn, (miesiac or od[:7]))
     skladniki = _skladniki(conn, miesiac)
     pracownicy = wiersze(conn, "SELECT * FROM pracownicy ORDER BY czy_wlasciciel DESC, kolejnosc, nazwa")
     wyniki = []
     for p in pracownicy:
+        p = stawki(conn,p["id"],miesiac)
         if pracownik_id and int(p["id"]) != int(pracownik_id):
             continue
         moje = [w for w in wizyty if w["pracownik_id"] == p["id"]]
         lista_skl = skladniki.get(p["id"], [])
-        zatrudniony = bool(miesiac) and p["aktywny"] and (p["utworzono"] or "")[:7] <= miesiac
+        zatrudniony = ((p["utworzono"] or "")[:7] <= miesiac and
+                       (not p["nieaktywny_od"] or miesiac <= p["nieaktywny_od"][:7]))
         if not moje and not lista_skl and not (zatrudniony and liczba(p["podstawa"]) > 0):
             continue
-        pct_d, pct_m, pct_s = (liczba(p["prowizja_damskie"]) / 100, liczba(p["prowizja_meskie"]) / 100,
-                               liczba(p["prowizja_sprzedaz"]) / 100)
+        pct_d, pct_m, pct_s = [Decimal(str(p[k]))/100 for k in
+                              ("prowizja_damskie","prowizja_meskie","prowizja_sprzedaz")]
         ob_d = sum(liczba(w["suma_damskie"]) for w in moje)
         ob_m = sum(liczba(w["suma_meskie"]) for w in moje)
         ob_s = sum(liczba(w["suma_sprzedaz"]) for w in moje)
         baza_s = sum(_baza_sprzedazy(w, metoda) for w in moje)
         marza = sum(marza_sprzedazy(w["sprzedaz"], bool(w["platnik_vat"])) for w in moje)
-        prow_d, prow_m, prow_s = ob_d * pct_d, ob_m * pct_m, baza_s * pct_s
-        prowizja = prow_d + prow_m + prow_s
+        prow_d = sum(iloczyn_kwot(u["cena"],pct_d) for w in moje for u in w["uslugi"] if u["rodzaj"] != RODZAJ_MESKA)
+        prow_m = sum(iloczyn_kwot(u["cena"],pct_m) for w in moje for u in w["uslugi"] if u["rodzaj"] == RODZAJ_MESKA)
+        prow_s = sum(iloczyn_kwot(_baza_sprzedazy(w,metoda),pct_s) for w in moje)
+        prowizja = r2(prow_d + prow_m + prow_s)
         materialy = sum(liczba(w["koszt_materialow"]) for w in moje)
         godziny = sum(int(w["czas_min"] or 0) for w in moje) / 60
         obrot = ob_d + ob_m + ob_s
         podstawa = liczba(p["podstawa"]) if (zatrudniony or moje) and miesiac else 0.0
         dodatki = sum(liczba(s["kwota"]) for s in lista_skl if s["typ"] == "Dodatek")
-        potracenia = sum(liczba(s["kwota"]) for s in lista_skl if s["typ"] != "Dodatek")
+        potracenia = sum(liczba(s["kwota"]) for s in lista_skl if s["typ"] == "Potrącenie")
+        zaliczki = sum(liczba(s["kwota"]) for s in lista_skl if s["typ"] == "Zaliczka")
+        wyplacono = sum(liczba(s["kwota"]) for s in lista_skl if s["typ"] == "Wypłata")
         do_wyplaty = podstawa + prowizja + dodatki - potracenia
-        zysk = obrot - do_wyplaty - materialy
+        koszt_towarow = sum(w["koszt_sprzedanych"] for w in moje)
+        zysk = obrot - do_wyplaty - materialy - koszt_towarow
         uslugi = {}
         for w in moje:
             for linia in _linie_wizyty(w):
@@ -120,8 +153,8 @@ def rozliczenie_pracownikow(conn, od: str, do: str, miesiac: str | None = None, 
                 u["Liczba"] += 1 if linia["uslugowa"] else 0
                 u["Obrót"] += linia["przychod"]
                 u["Materiały"] += linia["materialy"]
-                u["Prowizja"] += (linia["przychod"] * (pct_m if linia["rodzaj"] == RODZAJ_MESKA else pct_d)
-                                  if linia["uslugowa"] else _baza_sprzedazy(w, metoda) * pct_s)
+                u["Prowizja"] += (iloczyn_kwot(linia["przychod"],pct_m if linia["rodzaj"] == RODZAJ_MESKA else pct_d)
+                                  if linia["uslugowa"] else iloczyn_kwot(_baza_sprzedazy(w, metoda),pct_s))
         lista_uslug = []
         for u in uslugi.values():
             u = {k: (r2(v) if isinstance(v, float) else v) for k, v in u.items()}
@@ -148,6 +181,11 @@ def rozliczenie_pracownikow(conn, od: str, do: str, miesiac: str | None = None, 
             "Dodatki": r2(dodatki),
             "Potrącenia": r2(potracenia),
             "Do wypłaty": r2(do_wyplaty),
+            "Należna pensja": r2(do_wyplaty),
+            "Zaliczki": r2(zaliczki),
+            "Wypłacono": r2(wyplacono),
+            "Pozostało do wypłaty": r2(do_wyplaty-zaliczki-wyplacono),
+            "Koszt towarów": r2(koszt_towarow),
             "Zysk dla salonu": r2(zysk),
             "Liczba wizyt": len(moje),
             "Czas pracy (h)": round(godziny, 1),
@@ -178,7 +216,7 @@ def _linie_wizyty(w: dict) -> list[dict]:
                       "materialy": liczba(w["koszt_materialow"]), "czas": int(w["czas_min"] or 0)})
     if liczba(w["suma_sprzedaz"]):
         linie.append({"nazwa": "Sprzedaż produktów", "rodzaj": "", "uslugowa": False,
-                      "przychod": liczba(w["suma_sprzedaz"]), "materialy": 0.0, "czas": 0})
+                      "przychod": liczba(w["suma_sprzedaz"]), "materialy": liczba(w["koszt_sprzedanych"]), "czas": 0})
     return linie
 
 
@@ -191,7 +229,10 @@ def analiza_uslug(conn, od: str, do: str, koszty_do_alokacji: float = 0.0) -> li
                         liczba(p["prowizja_sprzedaz"]) / 100) for p in wiersze(conn, "SELECT * FROM pracownicy")}
     grupy = {}
     for w in wizyty:
-        pct_d, pct_m, pct_s = stawki.get(w["pracownik_id"], (0, 0, 0))
+        from .wynagrodzenia import stawki as historyczne_stawki
+        p = historyczne_stawki(conn,w["pracownik_id"],w["data"][:7])
+        pct_d,pct_m,pct_s = [Decimal(str(p[k]))/100 for k in ("prowizja_damskie","prowizja_meskie","prowizja_sprzedaz")]
+        metoda = metoda_prowizji(conn,w["data"][:7])
         for linia in _linie_wizyty(w):
             g = grupy.setdefault(linia["nazwa"], {"liczba": 0, "przychod": 0.0, "materialy": 0.0, "prowizje": 0.0,
                                                   "czas": 0.0})
@@ -200,9 +241,9 @@ def analiza_uslug(conn, od: str, do: str, koszty_do_alokacji: float = 0.0) -> li
             g["materialy"] += linia["materialy"]
             g["czas"] += linia["czas"]
             if linia["uslugowa"]:
-                g["prowizje"] += linia["przychod"] * (pct_m if linia["rodzaj"] == RODZAJ_MESKA else pct_d)
+                g["prowizje"] += iloczyn_kwot(linia["przychod"],pct_m if linia["rodzaj"] == RODZAJ_MESKA else pct_d)
             else:
-                g["prowizje"] += _baza_sprzedazy(w, metoda) * pct_s
+                g["prowizje"] += iloczyn_kwot(_baza_sprzedazy(w, metoda),pct_s)
     czas_razem = sum(g["czas"] for g in grupy.values())
     przychod_razem = sum(g["przychod"] for g in grupy.values())
     wyniki = []
@@ -241,8 +282,8 @@ def analiza_uslug(conn, od: str, do: str, koszty_do_alokacji: float = 0.0) -> li
 
 def koszty_okresu(conn, od: str, do: str, vat: bool) -> tuple[dict, list[dict], float, float]:
     wg_kategorii, pozycje = {}, []
-    for k in wiersze(conn, "SELECT * FROM koszty WHERE data BETWEEN ? AND ? ORDER BY data, id", (od, do)):
-        suma = liczba(k["kwota_netto"]) if vat and liczba(k["kwota_netto"]) else liczba(k["kwota"])
+    for k in wiersze(conn, "SELECT * FROM koszty WHERE anulowany=0 AND data BETWEEN ? AND ? ORDER BY data, id", (od, do)):
+        suma = liczba(k["kwota"])
         wg_kategorii[k["kategoria"]] = wg_kategorii.get(k["kategoria"], 0.0) + suma
         pozycje.append({"id": k["id"], "Data": k["data"], "Kategoria": k["kategoria"], "Opis": k["opis"],
                         "Kwota": r2(suma)})
@@ -252,6 +293,9 @@ def koszty_okresu(conn, od: str, do: str, vat: bool) -> tuple[dict, list[dict], 
 
 
 def raport_okresu(conn, od: str, do: str, miesiac: str | None = None) -> dict:
+    from .wynagrodzenia import miesiace
+    okresy = miesiace(od,do)
+    od, do = zakres_miesiaca(okresy[0])[0], zakres_miesiaca(okresy[-1])[1]
     vat = platnik_vat(conn, miesiac or od[:7])
     wizyty = _dane_okresu(conn, od, do)
     pracownicy = rozliczenie_pracownikow(conn, od, do, miesiac)
@@ -284,8 +328,7 @@ def raport_okresu(conn, od: str, do: str, miesiac: str | None = None) -> dict:
         "Od": od,
         "Do": do,
         "Wygenerowano": teraz_tekst(),
-        "Tryb VAT": ("Salon jest płatnikiem VAT – koszty materiałów, faktur i marża sprzedaży liczone od cen netto."
-                     if vat else "Salon nie jest płatnikiem VAT – wszystkie kwoty liczone w cenach brutto."),
+        "Tryb VAT": "Wszystkie kwoty brutto. Program nie rozlicza podatku VAT.",
         "Metoda prowizji od sprzedaży": ("od marży (sprzedaż minus koszt zakupu FIFO)"
                                          if metoda_prowizji(conn, miesiac or od[:7]) == METODA_PROWIZJI_MARZA
                                          else "od kwoty sprzedaży"),
@@ -306,7 +349,7 @@ def raport_okresu(conn, od: str, do: str, miesiac: str | None = None) -> dict:
             "Wynagrodzenia razem": r2(wynagrodzenia),
             "Koszty stałe": r2(stale),
             "Koszty razem": r2(koszty_razem),
-            "Zysk netto": r2(zysk),
+            "Wynik salonu": r2(zysk),
             "Rentowność (%)": procent(zysk),
             "Udział materiałów (%)": procent(faktury),
             "Udział wynagrodzeń (%)": procent(wynagrodzenia),
@@ -315,7 +358,7 @@ def raport_okresu(conn, od: str, do: str, miesiac: str | None = None) -> dict:
             "Wizyty anonimowe": sum(1 for w in wizyty if w["anonimowy"]),
             "Godziny pracy": round(godziny, 1),
             "Przychód / h": r2(przychod / godziny) if godziny else 0.0,
-            "Zysk netto / h": r2(zysk / godziny) if godziny else 0.0,
+            "Wynik salonu / h": r2(zysk / godziny) if godziny else 0.0,
         },
         "Płatności": {k: r2(v) for k, v in platnosci.items()},
         "Koszty stałe wg kategorii": {k: r2(v) for k, v in sorted(wg_kategorii.items())},
@@ -337,6 +380,11 @@ def zamkniecie(conn, miesiac: str) -> dict | None:
         return None
     try:
         w["raport"] = json.loads(w["raport_json"])
+        salon = w["raport"].get("Salon",{})
+        if "Zysk netto" in salon:
+            salon["Wynik salonu"] = salon.pop("Zysk netto")
+        if "Zysk netto / h" in salon:
+            salon["Wynik salonu / h"] = salon.pop("Zysk netto / h")
     except (TypeError, ValueError):
         w["raport"] = None
     return w
@@ -352,13 +400,20 @@ def lista_zamkniec(conn) -> list[dict]:
             s = {}
         w["przychod"] = s.get("Przychód brutto", 0.0)
         w["wynagrodzenia"] = s.get("Wynagrodzenia razem", 0.0)
-        w["zysk"] = s.get("Zysk netto", 0.0)
+        w["zysk"] = s.get("Wynik salonu", s.get("Zysk netto",0.0))
     return wynik
 
 
 def zamknij_miesiac(conn, miesiac: str, sposob: str, uzytkownik: str = "") -> dict:
     with transakcja(conn):
+        from .aktualizacja import wymagane
+        if wymagane(conn):
+            raise ValueError("Najpierw zakończ kreator uzgodnienia po aktualizacji.")
         raport = raport_miesiaca(conn, miesiac)
+        from .wynagrodzenia import sprawdz_salda
+        sprawdz_salda(conn)
+        conn.execute("INSERT OR IGNORE INTO raporty_wersje(miesiac,wersja,raport_json,czas) "
+                     "SELECT miesiac,wersja,raport_json,data_zamkniecia FROM rozliczenia_miesieczne WHERE miesiac=?",(miesiac,))
         stare = wartosc(conn, "SELECT wersja FROM rozliczenia_miesieczne WHERE miesiac = ?", (miesiac,))
         wersja = int(stare) + 1 if stare else 1
         raport["Sposób zamknięcia"] = sposob
@@ -371,6 +426,9 @@ def zamknij_miesiac(conn, miesiac: str, sposob: str, uzytkownik: str = "") -> di
         )
         zapisz_historie(conn, uzytkownik or "System", "miesiac", None,
                         f"Zamknięto miesiąc {miesiac} (wersja {wersja})", {"sposob": sposob})
+        conn.execute("UPDATE rozliczenia_miesieczne SET nieaktualne=0 WHERE miesiac=?", (miesiac,))
+        conn.execute("INSERT INTO raporty_wersje(miesiac,wersja,raport_json,czas) VALUES(?,?,?,?)",
+                     (miesiac,wersja,json.dumps(raport,ensure_ascii=False),teraz_tekst()))
     return raport
 
 
@@ -383,6 +441,9 @@ def miesiace_z_danymi(conn) -> list[str]:
 
 
 def automatyczne_zamkniecie_zaleglych(conn) -> list[str]:
+    from .aktualizacja import wymagane
+    if wymagane(conn):
+        return []
     biezacy = dzisiaj().isoformat()[:7]
     zamkniete = {r[0] for r in conn.execute("SELECT miesiac FROM rozliczenia_miesieczne").fetchall()}
     wynik = []
@@ -450,22 +511,13 @@ def raport_dzienny(conn, dzien: str) -> dict:
 
 
 def dodaj_skladnik(conn, miesiac: str, pracownik_id: int, typ: str, opis: str, kwota_skladnika, kto: str) -> None:
-    if typ not in ("Dodatek", "Potrącenie"):
-        raise ValueError("Wybierz: dodatek albo potrącenie.")
-    suma = kwota(liczba(kwota_skladnika))
-    if suma <= 0:
-        raise ValueError("Kwota musi być większa od zera.")
-    with transakcja(conn):
-        conn.execute(
-            "INSERT INTO skladniki_wynagrodzen (miesiac, pracownik_id, typ, opis, kwota, utworzono) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (miesiac, int(pracownik_id), typ, (opis or "").strip(), suma, teraz_tekst()),
-        )
-        zapisz_historie(conn, kto, "skladnik", int(pracownik_id), f"Dodano: {typ}", {"miesiac": miesiac,
-                                                                                    "kwota": suma, "opis": opis})
+    from .wynagrodzenia import dodaj_skladnik as zapisz
+    return zapisz(conn,pracownik_id,miesiac,typ,liczba(kwota_skladnika),opis,kto)
 
 
 def usun_skladnik(conn, skladnik_id: int, kto: str) -> None:
     with transakcja(conn):
         conn.execute("DELETE FROM skladniki_wynagrodzen WHERE id = ?", (int(skladnik_id),))
+        from .wynagrodzenia import sprawdz_salda
+        sprawdz_salda(conn)
         zapisz_historie(conn, kto, "skladnik", int(skladnik_id), "Usunięto składnik wynagrodzenia", {})

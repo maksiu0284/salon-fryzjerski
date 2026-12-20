@@ -2,4 +2,5 @@
   {% for adres, ik, nazwa in [('/kalendarz', 'kal', 'Kalendarz'), ('/rozlicz', 'rach', 'Rozlicz'), ('/klienci', 'lud', 'Klienci'), ('/wiecej', 'wiecej', 'Więcej')] %}
   <a href="{{ adres }}" class="{{ 'aktywny' if sciezka.startswith(adres) or (adres == '/klienci' and sciezka.startswith('/szukaj')) or (adres == '/rozlicz' and sciezka.startswith('/wizyta')) else '' }}"><span class="pig">{{ ikona(ik) }}</span>{{ nazwa }}</a>
   {% endfor %}
+  <form method="post" action="/wyloguj" style="display:contents"><button class="link" style="display:grid;justify-items:center;align-content:center;font-size:11px" aria-label="Wyloguj i zablokuj">{{ ikona('tarcza', 20) }}Blokuj</button></form>
 </nav>

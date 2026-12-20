@@ -1,13 +1,31 @@
 {% extends "baza.html" %}
 {% block tytul %}Uruchamianie{% endblock %}
-{% block glowa %}<meta http-equiv="refresh" content="6;url={{ adres }}">{% endblock %}
 {% block cala %}
 <main class="logowanie">
   <div class="logo"><span>{{ ikona('tarcza', 24) }}</span>{{ ustawienia.nazwa_salonu }}</div>
   <div class="sekcja">
     <h2>Uruchamianie programu</h2>
-    <p>Za chwilę otworzy się strona logowania. Jeśli tak się nie stanie, kliknij poniżej.</p>
-    <a class="btn glowny duzy szeroki mt" href="{{ adres }}">Otwórz logowanie</a>
+    <p>1. Zapisano konfigurację salonu.</p>
+    {% if https %}<p>2. Sprawdź okno certyfikatu systemu Windows i potwierdź tylko zgodny odcisk. Nie zamykaj programu.</p>{% endif %}
+    <progress style="width:100%"></progress>
+    <p id="stan" role="status">Czekam na gotowość serwera…</p>
+    <a id="recznie" hidden href="{{ adres }}/logowanie">Otwórz logowanie po potwierdzeniu gotowości w oknie serwera</a>
+    <script>
+    const cel={{ adres|tojson }};
+    const start=Date.now();
+    async function gotowe(){
+      try {
+        const r=await fetch(cel+'/gotowosc',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(3500)});
+        if(r.ok && await r.text()==='salon-gotowy'){location.replace(cel+'/logowanie');return}
+      }catch(_){}
+      if(Date.now()-start>150000){
+        document.querySelector('progress').hidden=true;
+        document.getElementById('stan').textContent='Nie potwierdzono połączenia. Sprawdź okno serwera, port i zaufanie do certyfikatu. Nie omijaj ostrzeżeń przeglądarki.';
+        document.getElementById('recznie').hidden=false;
+      }else setTimeout(gotowe,1000);
+    }
+    setTimeout(gotowe,750);
+    </script>
   </div>
 </main>
 {% endblock %}

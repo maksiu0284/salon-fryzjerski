@@ -1,7 +1,7 @@
 import time
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 
 from .. import serwer
 from ..baza import ustawienia
@@ -23,7 +23,8 @@ async def logowanie(request: Request, conn=Depends(baza)):
     if biezacy(request, conn):
         return przekieruj("/kalendarz")
     lokalny = (request.client.host if request.client else "") in ("127.0.0.1", "::1", "localhost")
-    kody = serwer.kody_dla_telefonow(serwer.wczytaj_konfiguracje()) if lokalny else []
+    konf = serwer.wczytaj_konfiguracje()
+    kody = serwer.kody_dla_telefonow(konf) if lokalny and konf["tryb"] != "lokalny" else []
     return strona(request, "logowanie.html", conn, {"profile": lista_pracownikow(conn), "kody": kody,
                                                      "wybrany": request.query_params.get("profil")})
 
@@ -67,6 +68,20 @@ async def kreator_zapisz(request: Request, conn=Depends(baza)):
     if dostep.czy_skonfigurowany(conn):
         return przekieruj("/logowanie")
     dane = await formularz(request)
+    tryb = dane.get("sposob")
+    if tryb and tryb not in ("lokalny", "https", "serwer"):
+        return Response(status_code=400)
+    if tryb:
+        konf = serwer.wczytaj_konfiguracje()
+        konf["tryb"] = tryb
+        if tryb == "serwer":
+            try:
+                port = int(dane.get("port") or "8501")
+                konf.update(serwer.sprawdz_konfiguracje(tryb, port, konf["port_certyfikatu"], "",
+                                                        dane.get("publiczny", "")))
+            except ValueError as e:
+                return strona(request, "kreator.html", conn, {"dane":dane,"blad":str(e)}, 400)
+        serwer.zapisz_konfiguracje(konf)
     try:
         kod = dostep.kreator(conn, dane.get("nazwa_salonu", ""), dane.get("imie", ""), dane.get("pin", ""),
                              dane.get("haslo", ""), dane.get("haslo2", ""))
@@ -84,7 +99,11 @@ async def kreator_gotowe(request: Request, conn=Depends(baza)):
     if not request.session.get("kreator_zakonczony"):
         return przekieruj("/logowanie")
     konf = serwer.wczytaj_konfiguracje()
-    return strona(request, "kreator_gotowe.html", conn, {"https": konf["tryb"] == "https"})
+    cert = {}
+    if konf["tryb"] == "https":
+        serwer.przygotuj_certyfikaty(konf, ustawienia(conn)["nazwa_salonu"], zaufaj=False)
+        cert = serwer.informacje_o_certyfikacie()
+    return strona(request, "kreator_gotowe.html", conn, {"https": konf["tryb"] == "https", "cert":cert})
 
 
 @trasy.post("/kreator/gotowe")
@@ -93,8 +112,10 @@ async def kreator_uruchom(request: Request, conn=Depends(baza)):
         return przekieruj("/logowanie")
     konf = serwer.wczytaj_konfiguracje()
     schemat = "https" if konf["tryb"] == "https" else "http"
+    port = getattr(request.app.state, "port_wymuszony", None) or konf["port"]
+    request.app.state.gotowy = False
     serwer.PONOWNE_URUCHOMIENIE.set()
-    return strona(request, "kreator_restart.html", conn, {"adres": f"{schemat}://localhost:{konf['port']}/logowanie"})
+    return strona(request, "kreator_restart.html", conn, {"adres": f"{schemat}://localhost:{port}", "https":schemat=="https"})
 
 
 @trasy.get("/odzyskiwanie")
@@ -118,24 +139,6 @@ async def odzyskiwanie_zapisz(request: Request, conn=Depends(baza)):
     return strona(request, "kod_odzyskiwania.html", conn, {"kod": kod, "dalej": "/kreator/gotowe"})
 
 
-@trasy.get("/kreator/gotowe")
-async def kreator_gotowe(request: Request, conn=Depends(baza)):
-    if not dostep.czy_skonfigurowany(conn):
-        return przekieruj("/kreator")
-    if not request.session.get("kreator_zakonczony"):
-        return przekieruj("/logowanie")
-    konf = serwer.wczytaj_konfiguracje()
-    return strona(request, "kreator_gotowe.html", conn, {"https": konf["tryb"] == "https"})
-
-
-@trasy.post("/kreator/gotowe")
-async def kreator_uruchom(request: Request, conn=Depends(baza)):
-    if not dostep.czy_skonfigurowany(conn) or not request.session.pop("kreator_zakonczony", None):
-        return przekieruj("/logowanie")
-    konf = serwer.wczytaj_konfiguracje()
-    schemat = "https" if konf["tryb"] == "https" else "http"
-    serwer.PONOWNE_URUCHOMIENIE.set()
-    return strona(request, "kreator_restart.html", conn, {"adres": f"{schemat}://localhost:{konf['port']}/logowanie"})
 
 
 @trasy.get("/administrator")
@@ -160,15 +163,24 @@ async def tryb_administratora(request: Request, conn=Depends(baza)):
     if not ok:
         komunikat(request, blad, "blad")
         return przekieruj(f"/administrator?powrot={quote(powrot)}" if powrot != "/wiecej" else powrot)
-    request.session["admin_do"] = int(time.time()) + CZAS_TRYBU_ADMINA
-    komunikat(request, f"Tryb administratora włączony na 30 minut ({uzytkownik['nazwa']}).")
+    request.app.state.sesje[request.session["sid"]]["admin_do"] = int(time.time()) + CZAS_TRYBU_ADMINA
+    komunikat(request, f"Tryb administratora włączony na maksymalnie 30 minut ({uzytkownik['nazwa']}).")
     return przekieruj(powrot)
 
 
 @trasy.post("/tryb-administratora/wylacz")
 async def tryb_administratora_wylacz(request: Request):
-    request.session.pop("admin_do", None)
+    request.app.state.sesje.get(request.session.get("sid"), {}).pop("admin_do", None)
     return przekieruj("/wiecej")
+
+
+@trasy.post("/sesja/aktywnosc")
+@trasy.post("/sesja/stan")
+async def stan_sesji(request: Request, conn=Depends(baza)):
+    p = biezacy(request, conn)
+    if not p:
+        return Response(status_code=401)
+    return {"admin": p["admin_sekundy"], "sesja": p["sesja_sekundy"]}
 
 
 @trasy.get("/kod-odzyskiwania.pdf")

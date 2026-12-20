@@ -1,5 +1,5 @@
 {% extends "baza.html" %}
-{% from "czesci/pozycje_rozliczenia.html" import wiersz_uslugi, wiersz_materialu, wiersz_sprzedazy %}
+{% from "czesci/pozycje_rozliczenia.html" import wiersz_uslugi, wiersz_materialu, wiersz_sprzedazy with context %}
 {% from "czesci/pola.html" import pole_godziny, wybor_uslug %}
 {% set edycja = wizyta is not none %}
 {% block tytul %}{{ 'Popraw rozliczenie' if edycja else 'Rozlicz wizytę' }}{% endblock %}

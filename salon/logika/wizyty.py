@@ -46,13 +46,17 @@ def uprawnienia_edycji(conn, wizyta: dict, uzytkownik: dict, dzien: date | None 
     return True, ""
 
 
-def _pozycje_uslug(dane: dict) -> list[dict]:
+def _pozycje_uslug(conn, dane: dict) -> list[dict]:
     wynik = []
     for nr, u in enumerate(dane.get("uslugi") or []):
         nazwa = (u.get("nazwa") or "").strip()
         if not nazwa:
             continue
-        rodzaj = u.get("rodzaj") if u.get("rodzaj") in (RODZAJ_DAMSKA, RODZAJ_MESKA) else RODZAJ_DAMSKA
+        rodzaj = u.get("rodzaj")
+        if not rodzaj and u.get("usluga_id"):
+            rodzaj = wartosc(conn,"SELECT rodzaj FROM uslugi WHERE id=?", (int(u["usluga_id"]),))
+        if rodzaj not in (RODZAJ_DAMSKA,RODZAJ_MESKA):
+            raise BladWizyty(f"Wybierz rodzaj usługi: {nazwa}.")
         wynik.append({
             "usluga_id": int(u["usluga_id"]) if u.get("usluga_id") else None,
             "nazwa": nazwa,
@@ -108,7 +112,7 @@ def waliduj(conn, dane: dict, uzytkownik: dict, wizyta_id: int | None = None) ->
         bledy.append("Możesz rozliczać tylko dzisiejsze wizyty. Starsze rozlicza się w trybie administratora.")
     if wizyta_id is None and czy_miesiac_zamkniety(conn, data[:7]):
         bledy.append("Ten miesiąc jest już zamknięty – nie można dodać do niego wizyty.")
-    uslugi = _pozycje_uslug(dane)
+    uslugi = _pozycje_uslug(conn, dane)
     materialy = _pozycje_magazynu(conn, dane.get("materialy"), False)
     sprzedaz = _pozycje_magazynu(conn, dane.get("sprzedaz"), True)
     suma_uslug = kwota(sum(u["cena"] for u in uslugi))
@@ -228,11 +232,19 @@ def zapisz_wizyte(conn, dane: dict, uzytkownik: dict) -> tuple[int, list[str]]:
     kto = uzytkownik["nazwa"]
     vat = platnik_vat(conn, d["data"][:7])
     with transakcja(conn):
+        if d["rezerwacja_id"]:
+            rez = wiersz(conn,"SELECT * FROM rezerwacje WHERE id=?", (d["rezerwacja_id"],))
+            if not rez:
+                raise BladWizyty("Nie znaleziono rezerwacji.")
+            if rez["wizyta_id"] or wartosc(conn,"SELECT id FROM wizyty WHERE rezerwacja_id=?", (rez["id"],)):
+                raise BladWizyty("Ta rezerwacja została już rozliczona.")
         klient_id = None if d["anonimowy"] else zapisz_klienta(conn, d["telefon"], d["imie"], d["nazwisko"], kto)
         kursor = conn.execute(
-            "INSERT INTO wizyty (data, godzina, czas_min, pracownik_id, klient_id, anonimowy, imie, nazwisko, telefon, "
+            "INSERT INTO wizyty (id, data, godzina, czas_min, pracownik_id, klient_id, anonimowy, imie, nazwisko, telefon, "
             "rezerwacja_id, uwagi, platnosc, kwota_gotowka, kwota_karta, kwota_blik, suma_damskie, suma_meskie, "
-            "suma_sprzedaz, platnik_vat, utworzono, utworzyl) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "suma_sprzedaz, platnik_vat, utworzono, utworzyl) VALUES "
+            "((SELECT COALESCE(MAX(id),0)+1 FROM (SELECT id FROM wizyty UNION ALL SELECT id FROM wizyty_archiwalne)),"
+            " ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (d["data"], d["godzina"], d["czas_min"], d["pracownik_id"], klient_id, d["anonimowy"], d["imie"],
              d["nazwisko"], d["telefon"], d["rezerwacja_id"], d["uwagi"], d["platnosc"], d["kwoty"]["gotowka"],
              d["kwoty"]["karta"], d["kwoty"]["blik"], d["suma_damskie"], d["suma_meskie"], d["suma_sprzedaz"],
@@ -251,6 +263,11 @@ def zapisz_wizyte(conn, dane: dict, uzytkownik: dict) -> tuple[int, list[str]]:
         zapisz_historie(conn, kto, "wizyta", wid, "Rozliczono wizytę",
                         {"klient": f"{d['imie']} {d['nazwisko']}".strip(), "razem": d["razem"],
                          "platnosc": d["platnosc"]})
+        from .wynagrodzenia import sprawdz_salda
+        try:
+            sprawdz_salda(conn)
+        except ValueError as blad:
+            raise BladWizyty(str(blad)) from blad
     return wid, uwagi
 
 
@@ -288,9 +305,14 @@ def aktualizuj_wizyte(conn, wizyta_id: int, dane: dict, uzytkownik: dict) -> lis
     kto = uzytkownik["nazwa"]
     vat = platnik_vat(conn, d["data"][:7])
     with transakcja(conn):
-        magazyn.cofnij_wydania_wizyty(conn, stara["id"], kto)
-        conn.execute("DELETE FROM wizyty_materialy WHERE wizyta_id = ?", (stara["id"],))
-        conn.execute("DELETE FROM wizyty_sprzedaz WHERE wizyta_id = ?", (stara["id"],))
+        def pozycje(lista, klucze):
+            return sorted(tuple(x.get(k) for k in klucze) for x in lista)
+        zmiana_mag = (pozycje(stara["materialy"],("produkt_id","ilosc")) != pozycje(d["materialy"],("produkt_id","ilosc")) or
+                      pozycje(stara["sprzedaz"],("produkt_id","ilosc")) != pozycje(d["sprzedaz"],("produkt_id","ilosc")))
+        if zmiana_mag:
+            magazyn.cofnij_wydania_wizyty(conn, stara["id"], kto)
+            conn.execute("DELETE FROM wizyty_materialy WHERE wizyta_id = ?", (stara["id"],))
+            conn.execute("DELETE FROM wizyty_sprzedaz WHERE wizyta_id = ?", (stara["id"],))
         klient_id = None if d["anonimowy"] else zapisz_klienta(conn, d["telefon"], d["imie"], d["nazwisko"], kto)
         conn.execute(
             "UPDATE wizyty SET data = ?, godzina = ?, czas_min = ?, pracownik_id = ?, klient_id = ?, anonimowy = ?, "
@@ -303,7 +325,13 @@ def aktualizuj_wizyte(conn, wizyta_id: int, dane: dict, uzytkownik: dict) -> lis
              teraz_tekst(), stara["id"]),
         )
         _zapisz_uslugi(conn, stara["id"], d["uslugi"])
-        k_mat, k_spr = _wydaj_pozycje(conn, stara["id"], d, vat, kto)
+        if zmiana_mag:
+            k_mat, k_spr = _wydaj_pozycje(conn, stara["id"], d, vat, kto)
+        else:
+            k_mat,k_spr = stara["koszt_materialow"],stara["koszt_sprzedanych"]
+            for old,new in zip(sorted(stara["sprzedaz"],key=lambda x:(x["produkt_id"],x["ilosc"])),
+                               sorted(d["sprzedaz"],key=lambda x:(x["produkt_id"],x["ilosc"]))):
+                conn.execute("UPDATE wizyty_sprzedaz SET cena=?,wartosc=? WHERE id=?", (new["cena"],new["wartosc"],old["id"]))
         conn.execute("UPDATE wizyty SET koszt_materialow = ?, koszt_sprzedanych = ? WHERE id = ?",
                      (k_mat, k_spr, stara["id"]))
         if d["anonimowy"]:
@@ -320,6 +348,11 @@ def aktualizuj_wizyte(conn, wizyta_id: int, dane: dict, uzytkownik: dict) -> lis
                          "platnosc_po": d["platnosc"], "powod": (dane.get("powod_zmiany") or "").strip()})
         if czy_miesiac_zamkniety(conn, d["data"][:7]):
             uwagi.append("Ten miesiąc był już zamknięty – w Rozliczeniu miesiąca użyj przycisku Przelicz ponownie.")
+        from .wynagrodzenia import sprawdz_salda
+        try:
+            sprawdz_salda(conn)
+        except ValueError as blad:
+            raise BladWizyty(str(blad)) from blad
     return uwagi
 
 
@@ -341,6 +374,11 @@ def usun_wizyte(conn, wizyta_id: int, powod: str, uzytkownik: dict) -> None:
         )
         conn.execute("UPDATE ruchy_magazynu SET wizyta_id = NULL WHERE wizyta_id = ?", (w["id"],))
         conn.execute("DELETE FROM wizyty WHERE id = ?", (w["id"],))
+        from .wynagrodzenia import sprawdz_salda
+        try:
+            sprawdz_salda(conn)
+        except ValueError as blad:
+            raise BladWizyty(str(blad)) from blad
         zapisz_historie(conn, kto, "wizyta", w["id"], "Usunięto rozliczenie wizyty",
                         {"powod": powod.strip(), "data": w["data"], "klient": f"{w['imie']} {w['nazwisko']}".strip(),
                          "razem": w["razem"], "platnosc": w["platnosc"], "pracownik": w["pracownik"]})

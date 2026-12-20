@@ -22,7 +22,8 @@
       <input type="hidden" name="id" value="{{ p.id }}">
       <label class="etykieta">Imię i nazwisko</label><input class="pole" name="nazwa" value="{{ p.nazwa|bez_przypisku }}" required>
       {{ stawki(p) }}
-      <button class="btn glowny szeroki mt">Zapisz</button>
+      <p class="male-litery">Zmiana stałej podstawy i prowizji obowiązuje od następnego miesiąca. Podstawę tylko za jeden miesiąc zmieniaj w jego podsumowaniu.</p>
+      <button class="btn glowny szeroki mt">Zapisz stawki od następnego miesiąca</button>
     </form>
     <form method="post" action="/kadra/pracownik" class="wiersz mt">
       <input type="hidden" name="id" value="{{ p.id }}"><input type="hidden" name="akcja" value="pin">

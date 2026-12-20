@@ -851,14 +851,50 @@
   }
 
   function bezczynnosc() {
-    const minuty = parseInt(document.body.dataset.wylogowanie || "0", 10);
-    if (!minuty) return;
-    let ostatnio = Date.now();
-    const odswiez = () => (ostatnio = Date.now());
-    ["pointerdown", "keydown", "scroll", "touchstart"].forEach((z) => document.addEventListener(z, odswiez, { passive: true }));
+    const d = document.body.dataset;
+    if (!d.sesja) return;
+    const admin = Number(d.admin) > 0;
+    let koniec, blokada, ostatnio = 0, trwa = false, konczymy = false;
+    function ustaw(s) {
+      koniec = Number(s.sesja) < 0 ? Infinity : Date.now() + Number(s.sesja)*1000;
+      blokada = admin ? Date.now()+Number(s.admin)*1000 : Infinity;
+    }
+    ustaw(d);
+    function ukryj(cel) {
+      if (konczymy) return;
+      konczymy = true;
+      document.body.style.visibility = 'hidden';
+      location.replace(cel);
+    }
+    async function sprawdz(ruch) {
+      if (trwa || konczymy || document.hidden) return;
+      trwa = true;
+      try {
+        const r = await fetch(ruch ? '/sesja/aktywnosc' : '/sesja/stan',
+          {method:'POST', cache:'no-store', signal: AbortSignal.timeout(5000)});
+        if (r.status === 401) return ukryj('/logowanie');
+        if (!r.ok) return;
+        const s = await r.json();
+        if (admin && !s.admin) return ukryj('/wiecej');
+        ustaw(s);
+      } catch (_) {} finally { trwa = false; }
+    }
+    const ruch = e => {
+      if (!e.isTrusted || Date.now()-ostatnio < 10000) return;
+      ostatnio = Date.now();
+      sprawdz(true);
+    };
+    ['pointerdown','keydown','touchstart','wheel'].forEach(z => document.addEventListener(z,ruch,{passive:true}));
+    window.addEventListener('pageshow', e => { if(e.persisted) location.reload(); });
+    document.addEventListener('visibilitychange', () => { if(!document.hidden) sprawdz(false); });
+    setInterval(() => sprawdz(false), 20000);
     setInterval(() => {
-      if (Date.now() - ostatnio > minuty * 60000) window.location.href = "/logowanie";
-    }, 30000);
+      const t = Date.now();
+      if (t >= koniec) return ukryj('/logowanie');
+      if (t >= blokada) return ukryj('/wiecej');
+      const b = document.getElementById('licznik-admina');
+      if(b) b.textContent = Math.ceil((blokada-t)/60000)+' min';
+    },1000);
   }
 
   document.addEventListener("DOMContentLoaded", () => {

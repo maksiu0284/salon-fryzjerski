@@ -17,7 +17,7 @@
   </a>
   {% else %}<p class="pusto" data-brak>{{ 'Brak produktów pasujących do wyszukiwania.' if fraza else 'Magazyn jest pusty.' }}</p>{% endfor %}</div>
   <p class="pusto" id="stany-brak" hidden>Brak produktów pasujących do wyszukiwania.</p>
-  {% if uzytkownik.admin %}<div class="suma razem"><span>Wartość magazynu ({{ 'netto' if vat else 'brutto' }})</span><span>{{ wartosc|zl }}</span></div>{% endif %}
+  {% if uzytkownik.admin %}<div class="suma razem"><span>Wartość magazynu brutto</span><span>{{ wartosc|zl }}</span></div>{% endif %}
 </section>
 
 {% elif k == 'dostawa' %}
@@ -30,10 +30,7 @@
       <div><label class="etykieta" for="d-op">Liczba opakowań</label><input class="pole kwota" id="d-op" name="opakowan" inputmode="decimal" value="1" required></div>
       <div><label class="etykieta" for="d-cena">Cena za opakowanie (zł)</label><input class="pole kwota" id="d-cena" name="cena" inputmode="decimal" placeholder="0,00"></div>
     </div>
-    <div class="siatka2">
-      <div><label class="etykieta" for="d-rc">Cena jest</label><select class="pole" id="d-rc" name="rodzaj_ceny"><option value="brutto"{{ '' if vat else ' selected' }}>brutto</option><option value="netto"{{ ' selected' if vat else '' }}>netto</option></select></div>
-      <div><label class="etykieta" for="d-vat">Stawka VAT (%)</label><select class="pole" id="d-vat" name="stawka_vat">{% for s in stawki %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></div>
-    </div>
+    <p class="komunikat info">Wpisuj ceny brutto. Dostawa zmienia wyłącznie stan i wycenę magazynu, nigdy koszty salonu.</p>
     <div class="siatka2">
       <div><label class="etykieta" for="d-data">Data dostawy</label><input class="pole" id="d-data" type="date" name="data" value="{{ dzis }}"></div>
       <div><label class="etykieta" for="d-dok">Nr dokumentu</label><input class="pole" id="d-dok" name="dokument" placeholder="np. FV 12/11"></div>
@@ -41,7 +38,7 @@
     <label class="etykieta" for="d-h">Hurtownia</label>
     <input class="pole" id="d-h" name="hurtownia" list="lista-hurtowni" placeholder="Nazwa hurtowni">
     <datalist id="lista-hurtowni">{% for h in hurtownie %}<option value="{{ h.nazwa }}">{% endfor %}</datalist>
-    <label class="przelacz-wiersz"><span>Dopisz koszt w Finansach<small class="wyciszone male-litery" style="display:block">Wyłącz, jeśli tę fakturę dodasz z KSeF lub ręcznie w kosztach.</small></span><input type="checkbox" class="suwak" name="koszt" value="1" checked></label>
+    <p>Fakturę ujmij jeden raz w Finansach albo zaimportuj z KSeF.</p>
     <button class="btn glowny duzy szeroki mt">{{ ikona('ok', 20, 2.5) }} Przyjmij na stan</button>
   </form>
   <p class="male-litery wyciszone mt">Materiały zużywane są w kolejności dostaw (FIFO), więc koszt wizyty liczy się po cenie rzeczywiście zapłaconej.</p>

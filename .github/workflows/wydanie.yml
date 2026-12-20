@@ -1,0 +1,84 @@
+name: Instalatory i szkic wydania
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  instalatory:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -c "from salon import WERSJA; import os; assert 'v'+WERSJA == os.environ['GITHUB_REF_NAME']"
+      - run: python -m pip install -r wymagania.txt pytest httpx tzdata
+      - run: python -m pytest -q
+      - name: Linux
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth rsync file
+          python -m pip install uv
+          uv python install 3.12.15
+          export PYTHON_PORTABLE="$(uv python find --managed-python 3.12.15 | xargs dirname | xargs dirname)"
+          export SALON_BUILD_OUT="$PWD/pakiety"
+          xvfb-run -a python pakowanie/proba_okna.py
+          bash pakowanie/linux/buduj-appimage.sh
+          python pakowanie/linux/test_appimage.py pakiety/*.AppImage
+          dpkg-deb -x pakiety/*.deb "$RUNNER_TEMP/proba"
+          python pakowanie/proba_pakietu.py "$RUNNER_TEMP/proba/opt/salon-fryzjerski/AppRun"
+      - name: Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install pyinstaller
+          if ($LASTEXITCODE) { exit 1 }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          python pakowanie/windows/buduj.py $iscc
+          if ($LASTEXITCODE) { exit 1 }
+          $exe = (Get-ChildItem pakiety\*Setup.exe).FullName
+          $dest = "$env:RUNNER_TEMP\SalonTest"
+          $p = Start-Process $exe -ArgumentList "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /DIR=`"$dest`"" -Wait -PassThru
+          if ($p.ExitCode) { exit 1 }
+          $marker = Get-Content "$dest\instalacja.txt" -Raw -ErrorAction Stop
+          if ($marker -notmatch 'Id=\d+-\d+') { throw "Brak identyfikatora instalacji" }
+          $p = Start-Process $exe -ArgumentList "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /DIR=`"$dest`"" -Wait -PassThru
+          if ($p.ExitCode) { exit 1 }
+          $next = Get-Content "$dest\instalacja.txt" -Raw -ErrorAction Stop
+          if (!$next -or $marker -eq $next) { throw "Reinstalacja nie zmieniła identyfikatora" }
+          python pakowanie/proba_pakietu.py "$dest\Salon.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zestaw-${{ runner.os }}
+          path: pakiety/SalonFryzjerski-*
+          if-no-files-found: error
+  szkic:
+    needs: instalatory
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: gotowe
+          pattern: zestaw-*
+          merge-multiple: true
+      - name: Tylko szkic, bez publikacji
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd gotowe
+          name="SalonFryzjerski-${GITHUB_REF_NAME#v}"
+          sha256sum "$name-Windows-x64-Setup.exe" "$name-Linux-amd64.deb" "$name-x86_64.AppImage" > SUMY-SHA256.txt
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Salon Fryzjerski ${GITHUB_REF_NAME#v}" --notes-file ../WYDANIE.md ./*

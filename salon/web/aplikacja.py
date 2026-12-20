@@ -9,27 +9,14 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from .. import WERSJA
 from ..baza import polaczenie, przygotuj_baze
-from ..konfiguracja import KATALOG_STATYCZNY, plik_klucza_sesji
+from ..konfiguracja import KATALOG_STATYCZNY
 from ..logika.bledy import zapisz_blad
 from ..logika.rozliczenia import automatyczne_zamkniecie_zaleglych
 from ..narzedzia import dzisiaj
-from . import admin, finanse, grafik, kadra, kalendarz, klienci, logowanie, magazyn, rodo, rozlicz, wiecej
+from . import admin, finanse, grafik, kadra, kalendarz, klienci, logowanie, magazyn, rodo, rozlicz, wiecej, uzgodnienie
 from .wspolne import Przekierowanie
 
 METODY_ZAPISU = {"POST", "PUT", "PATCH", "DELETE"}
-
-
-def klucz_sesji() -> str:
-    plik = plik_klucza_sesji()
-    if plik.exists() and plik.stat().st_size >= 32:
-        return plik.read_bytes().hex()
-    klucz = secrets.token_bytes(48)
-    plik.write_bytes(klucz)
-    try:
-        plik.chmod(0o600)
-    except OSError:
-        pass
-    return klucz.hex()
 
 
 class StraznikZrodla(BaseHTTPMiddleware):
@@ -77,8 +64,16 @@ def utworz_aplikacje(https: bool = False) -> FastAPI:
     app.add_middleware(ZamykanieMiesiecy)
     app.add_middleware(ZapisBledow)
     app.add_middleware(StraznikZrodla)
-    app.add_middleware(SessionMiddleware, secret_key=klucz_sesji(), session_cookie="salon_sesja",
-                       max_age=14 * 24 * 3600, same_site="strict", https_only=https)
+    app.state.sesje = {}
+    app.state.gotowy = False
+    app.add_middleware(SessionMiddleware, secret_key=secrets.token_urlsafe(48), session_cookie="salon_sesja",
+                       max_age=None, same_site="strict", https_only=https)
+
+    @app.get("/gotowosc")
+    async def gotowosc():
+        return PlainTextResponse("salon-gotowy" if app.state.gotowy else "start",
+                                 status_code=200 if app.state.gotowy else 503,
+                                 headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"})
     app.mount("/statyczne", StaticFiles(directory=str(KATALOG_STATYCZNY)), name="statyczne")
 
     @app.exception_handler(Przekierowanie)
@@ -101,6 +96,6 @@ def utworz_aplikacje(https: bool = False) -> FastAPI:
         return Response(tresc, media_type="text/javascript",
                         headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})
 
-    for modul in (logowanie, kalendarz, rozlicz, klienci, wiecej, finanse, magazyn, grafik, kadra, admin, rodo):
+    for modul in (logowanie, kalendarz, rozlicz, klienci, wiecej, finanse, magazyn, grafik, kadra, admin, rodo, uzgodnienie):
         app.include_router(modul.trasy)
     return app

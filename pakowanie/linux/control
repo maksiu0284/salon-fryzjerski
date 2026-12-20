@@ -1,0 +1,10 @@
+Package: salon-fryzjerski
+Version: @VERSION@
+Architecture: amd64
+Section: office
+Priority: optional
+Maintainer: Maksymilian Staszewski <maksymilianstaszewski@gmail.com>
+Depends: libc6 (>= 2.28), libx11-6, libxft2, libxrender1, libxext6, libxss1, libfontconfig1, xdg-utils, xdg-user-dirs, ca-certificates
+Recommends: libnss3-tools
+Description: Salon Fryzjerski - kalendarz, rozliczenia i magazyn
+ Lokalny serwer salonu z oknem zarzadzania i obsluga telefonow.

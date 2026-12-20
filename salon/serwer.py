@@ -13,6 +13,7 @@ from pathlib import Path
 from .konfiguracja import PORT_APLIKACJI, PORT_CERTYFIKATU, katalog_certyfikatow, plik_konfiguracji_serwera
 
 TRYBY = {
+    "lokalny": "Tylko ten komputer (bez dostępu z sieci i bez certyfikatu)",
     "https": "HTTPS – szyfrowane połączenie z certyfikatem salonu (Wi-Fi salonu, VPN, internet)",
     "serwer": "Za serwerem pośredniczącym (Caddy, nginx, tunel) – aplikacja przyjmuje połączenia tylko z tego komputera",
     "http": "HTTP bez szyfrowania – tylko do rozwiązywania problemów",
@@ -285,16 +286,27 @@ def utworz_certyfikat_serwera(nazwy_dns: list[str], adresy: list[str]) -> None:
     plik_certyfikatu().write_bytes(certyfikat.public_bytes(serialization.Encoding.PEM))
 
 
-def zaufaj_na_tym_komputerze(nowy_ca: bool) -> None:
+def zaufaj_na_tym_komputerze(nowy_ca: bool, stop=None) -> None:
     znacznik = katalog_certyfikatow() / ".zainstalowany_lokalnie"
     if znacznik.exists() and not nowy_ca:
         return
     udalo = False
     if sys.platform.startswith("win"):
-        print("  Windows zapyta o zgodę na instalację certyfikatu salonu – kliknij Tak.", flush=True)
+        print("Porównaj odcisk certyfikatu Windows:", informacje_o_certyfikacie()["windows"], flush=True)
         try:
-            udalo = subprocess.run(["certutil", "-user", "-addstore", "Root", str(plik_ca())],
-                                   capture_output=True, timeout=120).returncode == 0
+            with subprocess.Popen(["certutil", "-user", "-addstore", "Root", str(plik_ca())],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                  creationflags=subprocess.CREATE_NO_WINDOW) as proc:
+                for _ in range(480):
+                    if stop and stop.is_set():
+                        break
+                    try:
+                        udalo = proc.wait(.25) == 0
+                        break
+                    except subprocess.TimeoutExpired:
+                        continue
+                if proc.poll() is None:
+                    proc.terminate()
         except (OSError, subprocess.SubprocessError):
             udalo = False
     else:
@@ -321,7 +333,7 @@ def zaufaj_na_tym_komputerze(nowy_ca: bool) -> None:
         znacznik.write_text(datetime.now().isoformat(), encoding="utf-8")
 
 
-def przygotuj_certyfikaty(konf: dict, nazwa_salonu: str, zaufaj: bool = True) -> None:
+def przygotuj_certyfikaty(konf: dict, nazwa_salonu: str, zaufaj: bool = True, stop=None) -> None:
     nowy_ca = False
     if not (plik_ca().exists() and plik_klucza_ca().exists()):
         utworz_ca(nazwa_salonu)
@@ -331,8 +343,10 @@ def przygotuj_certyfikaty(konf: dict, nazwa_salonu: str, zaufaj: bool = True) ->
     nazwy_dns, adresy = nazwy_certyfikatu(konf)
     if nowy_ca or not certyfikat_serwera_aktualny(nazwy_dns, adresy):
         utworz_certyfikat_serwera(nazwy_dns, adresy)
+    if nowy_ca:
+        (katalog_certyfikatow() / ".zainstalowany_lokalnie").unlink(missing_ok=True)
     if zaufaj:
-        zaufaj_na_tym_komputerze(nowy_ca)
+        zaufaj_na_tym_komputerze(nowy_ca, stop)
 
 
 def usun_certyfikaty() -> int:
@@ -354,7 +368,8 @@ def informacje_o_certyfikacie() -> dict:
     except Exception:
         return {"jest": False}
     wynik = {"jest": True, "wazny_do": ca.not_valid_after_utc.strftime("%d.%m.%Y"),
-             "odcisk": ca.fingerprint(hashes.SHA256()).hex(":").upper()}
+             "odcisk": ca.fingerprint(hashes.SHA256()).hex(":").upper(),
+             "windows": ca.fingerprint(hashes.SHA1()).hex().upper()}
     try:
         cert = x509.load_pem_x509_certificate(plik_certyfikatu().read_bytes())
         wynik["serwer_do"] = cert.not_valid_after_utc.strftime("%d.%m.%Y")
@@ -447,7 +462,7 @@ def uruchom_serwer_certyfikatu(konf: dict, nazwa_salonu: str) -> bool:
         serwer = ThreadingHTTPServer(("0.0.0.0", konf["port_certyfikatu"]), Obsluga)
     except OSError:
         return False
-    threading.Thread(target=serwer.serve_forever, name="serwer_certyfikatu", daemon=True).start()
+    threading.Thread(target=serwer.serve_forever, args=(.1,), name="serwer_certyfikatu", daemon=True).start()
     _serwer_certyfikatu.append(serwer)
     return True
 
@@ -463,6 +478,8 @@ def zatrzymaj_serwer_certyfikatu() -> None:
 
 
 def test_polaczenia(konf: dict) -> list[dict]:
+    if konf["tryb"] == "lokalny":
+        return []
     adresy = adresy_ip()
     ip = adres_lokalny(adresy, konf.get("adres_lan", ""))
     wynik = []
@@ -488,6 +505,8 @@ def kody_dla_telefonow(konf: dict) -> list[tuple[str, str, str]]:
 
 
 def adresy_dostepu(konf: dict, https: bool) -> list[tuple[str, str]]:
+    if konf["tryb"] == "lokalny":
+        return [("Na tym komputerze", f"http://localhost:{konf['port']}")]
     schemat = "https" if https else "http"
     adresy = adresy_ip()
     wynik = [("Na tym komputerze", f"{schemat}://localhost:{konf['port']}")]

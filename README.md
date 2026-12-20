@@ -1,22 +1,59 @@
-# Salon Fryzjerski
+# Salon Fryzjerski 4.1.3
 
-Program do prowadzenia salonu fryzjerskiego: kalendarz wizyt, rozliczenia, klienci, magazyn, finanse i wynagrodzenia.
-Działa na komputerze w recepcji, fryzjerki korzystają z niego na telefonach (PWA).
+Darmowy program do obsługi salonu. Kalendarz, klienci, magazyn, rozliczenia i wynagrodzenia działają na komputerze recepcji. Fryzjerki korzystają z telefonu.
 
-Strona projektu: https://github.com/maksiu0284/salon-fryzjerski
+**[Windows x64](https://github.com/maksiu0284/salon-fryzjerski/releases/download/v4.1.3/SalonFryzjerski-4.1.3-Windows-x64-Setup.exe)** · **[Ubuntu / Mint](https://github.com/maksiu0284/salon-fryzjerski/releases/download/v4.1.3/SalonFryzjerski-4.1.3-Linux-amd64.deb)** · **[Linux AppImage](https://github.com/maksiu0284/salon-fryzjerski/releases/download/v4.1.3/SalonFryzjerski-4.1.3-x86_64.AppImage)**
 
-Program działa na komputerze w recepcji. Fryzjerki otwierają go w przeglądarce telefonu i dodają do ekranu
-głównego jak aplikację. Dane są w `~/SalonFryzjerski/` (baza `salon4.db`, zdjęcia, kopie, certyfikaty).
-Technologia: FastAPI, Jinja2, htmx (PWA), SQLite.
+Pliki będą dostępne po opublikowaniu v4.1.3. Sprawdź [wydania](https://github.com/maksiu0284/salon-fryzjerski/releases). Nie instaluj 4.0.1 ze względu na błędy w rozliczeniach.
 
-## Gotowe pakiety
+## Pierwsze kroki
 
-Do pobrania w zakładce Releases na stronie projektu.
+- **Nowy salon:** wybierz pusty folder, ustaw PIN i hasło, zapisz kod odzyskiwania.
+- **Aktualizacja:** zatrzymaj dotychczasowy serwer i skopiuj katalog danych. Sprawdź nazwę salonu i liczbę wizyt. Jeśli program nie widzi bazy, wskaż folder z salon4.db, zamiast tworzyć nowy salon.
+- **Zmiana komputera:** przywróć własny ZIP do pustego katalogu. Sprawdź certyfikaty i harmonogram kopii.
 
-- `SalonFryzjerski-4.0.1-Windows-x64.zip` – rozpakuj, uruchom `Salon.exe`.
-- `SalonFryzjerski-4.0.1-x86_64.AppImage` – nadaj prawo uruchamiania i uruchom.
+[Instalacja i aktualizacja](instrukcje/Instalacja.md) · [Fryzjerka na telefonie](instrukcje/01-Fryzjerka-Salon-4.1.1.md) · [Recepcja](instrukcje/04-Fryzjerka-komputer-Salon-4.1.1.md) · [Właścicielka](instrukcje/02-Wlascicielka-Salon-4.1.1.md)
 
-Szczegóły: `instrukcje/Instrukcja_instalacji_Salon_Fryzjerski.pdf`.
+Zrzuty funkcji biznesowych z 4.1.1 pokazują przykładowe dane. Wersja 4.1.3 dodaje wybór dostępu, blokadę po restarcie i potwierdzenie bazy po reinstalacji. Okno serwera, skróty i autostart są dostępne od 4.1.2.
+
+![Kalendarz recepcji](instrukcje/zrzuty/r-kalendarz.png)
+
+<details><summary>Magazyn i kalendarz na telefonie</summary>
+
+![Magazyn](instrukcje/zrzuty/r-magazyn.png)
+<img src="instrukcje/zrzuty/t-kalendarz-moj-dzien.png" width="320" alt="Mój dzień na telefonie">
+
+</details>
+
+## Częste pytania
+
+- **Jak połączyć telefon?** Zeskanuj kody QR w oknie serwera. Na telefonie nie instaluj serwera.
+- **Czy zamknięcie przeglądarki zatrzymuje serwer?** Nie. Wybierz „Zatrzymaj i zamknij program”.
+- **Czy internet jest wymagany?** Nie do pracy lokalnej. Sprawdzanie wydań wymaga internetu i domyślnie jest wyłączone.
+- **Gdzie zgłaszać problemy?** W [Issues](https://github.com/maksiu0284/salon-fryzjerski/issues), bez danych klientów, kopii i faktur.
+
+## Historia zmian
+
+[4.1.3: instalatory](WYDANIE.md) · [4.1.1: faktury](AKTUALIZACJA-4.1.1.md) · [4.1.0: finanse](AKTUALIZACJA-4.1.0.md) · [4.0.1: ostrzeżenie](WYCOFANE-4.0.1.md)
+
+## Nowe zasady
+
+W 4.1.1 faktura z rozbieżną sumą brutto otwiera podgląd zamiast automatycznego odrzucenia.
+Właścicielka może uzgodnić wartości po rabacie albo wybrać wyłącznie koszt bez magazynu.
+Wymagane są uzasadnienie, potwierdzenie i sprawdzenie podglądu; oryginalny XML pozostaje bez zmian.
+
+- Wyłącznie kwoty brutto w obsłudze programu.
+- Wynik salonu: przychody minus wszystkie koszty w Finansach minus należne miesięczne pensje.
+- Dostawa nie tworzy kosztu. FIFO służy opłacalności, nie jest kosztem doliczanym drugi raz.
+- Zaliczki i wypłaty stanowią oddzielny rozrachunek; zaliczka nie obniża należnej pensji.
+- Historia stawek od kolejnych miesięcy i jednorazowa korekta podstawy za dany miesiąc.
+- Poprawione przekazywanie rodzaju usługi; blokada ponownego rozliczenia rezerwacji,
+  bez blokowania podobnych wizyt bez rezerwacji.
+- Faktura: wystawca + numer, dodatkowy numer KSeF. Import tworzy jeden pełny koszt brutto
+  i przyjmuje tylko potwierdzone pozycje. Korekty i uzgodnienia mają podgląd przed zapisem.
+- Czasowo nieużywany produkt jest pomijany tylko w zamówieniach.
+- Kopia bazy przed migracją, obowiązkowy kreator uzgodnienia istniejących danych i archiwum raportów.
+- Aktualna pomoc w programie: **Więcej → Pomoc i instrukcje**.
 
 ## Uruchomienie z kodu
 
@@ -24,10 +61,16 @@ Szczegóły: `instrukcje/Instrukcja_instalacji_Salon_Fryzjerski.pdf`.
     .venv/bin/pip install -r wymagania.txt
     .venv/bin/python uruchom_salon.py
 
+Aktualizacja starej bazy: dodaj `--aktualizuj`. Na Linux x86_64 z Pythonem 3.12 możesz zamiast
+`wymagania.txt` użyć `pakowanie/linux/requirements-linux-x86_64.lock`, aby odtworzyć wersje bibliotek AppImage.
+
+Bez argumentów uruchamia się okno Tk (na Ubuntu ze źródeł wymaga python3-tk). Do pracy w terminalu użyj --konsola, aby łączyć okno z opcjami użyj --okno.
+
 Opcje:
 
 | Opcja | Działanie |
 |---|---|
+| `--aktualizuj` | wymagaj istniejącej bazy `salon4.db`; bez tworzenia nowego salonu przy złej ścieżce |
 | `--port 8600` | inny port aplikacji (domyślnie 8501, strona certyfikatu 8502) |
 | `--bez-przegladarki` | nie otwieraj przeglądarki po starcie |
 | `--nie-ufaj` | nie dodawaj certyfikatu salonu do zaufanych na tym komputerze |
@@ -45,8 +88,8 @@ kreator salonu na tym komputerze: nazwa salonu, właścicielka z PIN-em, hasło 
 Potem uruchamia się ponownie z HTTPS i tworzy certyfikat salonu z nazwą z kreatora. Grafik, fryzjerki i cennik
 uzupełnia się w programie (można to zrobić później).
 
-Istniejąca baza `salon4.db` zostaje bez zmian. Przy aktualizacji do nowej wersji program najpierw robi kopię
-zapasową (folder kopii), a potem uzupełnia bazę.
+Istniejąca baza `salon4.db` nie jest zerowana. Przed aktualizacją schematu program robi kopię SQLite,
+potem dodaje nowe tabele i kolumny oraz wymaga przejścia kreatora uzgodnienia starych danych.
 
 ## Zakres
 
@@ -60,7 +103,7 @@ zapasową (folder kopii), a potem uzupełnia bazę.
   (najpóźniejsza godzina pracy tego dnia; bez grafiku – godzina zamknięcia z ustawień; wszyscy wolne – od rana),
   automatycznie 1. dnia następnego miesiąca, wersje „Przelicz ponownie”, PDF i CSV
 - wynagrodzenia: podstawa, prowizje od usług i sprzedaży (od ceny lub od marży – od wybranego miesiąca), dodatki, potrącenia
-- finanse: kasa dnia, koszty, raport okresu, opłacalność usług, tryb płatnika VAT (netto) od wybranego miesiąca
+- finanse: kasa dnia, koszty brutto, raport pełnych miesięcy, opłacalność usług, historia stawek i rozrachunek pensji
 - magazyn: partie FIFO, dostawy, faktury KSeF FA(3) z XML z ręcznym potwierdzeniem każdej pozycji
   i zapamiętywaniem przypisań, zamówienia, hurtownie, import
 - grafik, kadra, cennik (do kilkudziesięciu usług)
@@ -79,11 +122,6 @@ zapasową (folder kopii), a potem uzupełnia bazę.
 
 PIN-y w danych przykładowych: Ilona 111111 (właścicielka), Anna Kowalska 222222, Max St 333333.
 Hasło administratora: Bardzo-dobre-haslo1.
-
-## Instrukcje PDF
-
-`instrukcje/*.py` generują trzy instrukcje (reportlab): dla fryzjerek, dla właścicielki i instalacji.
-Zrzuty ekranu: `narzedzia_dev/zrzuty_instrukcje.py instrukcje/zrzuty`.
 
 ## Wsparcie projektu
 

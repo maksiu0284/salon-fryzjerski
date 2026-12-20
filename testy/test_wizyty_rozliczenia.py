@@ -107,15 +107,15 @@ def test_pensja_i_metody(z_towarem, conn):
     assert p["Prowizja sprzedaż"] == pytest.approx((61.5 - 24.6) * 0.1)
 
 
-def test_vat_marza_netto(z_towarem, conn):
+def test_dawne_ustawienie_vat_nie_zmienia_modelu_brutto(z_towarem, conn):
     zapisz_ustawienie(conn, "platnik_vat", "1")
     zapisz_ustawienie(conn, "metoda_prowizji_sprzedazy", "od_marzy")
     wid, _ = wizyty.zapisz_wizyte(conn, _wizyta(z_towarem), z_towarem["anna"])
     w = wizyty.pobierz(conn, wid)
-    assert w["koszt_sprzedanych"] == pytest.approx(20) and w["koszt_materialow"] == pytest.approx(24)
+    assert w["koszt_sprzedanych"] == pytest.approx(24.6) and w["koszt_materialow"] == pytest.approx(30)
     raport = rozliczenia.raport_miesiaca(conn, DZIS[:7])
-    assert raport["Salon"]["Marża na sprzedaży"] == pytest.approx(61.5 / 1.23 - 20)
-    assert "netto" in raport["Tryb VAT"]
+    assert raport["Salon"]["Marża na sprzedaży"] == pytest.approx(61.5 - 24.6)
+    assert "brutto" in raport["Tryb VAT"]
 
 
 def test_zamkniecie_miesiaca(z_towarem, conn):
@@ -133,7 +133,7 @@ def test_automatyczne_zamkniecie(z_towarem, conn):
     conn.execute("INSERT INTO koszty (data, kategoria, kwota) VALUES ('2020-03-05', 'Czynsz', 1000)")
     assert rozliczenia.automatyczne_zamkniecie_zaleglych(conn) == ["2020-03"]
     z = rozliczenia.zamkniecie(conn, "2020-03")
-    assert z["sposob"] == rozliczenia.SPOSOB_AUTOMATYCZNY and z["raport"]["Salon"]["Zysk netto"] == -1000
+    assert z["sposob"] == rozliczenia.SPOSOB_AUTOMATYCZNY and z["raport"]["Salon"]["Wynik salonu"] == -1000
     assert rozliczenia.automatyczne_zamkniecie_zaleglych(conn) == []
 
 

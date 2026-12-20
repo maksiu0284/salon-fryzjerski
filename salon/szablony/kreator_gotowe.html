@@ -12,6 +12,12 @@
       <li><b>Cennik</b> – usługi, czas i ceny (Kadra i cennik).</li>
     </ol>
     {% if https %}<p class="male-litery wyciszone">Program uruchomi się teraz ponownie z szyfrowanym połączeniem (HTTPS) i utworzy certyfikat salonu z nazwą „{{ ustawienia.nazwa_salonu }}”. Przeglądarka może raz zapytać o zaufanie do certyfikatu.</p>{% endif %}
+    {% if cert.jest %}
+    <h2 class="mt">Sprawdź certyfikat salonu</h2>
+    <p>Dodanie zaufania do tego urzędu certyfikacji dotyczy całego konta systemowego. W Windows sprawdź nazwę salonu i porównaj odcisk. Jeśli się różni, wybierz Nie.</p>
+    <p style="overflow-wrap:anywhere">Odcisk Windows (SHA-1):<br><code>{{ cert.windows }}</code><br>SHA-256:<br><code>{{ cert.odcisk }}</code></p>
+    <p>Zapora Windows: aby połączyć telefony, zezwól tylko na dostęp w zaufanej sieci prywatnej. Jeśli okno nie pozwala wybrać profilu, anuluj i skonfiguruj dostęp prywatny w ustawieniach zapory. Nie zezwalaj w sieciach publicznych.</p>
+    {% endif %}
     <form method="post" action="/kreator/gotowe"><button class="btn glowny duzy szeroki mt">Przejdź do logowania</button></form>
   </div>
 </main>

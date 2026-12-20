@@ -1,0 +1,70 @@
+{% extends "baza.html" %}
+{% block tytul %}Uzgodnienie po aktualizacji{% endblock %}
+{% block gora %}<h1>Uzgodnienie danych 4.1</h1>{% endblock %}
+{% block tresc %}
+<div class="baner">Pozostało {{ pozostalo }} pozycji. Każdy zapis jest zachowany, więc możesz przerwać i wrócić. Nie zgaduj danych: sprawdź dokumenty i stare rozliczenia. Kopia bazy sprzed aktualizacji znajduje się w katalogu danych „kopie”.</div>
+<div class="siatka-laptop"><section class="sekcja">
+{% if teraz %}
+<h2>#{{ teraz.id }} · {{ teraz.typ }}</h2><p>{{ teraz.opis }}</p>
+<details><summary>Dane historyczne (do weryfikacji)</summary>{% for k,v in d.items() %}<div class="suma"><span>{{ k }}</span><span style="overflow-wrap:anywhere">{{ v }}</span></div>{% endfor %}</details>
+<form method="post" action="/uzgodnienie/{{ teraz.id }}">
+{% if not d and teraz.typ!='zasady' %}
+<p>Pozycja nie jest już aktywna, np. po zarchiwizowaniu duplikatu wizyty. Potwierdź jej rozstrzygnięcie na podstawie archiwum.</p>
+{% elif teraz.typ == 'rezerwacja' %}
+<label class="etykieta">Właściwe rozliczenie rezerwacji</label><select class="pole" name="wlasciwa_wizyta">{% for w in powiazane_wizyty %}<option value="{{ w.id }}">Wizyta #{{ w.id }} · {{ w.data }} {{ w.godzina }} · {{ (w.suma_damskie+w.suma_meskie+w.suma_sprzedaz)|zl }}</option>{% endfor %}</select>
+<label class="etykieta">Pozostałe rozliczenia</label><select class="pole" name="pozostale"><option value="odlacz">Rzeczywiste odrębne wizyty: zachowaj kwoty i odłącz od rezerwacji</option><option value="archiwizuj">Błędne duplikaty: przenieś do archiwum, cofnij przychód, prowizje i zużycie</option></select>
+<p>Podgląd pokaże skutki przed zatwierdzeniem. Archiwizacja zachowuje dane wizyt w bazie i archiwum JSON. Pliki zdjęć nie są usuwane.</p>
+{% elif teraz.typ == 'usluga' %}
+<label class="etykieta">Rzeczywisty rodzaj usługi</label><select class="pole" name="rodzaj">{% for r in ['Damska','Męska'] %}<option {{ 'selected' if d.rodzaj==r else '' }}>{{ r }}</option>{% endfor %}</select>
+<p>Kwota {{ d.cena|zl }} pozostaje bez zmian. Jeśli sama kwota jest błędna, nie zatwierdzaj jej bez weryfikacji.</p>
+{% elif teraz.typ == 'koszt' %}
+<label class="etykieta">Ujęcie w kosztach</label><select class="pole" name="status"><option value="zachowaj">Zachowaj koszt</option><option value="anuluj" {{ 'selected' if d.anulowany else '' }}>Wyłącz duplikat/błędny koszt (zachowaj historię)</option><option value="rozrachunek">To zaliczka/wypłata pensji: przenieś do rozrachunku, wyłącz koszt</option></select>
+<label class="etykieta">Data</label><input class="pole" name="data" type="date" value="{{ d.data }}" required>
+<label class="etykieta">Kwota brutto</label><input class="pole" name="kwota" inputmode="decimal" value="{{ d.kwota }}" required>
+<label class="etykieta">Kategoria</label><select class="pole" name="kategoria">{% for k in kategorie %}<option {{ 'selected' if k==d.kategoria else '' }}>{{ k }}</option>{% endfor %}</select>
+<details><summary>Tylko dla przeniesienia zaliczki lub wypłaty</summary>
+<label class="etykieta">Pracownik</label><select class="pole" name="pracownik_id">{% for p in zespol %}<option value="{{ p.id }}">{{ p.nazwa }}</option>{% endfor %}</select>
+<label class="etykieta">Miesiąc pensji</label><input class="pole" type="month" name="miesiac">
+<label class="etykieta">Rodzaj rozrachunku</label><select class="pole" name="rozrachunek_typ"><option>Zaliczka</option><option>Wypłata</option></select>
+<p>Data kosztu stanie się datą przekazania pieniędzy. Nie wybieraj tego wariantu, jeśli tę samą zapłatę już wykazano w składnikach pensji; wtedy wyłącz jedynie duplikat kosztu.</p></details>
+{% if not d.dokument_id %}<label class="wybor-pola"><input type="checkbox" name="faktura" value="1"> To faktura niepowiązana z dokumentem (utwórz jej identyfikator)</label>
+<label class="etykieta">Wystawca / NIP</label><input class="pole" name="wystawca"><label class="etykieta">Numer</label><input class="pole" name="numer">{% endif %}
+{% elif teraz.typ == 'skladnik' %}
+<label class="etykieta">Typ</label><select class="pole" name="typ">{% for t in ['Dodatek','Potrącenie','Zaliczka','Wypłata'] %}<option {{ 'selected' if t==d.typ else '' }}>{{ t }}</option>{% endfor %}</select>
+<label class="etykieta">Miesiąc pensji</label><input class="pole" type="month" name="miesiac" value="{{ d.miesiac }}" required><label class="etykieta">Kwota</label><input class="pole" name="kwota" value="{{ d.kwota }}" required>
+{% elif teraz.typ == 'pracownik' %}
+<h3>Historia stawek</h3>
+{% for s in stawki %}<p>Od {{ s.od_miesiaca }}: podstawa {{ s.podstawa|zl }}, damskie {{ s.prowizja_damskie }}%, męskie {{ s.prowizja_meskie }}%, sprzedaż {{ s.prowizja_sprzedaz }}%.</p>{% endfor %}
+<p>Dodawaj historyczne okresy kolejno, bez zaznaczenia „zatwierdzam”. Po odtworzeniu całej historii zatwierdź pozycję. Wartość „0001-01” oznacza stawkę początkową.</p>
+<label class="etykieta">Od miesiąca (puste: bez nowej stawki)</label><input class="pole" type="month" name="od_miesiaca">
+<label class="etykieta">Podstawa</label><input class="pole" name="podstawa" value="{{ d.podstawa }}">
+<label class="etykieta">Procent damskie / męskie / sprzedaż</label><div class="siatka3"><input class="pole" name="damskie" value="{{ d.prowizja_damskie }}"><input class="pole" name="meskie" value="{{ d.prowizja_meskie }}"><input class="pole" name="sprzedaz" value="{{ d.prowizja_sprzedaz }}"></div>
+<label class="etykieta">Zatrudniona od</label><input class="pole" type="date" name="zatrudniony_od" value="{{ d.utworzono[:10] }}">
+{% if not d.aktywny %}<label class="etykieta">Zakończenie pracy</label><input class="pole" type="date" name="nieaktywny_od" value="{{ d.nieaktywny_od or '' }}" required>{% endif %}
+{% elif teraz.typ == 'fifo' %}
+<p>Wpisz zweryfikowany całkowity koszt brutto każdej pozycji. Zapasy nie są ponownie wydawane.</p>
+{% for x in fifo %}<label class="etykieta">{{ x.nazwa }} · ilość {{ x.ilosc }} · dotychczas {{ x.koszt|zl }}</label><input class="pole" name="{{ x.tabela }}_{{ x.id }}" value="{{ x.koszt }}" required>{% endfor %}
+{% elif teraz.typ == 'partia' %}
+<label class="etykieta">Rzeczywista pozostała ilość</label><input class="pole" name="pozostalo" value="{{ d.pozostalo }}" required>
+<label class="etykieta">Cena jednostkowa brutto</label><input class="pole" name="cena_brutto" value="{{ d.cena_brutto }}" required>
+<p>Zweryfikuj fizyczny zapas i dokument. Przy duplikacie dostawy możesz wyzerować pozostałość tylko tej błędnej partii. Historyczne rozchody sprawdź osobno w pozycjach FIFO.</p>
+{% elif teraz.typ == 'faktura' %}
+<label class="etykieta">Wystawca / NIP</label><input class="pole" name="wystawca" value="{{ d.nip_sprzedawcy or d.sprzedawca }}" required>
+<label class="etykieta">Numer faktury</label><input class="pole" name="numer" value="{{ d.numer }}" required>
+<label class="etykieta">ID właściwego kosztu (lista w pozycjach „koszt”)</label><input class="pole" name="koszt_id" value="{{ d.koszt_id or '' }}">
+<label class="etykieta">Tylko jeśli to duplikat: ID dokumentu, który pozostaje właściwy</label><input class="pole" name="duplikat_id">
+<p>Duplikat pozostanie w archiwum. Jego osobny powiązany koszt zostanie wyłączony. Pozostałe duplikaty kosztów oraz stan powtórzonych partii uzgodnij w ich osobnych pozycjach; nie są usuwane automatycznie.</p>
+{% elif teraz.typ == 'raport' %}<p>Poprzedni raport zostanie zachowany. Po kreatorze przelicz go jawnie, aby otrzymać nową wersję.</p>
+{% else %}<p>Potwierdź model brutto, miesięczne pensje, brak podwójnych kosztów oraz poprawność historycznych stawek, faktur, FIFO i zaliczek.</p>{% endif %}
+<label class="etykieta">Uzasadnienie / dokument potwierdzający</label><textarea class="pole" name="uwagi" required>{{ teraz.uwagi }}</textarea>
+<label class="wybor-pola"><input type="checkbox" name="zatwierdz" value="1"> Zatwierdzam poprawność tej pozycji</label>
+<button class="btn glowny mt">Zapisz decyzję</button>
+</form>
+{% else %}<p>Wszystkie pozycje mają decyzje.</p>{% endif %}
+{% if wymagane and not pozostalo %}<form method="post" action="/uzgodnienie/koniec/zatwierdz"><label class="wybor-pola"><input type="checkbox" name="potwierdz" required value="1"> Potwierdzam kompletność i zgodność danych. Można uruchomić nowe rozliczenia.</label><button class="btn glowny">Zakończ kreator</button></form>{% endif %}
+</section><section class="sekcja"><h2>Pozycje do uzgodnienia</h2>
+{% for u in lista %}<p><a class="link" href="/uzgodnienie?id={{ u.id }}">#{{ u.id }} · {{ u.typ }} · obiekt {{ u.obiekt_id or '' }} · {{ u.decyzja or 'do sprawdzenia' }}</a></p>{% endfor %}
+<a class="btn drugi" href="/pomoc">Pomoc</a><a class="btn drugi" href="/kopie">Kopie zapasowe</a>
+<a class="btn drugi" href="/uzgodnienie/archiwum/wizyty">Archiwum duplikatów wizyt</a>
+</section></div>
+{% endblock %}

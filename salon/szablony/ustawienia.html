@@ -24,20 +24,14 @@
     <div><label class="etykieta" for="u-aw">Auto-wylogowanie (min, 0 = wył.)</label><input class="pole" id="u-aw" name="auto_wylogowanie_min" inputmode="numeric" value="{{ ustawienia.auto_wylogowanie_min }}"></div>
   </div>
 </section>
-<section class="sekcja"><h2>{{ ikona('rach', 20) }} VAT i prowizje</h2>
-  {{ przelacznik('platnik_vat', 'Salon jest płatnikiem VAT', 'Koszty i marża liczone netto. Podsumowanie i PDF pokazują użyty tryb.') }}
-  <div class="siatka3">
-    <div><label class="etykieta" for="u-vod">Od miesiąca</label><input class="pole" id="u-vod" type="month" name="platnik_vat_od_miesiaca" value="{{ ustawienia.platnik_vat_od_miesiaca }}"></div>
-    {{ stawka('stawka_vat_uslug', 'VAT usług') }}
-    {{ stawka('stawka_vat_produktow', 'VAT produktów') }}
-  </div>
+<section class="sekcja"><h2>{{ ikona('rach', 20) }} Prowizje</h2>
+  <p>Program rozlicza wszystkie kwoty brutto. Nie prowadzi ewidencji VAT.</p>
   <label class="etykieta">Prowizja od sprzedaży produktów</label>
   <div>
     <label class="radio"><input type="radio" name="metoda_prowizji_sprzedazy" value="{{ sprzedaz }}" {{ 'checked' if ustawienia.metoda_prowizji_sprzedazy != marza else '' }}><span>od ceny sprzedaży</span></label>
     <label class="radio"><input type="radio" name="metoda_prowizji_sprzedazy" value="{{ marza }}" {{ 'checked' if ustawienia.metoda_prowizji_sprzedazy == marza else '' }}><span>od marży (cena − koszt zakupu)</span></label>
   </div>
-  <label class="etykieta" for="u-mod">Metoda obowiązuje od miesiąca</label><input class="pole" id="u-mod" type="month" name="metoda_prowizji_od_miesiaca" value="{{ ustawienia.metoda_prowizji_od_miesiaca }}">
-  <p class="male-litery wyciszone">Wcześniejsze miesiące liczą się dotychczasową metodą. Podsumowane miesiące nie zmieniają się same.</p>
+  <p class="male-litery wyciszone">Zmiana metody obowiązuje od następnego miesiąca. Historia wcześniejszych miesięcy pozostaje zachowana.</p>
 </section>
 </div>
 <div>

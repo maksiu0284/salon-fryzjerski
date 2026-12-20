@@ -1,6 +1,7 @@
 import json
 import re
 import time
+import secrets
 from urllib.parse import quote, urlsplit
 
 from fastapi import Request
@@ -75,12 +76,19 @@ def komunikat(request: Request, tresc: str, rodzaj: str = "ok") -> None:
 
 
 def zaloguj(request: Request, pracownik: dict) -> None:
-    request.session.clear()
-    request.session["uid"] = int(pracownik["id"])
-    request.session["aktywnosc"] = int(time.time())
+    wyloguj(request)
+    sid = secrets.token_urlsafe(32)
+    request.session["sid"] = sid
+    teraz = int(time.time())
+    sesje = request.app.state.sesje
+    for stary, stan in list(sesje.items()):
+        if teraz - stan["aktywnosc"] > 86400:
+            sesje.pop(stary, None)
+    sesje[sid] = dict(uid=int(pracownik["id"]), aktywnosc=teraz)
 
 
 def wyloguj(request: Request) -> None:
+    request.app.state.sesje.pop(request.session.get("sid"), None)
     motyw = request.session.get("motyw")
     request.session.clear()
     if motyw:
@@ -88,24 +96,32 @@ def wyloguj(request: Request) -> None:
 
 
 def biezacy(request: Request, conn) -> dict | None:
-    uid = request.session.get("uid")
-    if not uid:
+    stan = request.app.state.sesje.get(request.session.get("sid"))
+    if not stan:
         return None
+    uid = stan["uid"]
     p = wiersz(conn, "SELECT * FROM pracownicy WHERE id = ? AND aktywny = 1", (int(uid),))
     if not p:
         wyloguj(request)
         return None
-    limit = int(liczba(ustawienia(conn).get("auto_wylogowanie_min"), 15))
+    u = ustawienia(conn)
+    limit = int(liczba(u.get("auto_wylogowanie_min"), 15))
     teraz = int(time.time())
-    if limit > 0 and teraz - int(request.session.get("aktywnosc", teraz)) > limit * 60:
+    if limit > 0 and teraz - stan["aktywnosc"] >= limit * 60:
         wyloguj(request)
         komunikat(request, "Wylogowano po okresie bezczynności.", "info")
         return None
-    request.session["aktywnosc"] = teraz
+    idle = max(1, min(30, int(liczba(u.get("admin_bezczynnosc"), 5)))) * 60
+    if teraz >= min(stan.get("admin_do", 0), stan["aktywnosc"] + idle):
+        stan.pop("admin_do", None)
+    if request.method == "POST" and request.url.path != "/sesja/stan":
+        stan["aktywnosc"] = teraz
     p["czy_wlasciciel"] = int(p["czy_wlasciciel"])
-    admin_do = int(request.session.get("admin_do", 0) or 0)
+    admin_do = min(stan.get("admin_do", 0), stan["aktywnosc"] + idle)
     p["admin"] = bool(admin_do > teraz and p["czy_wlasciciel"])
     p["admin_zostalo"] = max(1, (admin_do - teraz + 59) // 60) if p["admin"] else 0
+    p["admin_sekundy"] = max(0, admin_do - teraz)
+    p["sesja_sekundy"] = max(0, limit * 60 - teraz + stan["aktywnosc"]) if limit > 0 else -1
     return p
 
 
@@ -118,6 +134,10 @@ def wymagaj(request: Request, conn, wlascicielka: bool = False) -> dict:
         raise Przekierowanie("/kalendarz")
     if wlascicielka and not p["admin"]:
         raise Przekierowanie(adres_administratora(request))
+    from ..logika.aktualizacja import wymagane
+    if wymagane(conn) and request.url.path.startswith(("/finanse","/miesiac","/rozlicz","/wizyta","/magazyn","/kadra","/ustawienia")):
+        komunikat(request,"Właścicielka musi zakończyć uzgodnienie danych po aktualizacji.", "info")
+        raise Przekierowanie("/uzgodnienie")
     return p
 
 

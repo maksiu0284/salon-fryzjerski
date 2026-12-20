@@ -51,19 +51,19 @@
     <label class="etykieta" for="k-kat">Kategoria</label>
     <select class="pole" id="k-kat" name="kategoria">{% for kat in kategorie %}<option>{{ kat }}</option>{% endfor %}</select>
     <label class="etykieta" for="k-opis">Opis</label><input class="pole" id="k-opis" name="opis" placeholder="np. czynsz za listopad">
-    {% if vat %}
+    <label class="przelacz-wiersz"><span>To jest faktura</span><input type="checkbox" name="faktura" value="1"></label>
     <div class="siatka2">
-      <div><label class="etykieta" for="k-vat">Stawka VAT (%)</label><select class="pole" id="k-vat" name="stawka_vat">{% for s in (23, 8, 5, 0) %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></div>
-      <div><label class="etykieta" for="k-net">Kwota netto (opcjonalnie)</label><input class="pole kwota" id="k-net" name="kwota_netto" inputmode="decimal" placeholder="wyliczy się sama"></div>
+      <div><label class="etykieta">Wystawca (najlepiej NIP)</label><input class="pole" name="wystawca"></div>
+      <div><label class="etykieta">Numer faktury</label><input class="pole" name="numer"></div>
     </div>
-    {% endif %}
+    <label class="etykieta">Numer KSeF (opcjonalnie)</label><input class="pole" name="numer_ksef">
     <button class="btn glowny szeroki mt">{{ ikona('plus', 19, 2.5) }} Dodaj koszt</button>
   </form>
   <p class="male-litery wyciszone mt">Faktury za materiały z KSeF dodają się same po przyjęciu w Magazynie.</p>
 </section>
 <section class="sekcja"><h2>Suma – {{ miesiac|miesiac }}</h2>
   {% for kat, v in sumy.items() %}<div class="suma"><span>{{ kat }}</span><b>{{ v|zl }}</b></div>{% else %}<p class="pusto">Brak kosztów.</p>{% endfor %}
-  {% if sumy %}<div class="suma razem"><span>Razem {{ 'netto' if vat else 'brutto' }}</span><span>{{ sumy.values()|sum|zl }}</span></div>{% endif %}
+  {% if sumy %}<div class="suma razem"><span>Razem brutto</span><span>{{ sumy.values()|sum|zl }}</span></div>{% endif %}
 </section>
 </div>
 <div>
@@ -74,7 +74,7 @@
   {% for x in koszty %}
   <form method="post" action="/finanse/koszt/{{ x.id }}/usun" class="usluga-wiersz" data-potwierdz="Usunąć koszt {{ x.opis or x.kategoria }} ({{ x.kwota|zl }})?">
     <input type="hidden" name="miesiac" value="{{ miesiac }}">
-    <div class="nazwa">{{ x.opis or x.kategoria }}<small class="wyciszone male-litery" style="display:block">{{ x.data|data_krotko }} · {{ x.kategoria }}{% if x.zrodlo and x.zrodlo != 'Ręcznie' %} · {{ x.zrodlo }}{% endif %}{% if vat %} · netto {{ x.kwota_netto|zl }}{% endif %}</small></div>
+    <div class="nazwa">{{ x.opis or x.kategoria }}<small class="wyciszone male-litery" style="display:block">{{ x.data|data_krotko }} · {{ x.kategoria }}{% if x.zrodlo and x.zrodlo != 'Ręcznie' %} · {{ x.zrodlo }}{% endif %}</small></div>
     <b>{{ x.kwota|zl }}</b>
     <button class="usun-x" aria-label="Usuń koszt">{{ ikona('x', 16, 2.4) }}</button>
   </form>
@@ -101,7 +101,7 @@
   {% for kl in ['Przychód damskie', 'Przychód męskie', 'Przychód sprzedaż'] %}<div class="suma"><span>{{ kl }}</span><b>{{ s[kl]|zl }}</b></div>{% endfor %}
   <div class="suma razem"><span>Przychód</span><span>{{ s['Przychód brutto']|zl }}</span></div>
   {% for kl in ['Wynagrodzenia razem', 'Zakupy materiałów (faktury)', 'Koszty stałe'] %}<div class="suma"><span>{{ kl }}</span><b>{{ s[kl]|zl }}</b></div>{% endfor %}
-  <div class="suma razem"><span>Zysk</span><span>{{ s['Zysk netto']|zl }}</span></div>
+  <div class="suma razem"><span>Zysk</span><span>{{ s['Wynik salonu']|zl }}</span></div>
   <div class="suma"><span>Rentowność</span><b>{{ s['Rentowność (%)'] }} %</b></div>
   <div class="suma"><span>Wizyty (anonimowe)</span><b>{{ s['Liczba wizyt'] }} ({{ s['Wizyty anonimowe'] }})</b></div>
   <div class="suma"><span>Przychód na godzinę pracy</span><b>{{ s['Przychód / h']|zl }}</b></div>
@@ -113,7 +113,7 @@
 </section>
 </div>
 <div>
-<section class="sekcja"><h2>Pracownicy</h2>
+<section class="sekcja"><h2>Pracownicy: należne pensje</h2>
   {% for p in r['Pracownicy'] %}
   <details class="zgoda"><summary><span class="n">{{ p['Fryzjer']|bez_przypisku }}<small class="wyciszone male-litery" style="display:block;font-weight:400">{{ p['Liczba wizyt']|wizyt }} · obrót {{ p['Łączny obrót']|zl(false) }}</small></span><b>{{ p['Do wypłaty']|zl }}</b></summary>
     <div class="suma"><span>Prowizja</span><b>{{ p['Prowizja razem']|zl }}</b></div>

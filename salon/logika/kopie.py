@@ -49,10 +49,13 @@ def zapisz_konfiguracje_kopii(conn, katalog: str, czestotliwosc: str, godzina: s
     zapisz_ustawienie(conn, "kopia_ile_zachowac", str(max(1, min(365, int(liczba(ile, 10))))))
 
 
-def wykonaj_kopie(katalog: str | None = None, ile_zachowac: int = 10, zrodlo: str = "Ręczna") -> Path:
+def wykonaj_kopie(katalog: str | None = None, ile_zachowac: int = 10, zrodlo: str = "Ręczna", *, pelna=False) -> Path:
     cel = Path(katalog).expanduser() if katalog else katalog_kopii()
     cel.mkdir(parents=True, exist_ok=True)
     plik_zip = cel / f"kopia_salon_{datetime.now().strftime('%Y%m%d_%H%M%S')}.zip"
+    if pelna:
+        from ..instalacja import pelna_kopia
+        return pelna_kopia(plik_zip)
     with tempfile.TemporaryDirectory() as tmp:
         tymczasowa = Path(tmp) / NAZWA_BAZY_W_KOPII
         zrodlowa, docelowa = sqlite3.connect(plik_bazy()), sqlite3.connect(tymczasowa)
@@ -162,8 +165,8 @@ def czy_zalegla(k: dict, chwila: datetime | None = None) -> bool:
         return True
 
 
-def _petla() -> None:
-    while True:
+def _petla(stop) -> None:
+    while not stop.is_set():
         try:
             with polaczenie() as conn:
                 k = konfiguracja_kopii(conn)
@@ -175,11 +178,11 @@ def _petla() -> None:
                     zapisz_ustawienie(conn, "kopia_ostatni_blad", f"{teraz_tekst()}: {blad}")
             except Exception:
                 pass
-        time.sleep(60)
+        stop.wait(60)
 
 
-def uruchom_harmonogram() -> None:
+def uruchom_harmonogram(stop=None) -> None:
     global _watek
     if _watek is None or not _watek.is_alive():
-        _watek = threading.Thread(target=_petla, name="kopie_zapasowe", daemon=True)
+        _watek = threading.Thread(target=_petla, args=(stop or threading.Event(),), name="kopie_zapasowe", daemon=True)
         _watek.start()

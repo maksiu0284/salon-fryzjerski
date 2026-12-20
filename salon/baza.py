@@ -6,7 +6,7 @@ from pathlib import Path
 from .konfiguracja import DOMYSLNE_USTAWIENIA, plik_bazy
 from .narzedzia import bez_ogonkow, teraz_tekst
 
-WERSJA_SCHEMATU = 2
+WERSJA_SCHEMATU = 3
 
 SCHEMAT = """
 CREATE TABLE IF NOT EXISTS ustawienia (
@@ -314,19 +314,31 @@ def transakcja(conn: sqlite3.Connection):
 def przygotuj_baze(sciezka: Path | None = None) -> None:
     with polaczenie(sciezka) as conn:
         conn.execute("PRAGMA journal_mode = WAL")
+        from .logika.aktualizacja import kopia_przed_migracja, przygotuj_410
+        stara = kopia_przed_migracja(conn, sciezka or plik_bazy())
         conn.executescript(SCHEMAT)
         _uzupelnij_kolumny(conn)
+        przygotuj_410(conn, stara)
         with transakcja(conn):
             for klucz, wartosc in DOMYSLNE_USTAWIENIA.items():
                 conn.execute("INSERT OR IGNORE INTO ustawienia (klucz, wartosc) VALUES (?, ?)", (klucz, wartosc))
             conn.execute(
-                "INSERT OR IGNORE INTO ustawienia (klucz, wartosc) VALUES ('wersja_schematu', ?)",
+                "INSERT INTO ustawienia (klucz, wartosc) VALUES ('wersja_schematu', ?) "
+                "ON CONFLICT(klucz) DO UPDATE SET wartosc=excluded.wartosc",
                 (str(WERSJA_SCHEMATU),),
             )
 
 
 DODATKOWE_KOLUMNY = {
     "klienci": {"dane_zdrowotne": "TEXT NOT NULL DEFAULT ''"},
+    "produkty": {"czasowo_nieuzywany": "INTEGER NOT NULL DEFAULT 0"},
+    "pracownicy": {"nieaktywny_od": "TEXT NOT NULL DEFAULT ''"},
+    "koszty": {"dokument_id": "INTEGER", "anulowany": "INTEGER NOT NULL DEFAULT 0"},
+    "skladniki_wynagrodzen": {"formularz_id":"TEXT", "data_platnosci":"TEXT"},
+    "dokumenty_zakupu": {"klucz": "TEXT", "koszt_id": "INTEGER", "pierwotna_id": "INTEGER",
+                         "oryginal_xml": "BLOB", "magazyn_przyjety": "INTEGER NOT NULL DEFAULT 0"},
+    "partie": {"dokument_id": "INTEGER"},
+    "rozliczenia_miesieczne": {"nieaktualne": "INTEGER NOT NULL DEFAULT 0"},
 }
 
 
@@ -336,7 +348,6 @@ def _uzupelnij_kolumny(conn) -> None:
         for nazwa, typ in kolumny.items():
             if nazwa not in istniejace:
                 conn.execute(f"ALTER TABLE {tabela} ADD COLUMN {nazwa} {typ}")
-    conn.execute("UPDATE ustawienia SET wartosc = ? WHERE klucz = 'wersja_schematu'", (str(WERSJA_SCHEMATU),))
 
 
 def wiersze(conn, sql: str, parametry=()) -> list[dict]:

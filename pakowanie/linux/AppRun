@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+HERE=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd)
+export PYTHONHOME="$HERE/usr/python"
+export PYTHONPATH="$HERE/usr/app"
+export PYTHONNOUSERSITE=1
+export PYTHONDONTWRITEBYTECODE=1
+unset PYTHONUSERBASE PYTHONSTARTUP
+for tcl in "$PYTHONHOME"/lib/tcl[89].*; do
+    if [ -f "$tcl/init.tcl" ]; then export TCL_LIBRARY="$tcl"; fi
+done
+for tk in "$PYTHONHOME"/lib/tk[89].*; do
+    if [ -f "$tk/tk.tcl" ]; then export TK_LIBRARY="$tk"; fi
+done
+exec "$HERE/usr/python/bin/python3.12" -s -B "$HERE/usr/app/uruchom_salon.py" "$@"

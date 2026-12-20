@@ -12,3 +12,17 @@ zdjecia/
 pakiety/
 *.AppImage
 *.zip
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+build/
+dist/
+*.spec
+*.exe
+*.deb
+*.bin
+*.sqlite*
+*.log
+import_faktur/

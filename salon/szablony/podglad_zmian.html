@@ -1,0 +1,25 @@
+{% extends "baza.html" %}
+{% block tytul %}Potwierdź skutki zapisu{% endblock %}
+{% block gora %}<h1>Potwierdź skutki zapisu</h1>{% endblock %}
+{% block tresc %}
+<section class="sekcja"><h2>{{ tytul }}</h2>
+<p>To podgląd: żadna zmiana nie została jeszcze zapisana. Sprawdź dokument, wybrane pozycje i skutki poniżej. Raporty są obliczone dla miesięcy z danymi oraz bieżącego i następnego miesiąca. Stare raporty zostaną oznaczone do przeliczenia, nie nadpisane automatycznie.</p>
+{% if dane.kategoria %}<p>Kategoria kosztu: {{ dane.kategoria }}.</p>{% endif %}
+{% if dane.uwagi %}<p>Uzasadnienie: {{ dane.uwagi }}</p>{% endif %}
+{% if weryfikacja_faktury %}
+<h3>Ręczne uzgodnienie faktury</h3>
+<p>Pełny koszt brutto dokumentu: <b>{{ weryfikacja_faktury.pelna_kwota_brutto|zl }}</b>. Pierwotna suma pozycji: {{ weryfikacja_faktury.suma_pozycji_przed|zl }}. Pierwotna różnica: {{ weryfikacja_faktury.roznica_przed|zl }}.</p>
+<p>Uzasadnienie właścicielki: {{ weryfikacja_faktury.powod }}</p>
+{% if weryfikacja_faktury.tryb=='koszt' %}<p><b>Tylko koszt.</b> Żadna pozycja nie zostanie przyjęta do magazynu. Wartości pozycji nie będą używane do wyceny zapasów.</p>
+{% else %}
+{% for p in weryfikacja_faktury.pozycje %}<p>{{ p.nr }}. {{ p.nazwa }}: {{ p.brutto_przed|zl }} → {{ p.brutto_po|zl }} brutto. {% if p.produkt_id=='pomin' %}Pominięto w magazynie.{% else %}Produkt #{{ p.produkt_id }}, przelicznik {{ p.przelicznik }}.{% endif %}</p>{% endfor %}
+<p>Suma uzgodnionych pozycji: {{ weryfikacja_faktury.suma_pozycji_po|zl }}. Kwota poza pozycjami, bez wpływu na magazyn: {{ weryfikacja_faktury.poza_pozycjami|zl }}.</p>
+{% endif %}
+{% endif %}
+{% for x in zmiany %}<div class="info-wiersz"><div>{{ x.obszar }} {{ x.id }} · {{ x.pole }}<small>Przed: {{ x.przed }} → po: {{ x.po }}</small></div></div>{% else %}<p>Bez zmian kwot, rozrachunków i zapasów w podglądzie. Zapisze się potwierdzenie lub powiązanie dokumentu.</p>{% endfor %}
+<form method="post" action="{{ akcja }}">
+{% for k,v in dane.items() if k!='potwierdz_podglad' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+<input type="hidden" name="potwierdz_podglad" value="1">
+<div class="para-przyciskow mt">{% if powrot_do_faktury %}<button class="btn drugi" name="wroc_do_faktury" value="1" formnovalidate>Wróć bez zapisu</button>{% else %}<a class="btn drugi" href="{{ powrot }}">Wróć bez zapisu</a>{% endif %}<button class="btn glowny">Potwierdzam i zapisuję</button></div>
+</form></section>
+{% endblock %}

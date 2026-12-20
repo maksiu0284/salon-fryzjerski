@@ -80,6 +80,11 @@ def eksport_klienta(conn, klient_id: int) -> dict:
     )
     zgody = wiersze(conn, "SELECT rodzaj, wartosc, czas, kto, sposob, tresc FROM zgody_historia WHERE klient_id = ? "
                           "ORDER BY id", (k["id"],))
+    archiwalne=[]
+    for row in wiersze(conn,"SELECT dane_json FROM wizyty_archiwalne"):
+        w=json.loads(row["dane_json"])
+        if w.get("klient_id")==k["id"] or (tel!="-" and w.get("telefon")==tel):
+            archiwalne.append(w)
     return {
         "Wygenerowano": teraz_tekst(),
         "Administrator": dane_administratora(conn),
@@ -89,6 +94,7 @@ def eksport_klienta(conn, klient_id: int) -> dict:
             "Zgody": {ZGODY[r][1]: opis_zgody(k[ZGODY[r][0]]) for r in ZGODY},
         },
         "Wizyty": wizyty,
+        "Wizyty archiwalne": archiwalne,
         "Rezerwacje": rezerwacje,
         "Historia zgód": [{**z, "rodzaj": ZGODY.get(z["rodzaj"], (None, z["rodzaj"]))[1],
                            "wartosc": opis_zgody(z["wartosc"])} for z in zgody],
@@ -116,7 +122,7 @@ def paczka_eksportu(conn, klient_id: int, pdf: bytes | None = None) -> bytes:
         z.writestr("historia_zgod.csv", _csv(dane["Historia zgód"]))
         if pdf:
             z.writestr("dane_klienta.pdf", pdf)
-        for w in dane["Wizyty"]:
+        for w in dane["Wizyty"]+dane.get("Wizyty archiwalne",[]):
             for rodzaj in ("przed", "po"):
                 sciezka = sciezka_zdjecia(w.get(f"foto_{rodzaj}"))
                 if sciezka:
@@ -151,6 +157,17 @@ def anonimizuj(conn, klient_id: int, kto: str) -> dict:
             conn.execute("UPDATE wizyty SET imie = ?, nazwisko = '', telefon = '', uwagi = '', foto_przed = NULL, "
                          "foto_po = NULL WHERE id = ?", (zastepstwo, w["id"]))
         wynik["wizyty"] = len(wizyty)
+        for row in wiersze(conn,"SELECT * FROM wizyty_archiwalne"):
+            w=json.loads(row["dane_json"])
+            if w.get("klient_id")==k["id"] or (tel and w.get("telefon")==tel):
+                for rodzaj in ("przed","po"):
+                    if w.get(f"foto_{rodzaj}"):
+                        usun_zdjecie(w[f"foto_{rodzaj}"])
+                        wynik["zdjecia"]+=1
+                w.update(imie=zastepstwo,nazwisko="",telefon="",uwagi="",foto_przed=None,foto_po=None)
+                conn.execute("UPDATE wizyty_archiwalne SET dane_json=?,powod=? WHERE id=?",
+                             (json.dumps(w,ensure_ascii=False),_zastap(row["powod"],frazy,zastepstwo),row["id"]))
+                wynik["wizyty"]+=1
         przyszle = conn.execute(
             "UPDATE rezerwacje SET status = ?, powod = ? WHERE ((telefon = ? AND telefon != '') OR klient_id = ?) "
             "AND status = ? AND data >= ?",
@@ -173,6 +190,12 @@ def anonimizuj(conn, klient_id: int, kto: str) -> dict:
             nowy = _zastap(h["szczegoly"] or "", frazy, zastepstwo)
             if nowy != (h["szczegoly"] or ""):
                 conn.execute("UPDATE historia_zmian SET szczegoly = ? WHERE id = ?", (nowy, h["id"]))
+        for r in wiersze(conn,"SELECT miesiac,wersja,raport_json FROM raporty_wersje"):
+            nowy=_zastap(r["raport_json"],frazy,zastepstwo)
+            conn.execute("UPDATE raporty_wersje SET raport_json=? WHERE miesiac=? AND wersja=?",
+                         (nowy,r["miesiac"],r["wersja"]))
+        for r in wiersze(conn,"SELECT id,uwagi FROM uzgodnienia"):
+            conn.execute("UPDATE uzgodnienia SET uwagi=? WHERE id=?", (_zastap(r["uwagi"],frazy,zastepstwo),r["id"]))
         zapisz_historie(conn, kto, "klient", k["id"], "Anonimizacja danych klienta (RODO)", wynik)
     return wynik
 

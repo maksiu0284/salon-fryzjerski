@@ -21,7 +21,7 @@ class Wydanie:
     pobrania: list = field(default_factory=list)
 
     def koszt(self, platnik_vat: bool) -> float:
-        return kwota(self.koszt_netto if platnik_vat else self.koszt_brutto)
+        return kwota(self.koszt_brutto)
 
 
 def netto_z_brutto(brutto: float, stawka: float) -> float:
@@ -240,6 +240,9 @@ def zapisz_produkt(conn, dane: dict, kto: str, produkt_id: int | None = None) ->
                 wartosci + (int(produkt_id),),
             )
             zapisz_historie(conn, kto, "produkt", int(produkt_id), "Zmiana produktu", {"nazwa": nazwa})
+            if "czasowo_nieuzywany" in dane:
+                conn.execute("UPDATE produkty SET czasowo_nieuzywany=? WHERE id=?",
+                             (int(str(dane["czasowo_nieuzywany"]) in ("1","on","True")),int(produkt_id)))
             return int(produkt_id)
         kursor = conn.execute(
             "INSERT INTO produkty (nazwa, jednostka, min_stan, pojemnosc, cena_opakowania, stawka_vat, do_sprzedazy, "
@@ -247,6 +250,8 @@ def zapisz_produkt(conn, dane: dict, kto: str, produkt_id: int | None = None) ->
             wartosci,
         )
         zapisz_historie(conn, kto, "produkt", kursor.lastrowid, "Dodano produkt", {"nazwa": nazwa})
+        conn.execute("UPDATE produkty SET czasowo_nieuzywany=? WHERE id=?",
+                     (int(str(dane.get("czasowo_nieuzywany","0")) in ("1","on","True")),kursor.lastrowid))
         return kursor.lastrowid
 
 
@@ -278,7 +283,7 @@ def ruchy_produktu(conn, produkt_id: int, limit: int = 100) -> list[dict]:
 
 
 def wartosc_magazynu(conn, platnik_vat: bool) -> float:
-    kolumna = "cena_netto" if platnik_vat else "cena_brutto"
+    kolumna = "cena_brutto"
     return kwota(wartosc(conn, f"SELECT SUM(pozostalo * {kolumna}) FROM partie p JOIN produkty x ON x.id = p.produkt_id "
                                f"WHERE x.aktywny = 1 AND pozostalo > 0", (), 0.0))
 
@@ -286,6 +291,8 @@ def wartosc_magazynu(conn, platnik_vat: bool) -> float:
 def do_zamowienia(conn) -> list[dict]:
     wynik = []
     for p in lista_produktow(conn):
+        if p["czasowo_nieuzywany"]:
+            continue
         if liczba(p["min_stan"]) > 0 and p["stan"] < liczba(p["min_stan"]):
             brak = liczba(p["min_stan"]) - p["stan"]
             pojemnosc = liczba(p["pojemnosc"], 1.0) or 1.0

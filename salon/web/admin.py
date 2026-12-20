@@ -76,6 +76,17 @@ async def ustawienia_zapisz(request: Request, conn=Depends(baza)):
         }
         zmiany = {k: v for k, v in nowe.items() if stare.get(k, "") != v}
         with transakcja(conn):
+            from ..logika.wynagrodzenia import nastepny_miesiac
+            for k in ("platnik_vat","platnik_vat_od_miesiaca","stawka_vat_uslug","stawka_vat_produktow",
+                      "metoda_prowizji_od_miesiaca"):
+                zmiany.pop(k,None)
+            if "metoda_prowizji_sprzedazy" in zmiany:
+                conn.execute("INSERT OR IGNORE INTO metody_prowizji(od_miesiaca,metoda) VALUES('0001-01',?)",
+                             (stare.get("metoda_prowizji_sprzedazy",METODA_PROWIZJI_SPRZEDAZ),))
+                conn.execute("INSERT INTO metody_prowizji(od_miesiaca,metoda) VALUES(?,?) "
+                             "ON CONFLICT(od_miesiaca) DO UPDATE SET metoda=excluded.metoda",
+                             (nastepny_miesiac(),zmiany["metoda_prowizji_sprzedazy"]))
+                zmiany["metoda_prowizji_od_miesiaca"] = nastepny_miesiac()
             for k, v in zmiany.items():
                 zapisz_ustawienie(conn, k, v)
             if zmiany:
@@ -83,8 +94,7 @@ async def ustawienia_zapisz(request: Request, conn=Depends(baza)):
         komunikat(request, "Zapisano ustawienia." if zmiany else "Bez zmian.")
         if {"platnik_vat", "platnik_vat_od_miesiaca", "metoda_prowizji_sprzedazy",
                 "metoda_prowizji_od_miesiaca"} & zmiany.keys():
-            komunikat(request, "Zmiana VAT lub metody prowizji nie zmienia podsumowanych miesięcy. "
-                               "Aby je przeliczyć, użyj przycisku Przelicz ponownie.", "info")
+            komunikat(request, "Zmiana metody prowizji obowiązuje od następnego miesiąca.", "info")
     except ValueError as blad:
         komunikat(request, str(blad), "blad")
     return przekieruj("/ustawienia")
@@ -98,7 +108,7 @@ async def bezpieczenstwo(request: Request, conn=Depends(baza)):
     return strona(request, "bezpieczenstwo.html", conn, {
         "uzytkownik": uzytkownik, "blokady": dostep.aktywne_blokady(conn), "logowania": dostep.dziennik_logowan(conn, 60),
         "konf": konf, "tryby": serwer.TRYBY, "cert": serwer.informacje_o_certyfikacie(), "https": https,
-        "adresy": [(n, u, serwer.kod_qr_svg(u)) for n, u in serwer.adresy_dostepu(konf, konf["tryb"] == "https")],
+        "adresy": [(n, u, None if konf["tryb"] == "lokalny" else serwer.kod_qr_svg(u)) for n, u in serwer.adresy_dostepu(konf, konf["tryb"] == "https")],
         "karty": serwer.lista_adresow(),
         "adres_lan": serwer.adres_lokalny(serwer.adresy_ip(), konf.get("adres_lan", "")),
         "test": serwer.test_polaczenia(konf) if request.query_params.get("test") else None,
@@ -145,6 +155,18 @@ async def odblokuj(request: Request, conn=Depends(baza)):
     if f.get("profil"):
         dostep.odblokuj(conn, f["profil"], uzytkownik["nazwa"])
         komunikat(request, f"Odblokowano: {f['profil']}.")
+    return przekieruj("/bezpieczenstwo")
+
+
+@trasy.post("/bezpieczenstwo/limit-admina")
+async def czas_admina(request: Request, conn=Depends(baza)):
+    wymagaj_admina(request, conn)
+    czas = (await formularz(request)).get("minuty", "")
+    if czas in {str(i) for i in range(1,31)}:
+        zapisz_ustawienie(conn, "admin_bezczynnosc", czas)
+        komunikat(request, "Zapisano limit bezczynności administratora.")
+    else:
+        komunikat(request, "Wybierz od 1 do 30 minut.", "blad")
     return przekieruj("/bezpieczenstwo")
 
 
@@ -256,6 +278,8 @@ async def kopia_przywroc(request: Request, conn=Depends(baza)):
     except ValueError as blad:
         komunikat(request, str(blad), "blad")
         return przekieruj("/kopie")
+    request.app.state.sesje.clear()
+    request.session.clear()
     komunikat(request, f"Przywrócono dane z kopii. Poprzedni stan zapisano jako {zabezpieczenie.name}. "
                        "Odśwież program na pozostałych urządzeniach.")
-    return przekieruj("/kopie")
+    return przekieruj("/logowanie")

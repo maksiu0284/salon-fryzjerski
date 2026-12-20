@@ -6,6 +6,19 @@
   <p class="wyciszone" style="margin-bottom:14px">Pierwsze uruchomienie. Podaj podstawowe dane salonu. Wszystko można później zmienić w ustawieniach.</p>
   {% if blad %}<div class="komunikat blad" role="alert">{{ ikona('uwaga', 20) }}<span>{{ blad }}</span></div>{% endif %}
   <form method="post" action="/kreator" class="sekcja">
+    <h2>Jak chcesz korzystać z programu?</h2>
+    <label class="radio"><input type="radio" name="sposob" value="lokalny" {% if not dane.sposob or dane.sposob=='lokalny' %}checked{% endif %}><span><b>Tylko na tym komputerze</b><br>Bez dostępu z sieci, certyfikatu i telefonów.</span></label>
+    <label class="radio"><input type="radio" name="sposob" value="https" {% if dane.sposob=='https' %}checked{% endif %}><span><b>Komputer i telefony</b><br>HTTPS w sieci salonu. Potrzebny certyfikat salonu.</span></label>
+    <label class="radio"><input type="radio" name="sposob" value="serwer" {% if dane.sposob=='serwer' %}checked{% endif %}><span><b>Zaawansowane</b><br>Własny serwer pośredniczący, tunel VPN lub domena z HTTPS. Wymaga osobnej konfiguracji.</span></label>
+    <div id="proxy" hidden>
+      <label class="etykieta">Port lokalny<input class="pole" name="port" type="number" min="1024" max="65535" value="{{ dane.port or 8501 }}"></label>
+      <label class="etykieta">Zewnętrzny adres HTTPS (opcjonalny)<input class="pole" name="publiczny" value="{{ dane.publiczny or '' }}" placeholder="https://salon.example.org"></label>
+    </div>
+    <script>
+    const wybor = () => {const box=document.getElementById('proxy');box.hidden=!document.querySelector('[name=sposob][value=serwer]').checked;box.querySelectorAll('input').forEach(i=>i.disabled=box.hidden)};
+    document.querySelectorAll('[name=sposob]').forEach(i=>i.addEventListener('change',wybor));wybor();
+    </script>
+    <p class="male-litery">Zmienisz to później w Więcej → Bezpieczeństwo i dostęp.</p>
     <h2><span class="nr">1</span> Salon</h2>
     <label class="etykieta" for="nazwa_salonu">Nazwa salonu</label>
     <input class="pole" id="nazwa_salonu" name="nazwa_salonu" value="{{ dane.nazwa_salonu or '' }}" required>

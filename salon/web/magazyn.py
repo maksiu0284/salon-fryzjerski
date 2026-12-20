@@ -5,8 +5,8 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, Request
 
-from ..baza import ustawienia
-from ..konfiguracja import JEDNOSTKI, KATEGORIA_FAKTURY_MATERIALY, katalog_danych
+from ..baza import ustawienia, wiersze
+from ..konfiguracja import JEDNOSTKI, KATEGORIA_FAKTURY_MATERIALY, KATEGORIE_KOSZTOW, katalog_danych
 from ..logika import ksef, magazyn
 from ..logika.koszty import dodaj_koszt
 from ..logika.magazyn import BladMagazynu
@@ -50,7 +50,7 @@ async def widok(request: Request, conn=Depends(baza)):
     if k == "stany":
         if fraza:
             kontekst["produkty"] = [p for p in produkty if fraza.lower() in p["nazwa"].lower()]
-        kontekst["niskie"] = sum(1 for p in produkty if liczba(p["min_stan"]) > 0 and p["stan"] < liczba(p["min_stan"]))
+        kontekst["niskie"] = len(magazyn.do_zamowienia(conn))
         if uzytkownik["admin"]:
             kontekst["wartosc"] = magazyn.wartosc_magazynu(conn, vat)
     elif k == "dostawa":
@@ -144,20 +144,12 @@ async def dostawa(request: Request, conn=Depends(baza)):
         cena = liczba(f.get("cena"))
         if cena < 0:
             raise BladMagazynu("Cena nie może być ujemna.")
-        if f.get("rodzaj_ceny") == "netto":
-            cena_n, cena_b = cena / pojemnosc, magazyn.brutto_z_netto(cena, stawka) / pojemnosc
-        else:
-            cena_n, cena_b = magazyn.netto_z_brutto(cena, stawka) / pojemnosc, cena / pojemnosc
+        cena_n, cena_b = cena / pojemnosc, cena / pojemnosc
         magazyn.przyjmij_partie(conn, p["id"], opakowan * pojemnosc, cena_n, cena_b, stawka,
                                 data_iso(f.get("data")) or None, (f.get("hurtownia") or "").strip(),
                                 (f.get("dokument") or "").strip(), "Dostawa", uzytkownik["nazwa"])
         komunikat(request, f"Przyjęto {opakowan:g} op. – {p['nazwa']}.")
-        if f.get("koszt") and cena > 0:
-            brutto = cena_b * pojemnosc * opakowan
-            dodaj_koszt(conn, f.get("data") or dzisiaj().isoformat(), KATEGORIA_FAKTURY_MATERIALY,
-                        f"Dostawa {p['nazwa']} {f.get('dokument', '')}".strip(), brutto, uzytkownik["nazwa"], stawka,
-                        cena_n * pojemnosc * opakowan, "Dostawa")
-            komunikat(request, "Dodano też koszt w Finansach.")
+        komunikat(request, "Dostawa nie tworzy kosztu. Fakturę wpisz raz w Finansach albo zaimportuj z KSeF.", "info")
     except (BladMagazynu, ValueError) as blad:
         komunikat(request, str(blad), "blad")
     return przekieruj("/magazyn?k=dostawa")
@@ -210,10 +202,18 @@ async def ksef_podglad(token: str, request: Request, conn=Depends(baza)):
     if not f:
         komunikat(request, "Podgląd faktury wygasł. Wczytaj plik ponownie.", "info")
         return przekieruj("/magazyn?k=ksef")
+    return _pokaz_fakture(request, conn, uzytkownik, f, token)
+
+
+def _pokaz_fakture(request, conn, uzytkownik, f, token, dane=None):
     ksef.zaproponuj(conn, f)
     return strona(request, "faktura.html", conn, {
-        "uzytkownik": uzytkownik, "f": f, "token": token, "przyjeta": ksef.czy_przyjeta(conn, f),
+        "uzytkownik": uzytkownik, "f": f, "token": token, "dane_importu": dane or {},
+        "przyjeta": ksef.czy_przyjeta(conn, f),
         "produkty": magazyn.lista_produktow(conn), "vat": platnik_vat(conn, (f.data or dzisiaj().isoformat())[:7]),
+        "kategorie": KATEGORIE_KOSZTOW,
+        "dokumenty": wiersze(conn,"SELECT * FROM dokumenty_zakupu ORDER BY data DESC"),
+        "partie_korekty": wiersze(conn,"SELECT b.*,p.nazwa FROM partie b JOIN produkty p ON p.id=b.produkt_id WHERE b.dokument_id IS NOT NULL ORDER BY b.id"),
     })
 
 
@@ -225,19 +225,49 @@ async def ksef_przyjmij(token: str, request: Request, conn=Depends(baza)):
         _usun_import(token)
         komunikat(request, "Anulowano import faktury.", "info")
         return przekieruj("/magazyn?k=ksef")
+    f = None
     try:
         f = _wczytaj_import(token)
         if not f:
             komunikat(request, "Podgląd faktury wygasł. Wczytaj plik ponownie.", "info")
             return przekieruj("/magazyn?k=ksef")
+        if dane.get("wroc_do_faktury"):
+            dane.pop("potwierdz_podglad", None)
+            dane.pop("wroc_do_faktury", None)
+            return _pokaz_fakture(request, conn, uzytkownik, f, token, dane)
         decyzje = {}
         for p in f.pozycje:
             decyzje[p.nr] = {"produkt_id": dane.get(f"produkt_{p.nr}") or "pomin",
                              "przelicznik": dane.get(f"przelicznik_{p.nr}") or 1,
                              "zapamietaj": bool(dane.get(f"zapamietaj_{p.nr}"))}
-        wynik = ksef.przyjmij(conn, f, decyzje, uzytkownik["nazwa"])
-    except (ksef.BladFaktury, BladMagazynu) as blad:
+            decyzje[p.nr].update({k:dane.get(f"{k}_{p.nr}") for k in ("partia_id","zmiana_ilosci","cena_po")})
+        weryfikacja = None
+        if dane.get("weryfikacja_brutto") or f.wymaga_weryfikacji:
+            weryfikacja = {
+                "potwierdzono": dane.get("weryfikacja_brutto") == "1",
+                "tryb": dane.get("weryfikacja_tryb"),
+                "powod": dane.get("weryfikacja_powod"),
+                "poza_pozycjami": dane.get("weryfikacja_poza", "0"),
+                "wartosci": {p.nr: dane.get(f"brutto_{p.nr}") for p in f.pozycje},
+            }
+        def zapisz():
+            return ksef.przyjmij(conn, f, decyzje, uzytkownik["nazwa"],
+                                kategoria=dane.get("kategoria"),pierwotna_id=dane.get("pierwotna_id") or None,
+                                uzgodniono=bool(dane.get("uzgodniono")),powiaz=bool(dane.get("powiaz")),
+                                weryfikacja=weryfikacja)
+        if not dane.get("potwierdz_podglad"):
+            from ..logika.podglad import zapisu
+            zmiany=zapisu(conn,zapisz)
+            return strona(request,"podglad_zmian.html",conn,{"uzytkownik":uzytkownik,
+                          "tytul":f"Dokument {f.numer}: koszt brutto {f.kwota_brutto:.2f} zł",
+                          "dane":dane,"zmiany":zmiany,"akcja":f"/magazyn/ksef/{token}","powrot":f"/magazyn/ksef/{token}",
+                          "weryfikacja_faktury": ksef.zweryfikuj_brutto(f,decyzje,weryfikacja)[1],
+                          "powrot_do_faktury": True})
+        wynik = zapisz()
+    except (ksef.BladFaktury, BladMagazynu, ValueError) as blad:
         komunikat(request, str(blad), "blad")
+        if f:
+            return _pokaz_fakture(request, conn, uzytkownik, f, token, dane)
         return przekieruj(f"/magazyn/ksef/{token}")
     _usun_import(token)
     tekst = f"Przyjęto fakturę {f.numer}: {wynik['przyjete']} pozycji na stan"

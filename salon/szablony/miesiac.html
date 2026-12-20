@@ -5,11 +5,13 @@
 <h1>{{ miesiac|miesiac }}</h1>
 <a class="btn" href="/miesiac/{{ miesiac }}/pdf" target="_blank">{{ ikona('dol', 18) }} PDF</a>
 <a class="btn tylko-laptop" href="/miesiac/{{ miesiac }}/csv">CSV</a>
+<a class="btn" href="/miesiac/{{ miesiac }}/wersje">Archiwum JSON</a>
 {% endblock %}
 {% block tresc %}
 {% set s = r['Salon'] %}
 {% if z %}
 <div class="komunikat ok">{{ ikona('ok', 20) }}<span>Podsumowano {{ z.data_zamkniecia[:16] }} · {{ z.sposob }} · wersja {{ z.wersja }}</span></div>
+{% if z.nieaktualne %}<div class="baner">Dane zmieniły się od podsumowania. Raport jest nieaktualny. Przelicz ponownie przed eksportem.</div>{% endif %}
 {% else %}
 <div class="baner">{{ ikona('uwaga', 20) }}<div>Podgląd na bieżąco – miesiąc nie jest jeszcze podsumowany. {% if miesiac == biezacy %}{% if stan.mozna %}Salon jest już zamknięty – możesz podsumować miesiąc.{% elif stan.ostatni_dzien %}Podsumowanie będzie możliwe po zamknięciu salonu o {{ stan.godzina }} (według grafiku).{% else %}Podsumowanie będzie możliwe ostatniego dnia miesiąca po zamknięciu salonu według grafiku, a jeśli go nie zrobisz – program zrobi to sam 1. dnia następnego miesiąca.{% endif %}{% endif %}</div></div>
 {% endif %}
@@ -20,7 +22,7 @@
   {% for k in ['Przychód damskie', 'Przychód męskie', 'Przychód sprzedaż'] %}<div class="suma"><span>{{ k }}</span><b>{{ s[k]|zl }}</b></div>{% endfor %}
   <div class="suma razem"><span>Przychód brutto</span><span>{{ s['Przychód brutto']|zl }}</span></div>
   {% for k in ['Wynagrodzenia razem', 'Zakupy materiałów (faktury)', 'Koszty stałe'] %}<div class="suma"><span>{{ k }}</span><b>{{ s[k]|zl }}</b></div>{% endfor %}
-  <div class="suma razem"><span>Zysk</span><span>{{ s['Zysk netto']|zl }}</span></div>
+  <div class="suma razem"><span>Zysk</span><span>{{ s['Wynik salonu']|zl }}</span></div>
   <div class="suma"><span>Rentowność</span><b>{{ s['Rentowność (%)'] }} %</b></div>
   <div class="suma"><span>Wizyty (w tym anonimowe)</span><b>{{ s['Liczba wizyt'] }} ({{ s['Wizyty anonimowe'] }})</b></div>
   <div class="suma"><span>Godziny pracy</span><b>{{ s['Godziny pracy'] }} h</b></div>
@@ -33,13 +35,18 @@
 </div>
 <div>
 <section class="sekcja" id="skladniki"><h2>Wynagrodzenia</h2>
-  {% for p in r['Pracownicy'] %}
+  <p>Rozrachunki poniżej pokazują aktualny stan. Pensja jest kosztem niezależnie od terminu jej wypłaty.</p>
+  {% for p in rozrachunki %}
   <details class="zgoda"{{ ' open' if loop.length == 1 else '' }}>
     <summary><span class="n">{{ p['Fryzjer']|bez_przypisku }}<small class="wyciszone male-litery" style="display:block;font-weight:400">{{ p['Liczba wizyt']|wizyt }} · obrót {{ p['Łączny obrót']|zl(false) }}</small></span><b>{{ p['Do wypłaty']|zl }}</b></summary>
     <div class="suma"><span>Podstawa</span><b>{{ p['Podstawa']|zl }}</b></div>
     <div class="suma"><span>Prowizja ({{ p['Stawki (%)']['Damskie'] }}% / {{ p['Stawki (%)']['Męskie'] }}% / {{ p['Stawki (%)']['Sprzedaż'] }}%)</span><b>{{ p['Prowizja razem']|zl }}</b></div>
     <div class="suma"><span>Dodatki</span><b>{{ p['Dodatki']|zl }}</b></div>
     <div class="suma"><span>Potrącenia</span><b>−{{ p['Potrącenia']|zl }}</b></div>
+    {% for pole in ['Należna pensja','Zaliczki','Wypłacono','Pozostało do wypłaty'] %}<div class="suma"><span>{{ pole }}</span><b>{{ p[pole]|zl }}</b></div>{% endfor %}
+    {% if miesiac < biezacy and p['Pozostało do wypłaty'] > 0 %}
+    <form method="post" action="/miesiac/{{ miesiac }}/wyplata" data-potwierdz="Potwierdzasz fizyczną wypłatę pozostałej pensji?"><input type="hidden" name="pracownik_id" value="{{ p.id }}"><button class="btn drugi">Oznacz pozostałą kwotę jako wypłaconą</button></form>
+    {% endif %}
     {% for sk in skladniki if sk.pracownik_id == p['id'] %}
     <form method="post" action="/miesiac/{{ miesiac }}/skladnik" class="usluga-wiersz">
       <div class="nazwa">{{ sk.typ }}: {{ sk.opis or '—' }}</div><b>{{ '−' if sk.typ == 'Potrącenie' else '' }}{{ sk.kwota|zl }}</b>
@@ -49,14 +56,24 @@
   </details>
   {% else %}<p class="pusto">Brak danych o wynagrodzeniach.</p>{% endfor %}
   <form method="post" action="/miesiac/{{ miesiac }}/skladnik" class="mt">
-    <div class="grupa">Dodaj dodatek lub potrącenie</div>
+    <input type="hidden" name="formularz_id" value="{{ formularz_id }}">
+    <div class="grupa">Dodatek, potrącenie lub zaliczka</div>
     <div class="siatka2">
       <select class="pole" name="pracownik_id" aria-label="Pracownik">{% for p in zespol %}<option value="{{ p.id }}">{{ p.nazwa|bez_przypisku }}</option>{% endfor %}</select>
-      <select class="pole" name="typ" aria-label="Rodzaj"><option>Dodatek</option><option>Potrącenie</option></select>
+      <select class="pole" name="typ" aria-label="Rodzaj"><option>Dodatek</option><option>Potrącenie</option><option>Zaliczka</option></select>
     </div>
     <div class="wiersz mt"><input class="pole rosnie" name="opis" placeholder="Opis, np. premia, zaliczka" aria-label="Opis">
       <input class="pole male kwota" name="kwota" inputmode="decimal" placeholder="0,00" aria-label="Kwota" required></div>
+    <label class="etykieta">Data przekazania zaliczki (dla dodatku/potrącenia pomijana)</label><input class="pole" type="date" name="data_platnosci" value="{{ dzis }}">
     <button class="btn drugi szeroki mt">{{ ikona('plus', 19, 2.5) }} Dodaj</button>
+  </form>
+  <form method="post" action="/miesiac/{{ miesiac }}/podstawa" class="mt">
+    <h3>Podstawa tylko za ten miesiąc</h3>
+    <p>Trwałą zmianę podstawy od następnego miesiąca zapisuj w Kadrze.</p>
+    <label class="etykieta">Pracownik</label><select class="pole" name="pracownik_id">{% for p in zespol %}<option value="{{ p.id }}">{{ p.nazwa }}</option>{% endfor %}</select>
+    <label class="etykieta">Podstawa za {{ miesiac }}</label><input class="pole" name="kwota" inputmode="decimal" required>
+    <label class="etykieta">Powód</label><input class="pole" name="powod" required>
+    <button class="btn drugi mt">Zapisz jednorazową podstawę</button>
   </form>
 </section>
 {% if z or (miesiac == biezacy and stan.mozna) or miesiac < biezacy %}

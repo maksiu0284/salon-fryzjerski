@@ -52,7 +52,7 @@ def _dane_z_formularza(f: dict, zdjecia: dict) -> dict:
         def z(klucz, domyslna=""):
             lista = _lista(f, klucz)
             return lista[i] if i < len(lista) else domyslna
-        uslugi.append({"usluga_id": z("uslugi_id") or None, "nazwa": nazwa, "rodzaj": z("uslugi_rodzaj", RODZAJ_DAMSKA),
+        uslugi.append({"usluga_id": z("uslugi_id") or None, "nazwa": nazwa, "rodzaj": z("uslugi_rodzaj"),
                        "cena": z("uslugi_cena", "0"), "czas_min": z("uslugi_czas", "0")})
     materialy = [{"produkt_id": pid, "ilosc": il} for pid, il in zip(_lista(f, "mat_id"), _lista(f, "mat_ilosc"))]
     sprzedaz = [{"produkt_id": pid, "ilosc": il, "cena": c}

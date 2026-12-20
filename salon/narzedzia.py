@@ -70,7 +70,22 @@ def liczba(wartosc, domyslna: float = 0.0) -> float:
 
 
 def kwota(wartosc) -> float:
-    return round(liczba(wartosc) + 0.0, 2)
+    from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
+    value = wartosc if isinstance(wartosc,Decimal) else Decimal(str(liczba(wartosc)))
+    if not value.is_finite():
+        raise ValueError("Kwota musi być skończoną liczbą.")
+    try:
+        return float(value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+    except InvalidOperation:
+        raise ValueError("Kwota jest poza obsługiwanym zakresem.") from None
+
+
+def iloczyn_kwot(*wartosci):
+    from decimal import Decimal
+    wynik = Decimal(1)
+    for v in wartosci:
+        wynik *= v if isinstance(v,Decimal) else Decimal(str(liczba(v)))
+    return kwota(wynik)
 
 
 def zl(wartosc, grosze: bool = True) -> str:

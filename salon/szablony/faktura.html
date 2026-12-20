@@ -2,44 +2,96 @@
 {% block tytul %}Faktura {{ f.numer }}{% endblock %}
 {% block gora %}<a class="ikona-btn" href="/magazyn?k=ksef" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>{{ 'Korekta' if f.korekta else 'Faktura' }} {{ f.numer }}</h1>{% endblock %}
 {% block tresc %}
+{% set formularz = dane_importu|default({}) %}
 {% if przyjeta %}<div class="baner">Ta faktura została już przyjęta. Program nie przyjmie jej drugi raz, aby nie zdublować stanów i kosztu.</div>{% endif %}
+{% if f.wymaga_weryfikacji %}<div class="baner" role="alert"><b>Wymagana weryfikacja właścicielki.</b> Pełna kwota brutto faktury: {{ f.kwota_brutto|zl }}. Suma wyliczona z pozycji: {{ f.suma_pozycji_brutto|zl }}. Różnica (faktura minus pozycje): {{ f.roznica_brutto|zl }}. Nie zapisano jeszcze kosztu ani dostawy. Sprawdź rabaty i zaokrąglenia na dokumencie, a następnie uzgodnij kwoty poniżej.</div>{% endif %}
 <section class="sekcja"><h2>{{ ikona('rach', 20) }} Dane faktury</h2>
   <div class="siatka3">
     <div class="info-wiersz"><div>Sprzedawca<small>{{ f.sprzedawca }}{% if f.nip_sprzedawcy %} · NIP {{ f.nip_sprzedawcy }}{% endif %}</small></div></div>
     <div class="info-wiersz"><div>Data<small>{{ f.data|data_pl if f.data else '–' }}{% if f.numer_ksef %} · KSeF {{ f.numer_ksef }}{% endif %}</small></div></div>
-    <div class="info-wiersz"><div>Kwota<small>netto {{ f.kwota_netto|zl }} · VAT {{ f.kwota_vat|zl }} · brutto <b>{{ f.kwota_brutto|zl }}</b>{% if f.waluta != 'PLN' %} ({{ f.waluta }}){% endif %}</small></div></div>
+    <div class="info-wiersz"><div>Pełny koszt brutto<small><b>{{ f.kwota_brutto|zl }}</b>{% if f.waluta != 'PLN' %} ({{ f.waluta }}){% endif %}</small></div></div>
   </div>
-  <p class="male-litery wyciszone">Koszt zostanie dopisany w Finansach {{ 'w kwocie netto (salon jest płatnikiem VAT)' if vat else 'w kwocie brutto' }}. {% if f.korekta %}Ujemne ilości zmniejszą stan magazynu.{% endif %}</p>
+  <p class="male-litery wyciszone">Pełna kwota brutto dokumentu jest kosztem w Finansach, również dla pozycji pominiętych w magazynie. Datą kosztu jest data dokumentu. Oryginalny XML pozostaje w bazie.</p>
 </section>
 <form method="post" action="/magazyn/ksef/{{ token }}">
+<section class="sekcja">
+<label class="etykieta">Kategoria całego kosztu</label><select class="pole" name="kategoria">{% for k in kategorie %}<option {{ 'selected' if formularz.get('kategoria')==k else '' }}>{{ k }}</option>{% endfor %}</select>
+{% if przyjeta and not przyjeta.magazyn_przyjety %}<label class="wybor-pola"><input type="checkbox" name="powiaz" value="1" required> Powiąż z istniejącym kosztem, bez dodawania drugiego kosztu. Przyjmij tylko wybrane pozycje na stan.</label>{% endif %}
+{% if f.korekta %}
+<h2>Uzgodnienie korekty</h2>
+<label class="etykieta">Faktura pierwotna</label><select class="pole" name="pierwotna_id" required><option value="">Wybierz dokument</option>{% for d in dokumenty %}<option value="{{ d.id }}">{{ d.numer }} · {{ d.sprzedawca }} · {{ d.data }}</option>{% endfor %}</select>
+<p>Zmiana kosztu: {{ f.kwota_brutto|zl }}. Dla każdej pozycji magazynowej wskaż partię dokumentu pierwotnego, fizyczną zmianę ilości (ujemną przy zwrocie) oraz cenę jednostkową brutto po korekcie. Zero ilości oznacza korektę samej ceny. Nie odtwarzamy dostawy.</p>
+<p>Nowa cena dotyczy pozostałego zapasu. Historyczne zużycia FIFO i marże wykonanych wizyt pozostają bez zmian. Nie można zwrócić więcej, niż pozostało w wybranej partii.</p>
+{% endif %}
+</section>
+{% if not f.korekta %}
+<section class="sekcja">
+<details {{ 'open' if f.wymaga_weryfikacji or formularz.get('weryfikacja_brutto') else '' }}>
+<summary>Ręczna weryfikacja kwot brutto przez właścicielkę</summary>
+<p>Kosztem pozostaje pełna kwota brutto dokumentu: <b>{{ f.kwota_brutto|zl }}</b>. Nie zwiększamy jej o sumę pozycji ani nie rozdzielamy automatycznie rabatu między towary. Oryginalny XML zostanie zachowany bez zmian.</p>
+<label class="etykieta" for="weryfikacja-tryb">Sposób rozliczenia</label>
+<select class="pole" id="weryfikacja-tryb" name="weryfikacja_tryb">
+<option value="pozycje" {{ 'selected' if formularz.get('weryfikacja_tryb','pozycje')=='pozycje' else '' }}>Uzgodnij wartości pozycji (możliwe przyjęcie do magazynu)</option>
+<option value="koszt" {{ 'selected' if formularz.get('weryfikacja_tryb')=='koszt' else '' }}>Tylko koszt, bez przyjmowania czegokolwiek do magazynu</option>
+</select>
+<p>Przy przyjęciu do magazynu sprawdź poniżej <b>łączną wartość brutto każdej pozycji po rabacie</b>, nie cenę jednej sztuki. Cena FIFO będzie obliczona z tej wartości i przyjmowanej ilości. Suma uzgodnionych pozycji oraz ewentualnej kwoty poniżej musi zgadzać się z kwotą faktury.</p>
+<label class="etykieta" for="weryfikacja-poza">Kwota poza pozycjami, bez wpływu na magazyn (domyślnie 0)</label>
+<input class="pole" id="weryfikacja-poza" name="weryfikacja_poza" inputmode="decimal" value="{{ formularz.get('weryfikacja_poza','0') }}">
+<p class="male-litery">Wpisz tylko kwotę potwierdzoną dokumentem, np. dodatkowej usługi lub rozliczenia zaokrągleń: dodatnią albo ujemną. Nie jest to drugi koszt. Rabat dotyczący towarów uwzględnij w wartościach ich pozycji, aby FIFO nie pozostało zawyżone. W trybie „Tylko koszt” to pole i wartości pozycji nie wpływają na zapis.</p>
+<label class="etykieta" for="weryfikacja-powod">Uzasadnienie weryfikacji / podstawa w dokumencie</label>
+<textarea class="pole" id="weryfikacja-powod" name="weryfikacja_powod" maxlength="4000">{{ formularz.get('weryfikacja_powod','') }}</textarea>
+<label class="wybor-pola"><input type="checkbox" name="weryfikacja_brutto" value="1" {{ 'checked' if formularz.get('weryfikacja_brutto') else '' }}> Potwierdzam pełną kwotę kosztu i ręczne uzgodnienie wartości, z uwzględnieniem rabatów. W trybie „Tylko koszt” potwierdzam pominięcie całego magazynu.</label>
+<p>Decyzja, uzasadnienie, wartości przed i po uzgodnieniu oraz osoba zatwierdzająca zostaną zapisane w historii. Następny ekran pokaże skutki przed ostatecznym zapisem.</p>
+</details>
+</section>
+{% endif %}
 <section class="sekcja"><h2>{{ ikona('magazyn', 20) }} Pozycje ({{ f.pozycje|length }})</h2>
+  <button class="btn drugi" type="button" id="pomin-wszystkie-pozycje">Pomiń wszystkie pozycje w magazynie</button>
   <p class="male-litery wyciszone">Każdą pozycję przypisz do produktu z magazynu albo wybierz „pomiń” (np. usługa, transport). Propozycje programu trzeba wybrać samodzielnie – nic nie jest przyjmowane bez Twojej decyzji, oprócz dopasowań zapamiętanych wcześniej. Przelicznik: ile jednostek magazynowych to 1 sztuka z faktury (np. karton 6 szt. → 6, tuba 60 ml przy stanie w ml → 60).</p>
   {% for p in f.pozycje %}
+  {% set wybrany = formularz.get('produkt_' ~ p.nr, (p.propozycja_id|string) if p.zapamietane else '') %}
   <div class="usluga-wiersz" style="display:block;padding:12px 0;border-bottom:1px solid var(--border)">
     <div class="wiersz" style="justify-content:space-between;align-items:flex-start">
       <b>{{ p.nr }}. {{ p.nazwa }}</b>
       <span class="znacznik {{ 'z-ok' if p.zapamietane else ('z-warn' if p.propozycja_id else 'z-blad') }}">{{ 'zapamiętane' if p.zapamietane else ('propozycja ' ~ (p.pewnosc * 100)|round|int ~ '%' if p.propozycja_id else 'brak dopasowania') }}</span>
     </div>
-    <small class="wyciszone">{{ p.ilosc|ilosc }} {{ p.jednostka }} × {{ (p.cena_netto if vat else p.cena_brutto)|zl }} {{ 'netto' if vat else 'brutto' }} = {{ (p.wartosc_netto if vat else p.wartosc_brutto)|zl }} · VAT {{ p.stawka }}{% if p.indeks %} · indeks {{ p.indeks }}{% endif %}{% if p.gtin %} · EAN {{ p.gtin }}{% endif %}</small>
+    <small class="wyciszone">{{ p.ilosc|ilosc }} {{ p.jednostka }} × {{ p.cena_brutto|zl }} brutto = {{ p.wartosc_brutto|zl }}{% if p.indeks %} · indeks {{ p.indeks }}{% endif %}{% if p.gtin %} · EAN {{ p.gtin }}{% endif %}</small>
+    {% if not f.korekta %}
+    <details {{ 'open' if f.wymaga_weryfikacji or formularz.get('weryfikacja_brutto') else '' }}>
+      <summary>Weryfikacja wartości pozycji {{ p.nr }}</summary>
+      <label class="etykieta" for="brutto-{{ p.nr }}">Łączna wartość brutto pozycji {{ p.nr }} po rabacie</label>
+      <input class="pole" id="brutto-{{ p.nr }}" name="brutto_{{ p.nr }}" inputmode="decimal" value="{{ formularz.get('brutto_' ~ p.nr, p.wartosc_brutto) }}">
+      <small>Pole działa tylko po zaznaczeniu ręcznego uzgodnienia w trybie wartości pozycji.</small>
+    </details>
+    {% endif %}
     {% if p.propozycja_id and not p.zapamietane %}<p class="male-litery" style="margin:6px 0 0">Propozycja: <b>{{ p.propozycja_nazwa }}</b></p>{% endif %}
     <div class="siatka3 mt">
       <div><label class="etykieta" for="pr-{{ p.nr }}">Produkt w magazynie</label>
         <select class="pole" id="pr-{{ p.nr }}" name="produkt_{{ p.nr }}" required data-podpowiedzi>
-          <option value="" {{ '' if p.zapamietane else 'selected' }} disabled>– wybierz –</option>
-          <option value="pomin">pomiń tę pozycję</option>
+          <option value="" {{ '' if wybrany else 'selected' }} disabled>– wybierz –</option>
+          <option value="pomin" {{ 'selected' if wybrany=='pomin' else '' }}>pomiń tę pozycję</option>
           {% if p.propozycja_id and not p.zapamietane %}<option value="{{ p.propozycja_id }}">Propozycja: {{ p.propozycja_nazwa }}</option>{% endif %}
-          {% for pr in produkty %}<option value="{{ pr.id }}" {{ 'selected' if p.zapamietane and pr.id == p.propozycja_id else '' }}>{{ pr.nazwa }} ({{ pr.jednostka }})</option>{% endfor %}
+          {% for pr in produkty %}<option value="{{ pr.id }}" {{ 'selected' if wybrany==(pr.id|string) else '' }}>{{ pr.nazwa }} ({{ pr.jednostka }})</option>{% endfor %}
         </select></div>
-      <div><label class="etykieta" for="pp-{{ p.nr }}">Przelicznik</label><input class="pole kwota" id="pp-{{ p.nr }}" name="przelicznik_{{ p.nr }}" inputmode="decimal" value="{{ p.przelicznik|ilosc }}"></div>
-      <div><label class="wybor-pola" style="margin-top:28px"><input type="checkbox" name="zapamietaj_{{ p.nr }}" value="1" {{ 'checked' if p.zapamietane else '' }}> Zapamiętaj dla tego dostawcy</label></div>
+      <div><label class="etykieta" for="pp-{{ p.nr }}">Przelicznik</label><input class="pole kwota" id="pp-{{ p.nr }}" name="przelicznik_{{ p.nr }}" inputmode="decimal" value="{{ formularz.get('przelicznik_' ~ p.nr, p.przelicznik|ilosc) }}"></div>
+      <div><label class="wybor-pola" style="margin-top:28px"><input type="checkbox" name="zapamietaj_{{ p.nr }}" value="1" {{ 'checked' if formularz.get('zapamietaj_' ~ p.nr, p.zapamietane if not formularz else False) else '' }}> Zapamiętaj dla tego dostawcy</label></div>
     </div>
+    {% if f.korekta %}
+    <div class="siatka3 mt">
+    <div><label class="etykieta">Partia pierwotna</label><select class="pole" name="partia_id_{{ p.nr }}"><option value="">Bez zmiany magazynowej</option>{% for b in partie_korekty %}<option value="{{ b.id }}">#{{ b.id }} · {{ b.nazwa }} · dokument #{{ b.dokument_id }} · zostało {{ b.pozostalo|ilosc }} · cena {{ b.cena_brutto|zl }}</option>{% endfor %}</select></div>
+    <div><label class="etykieta">Fizyczna zmiana ilości</label><input class="pole" name="zmiana_ilosci_{{ p.nr }}" inputmode="decimal" value="0"></div>
+    <div><label class="etykieta">Cena jednostkowa brutto po korekcie</label><input class="pole" name="cena_po_{{ p.nr }}" inputmode="decimal" placeholder="puste: bez zmiany ceny"></div>
+    </div>
+    {% endif %}
   </div>
   {% endfor %}
 </section>
+{% if f.korekta %}<label class="wybor-pola"><input type="checkbox" name="uzgodniono" value="1" required> Potwierdzam powiązanie i skutki korekty: pełną zmianę kosztu oraz jawnie wpisane zmiany partii. Historyczne koszty wykonanych wizyt pozostają bez zmian.</label>{% endif %}
 <div class="para-przyciskow">
   <button class="btn drugi" name="anuluj" value="1" formnovalidate>Anuluj</button>
-  {% if not przyjeta %}<button class="btn glowny duzy" data-potwierdz-przycisk="Przyjąć fakturę na stan i dopisać koszt?">{{ ikona('ok', 20, 2.5) }} Przyjmij</button>{% endif %}
+  {% if not przyjeta or not przyjeta.magazyn_przyjety %}<button class="btn glowny duzy" data-potwierdz-przycisk="Potwierdzasz wskazany koszt i zmiany magazynowe?">{{ ikona('ok', 20, 2.5) }} Zatwierdź</button>{% endif %}
 </div>
 </form>
 <p class="male-litery wyciszone mt"><a class="link" href="/magazyn/nowy" target="_blank">Dodaj brakujący produkt</a> w nowej karcie, a potem odśwież tę stronę.</p>
+<script src="/statyczne/faktura-weryfikacja.js" defer></script>
 {% endblock %}

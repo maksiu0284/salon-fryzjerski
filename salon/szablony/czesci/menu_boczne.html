@@ -16,7 +16,8 @@
   {% for adres, ik, nazwa, widoczne in pozycje if widoczne %}
   <a class="lm{{ ' akt' if sciezka.startswith(adres) else '' }}" href="{{ adres }}">{{ ikona(ik, 21) }}<span>{{ nazwa }}</span></a>
   {% endfor %}
-  <div class="lstopka">
+  <form method="post" action="/wyloguj" style="margin-top:auto;padding:8px"><button class="btn drugi szeroki male" title="Wyloguj i zablokuj dostęp">{{ ikona('tarcza', 17) }} Blokuj</button></form>
+  <div class="lstopka" style="margin-top:0">
     <span class="awatar kolor-{{ uzytkownik.kolor }}" style="width:38px;height:38px;font-size:14px">{{ uzytkownik.nazwa|bez_przypisku|inicjaly }}</span>
     <div><b>{{ uzytkownik.nazwa|bez_przypisku }}</b>
       <form method="post" action="/wyloguj"><small>{{ 'Właścicielka' if uzytkownik.czy_wlasciciel else 'Fryzjerka' }} · <button class="link" style="padding:0;font-size:13px">Wyloguj</button></small></form></div>

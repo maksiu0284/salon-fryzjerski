@@ -123,7 +123,7 @@ def raport_miesiaca(r: dict, salon: str, zamkniecie: dict | None = None) -> byte
     d.tytul_dokumentu(f"Podsumowanie miesiąca – {r['Nazwa miesiąca']}", f"Okres {data_pl(r['Od'])} – {data_pl(r['Do'])}. {stan}.")
     d.set_fill_color(*TLO)
     d.set_font("Roboto", "B", 10)
-    d.multi_cell(0, 5.5, f"Tryb VAT: {r['Tryb VAT']}\nProwizja od sprzedaży: {r['Metoda prowizji od sprzedaży']}.",
+    d.multi_cell(0, 5.5, f"Model rozliczeń: {r['Tryb VAT']}\nProwizja od sprzedaży: {r['Metoda prowizji od sprzedaży']}.",
                  fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     d.ln(2)
     s = r["Salon"]
@@ -133,7 +133,7 @@ def raport_miesiaca(r: dict, salon: str, zamkniecie: dict | None = None) -> byte
     d.para("Przychód razem", zl(s["Przychód brutto"]), True)
     for k in ("Wynagrodzenia razem", "Zakupy materiałów (faktury)", "Koszty stałe"):
         d.para(k, zl(s[k]))
-    d.para("Zysk", zl(s["Zysk netto"]), True)
+    d.para("Zysk", zl(s["Wynik salonu"]), True)
     d.para("Rentowność", f"{s['Rentowność (%)']} %".replace(".", ","))
     d.para("Liczba wizyt (w tym anonimowe)", f"{s['Liczba wizyt']} ({s['Wizyty anonimowe']})")
     d.para("Godziny pracy", f"{s['Godziny pracy']} h".replace(".", ","))
@@ -145,11 +145,16 @@ def raport_miesiaca(r: dict, salon: str, zamkniecie: dict | None = None) -> byte
     for k, v in r["Płatności"].items():
         d.para("BLIK" if k == "Blik" else k, zl(v))
     d.sekcja("Wynagrodzenia")
-    d.tabela(["Pracownik", "Wizyty", "Obrót", "Podstawa", "Prowizja", "Dodatki", "Potrącenia", "Do wypłaty"],
+    d.tabela(["Pracownik", "Wizyty", "Obrót", "Podstawa", "Prowizja", "Dodatki", "Potrącenia", "Pensja należna"],
              [[p["Fryzjer"].replace(" (Właściciel)", ""), str(p["Liczba wizyt"]), zl(p["Łączny obrót"]), zl(p["Podstawa"]),
                zl(p["Prowizja razem"]), zl(p["Dodatki"]), zl(p["Potrącenia"]), zl(p["Do wypłaty"])]
               for p in r["Pracownicy"]],
              [26, 9, 15, 14, 14, 13, 14, 16], {1, 2, 3, 4, 5, 6, 7}, 8.5)
+    if any("Zaliczki" in p for p in r["Pracownicy"]):
+        d.sekcja("Rozrachunki na moment wygenerowania raportu")
+        d.tabela(["Pracownik","Pensja","Zaliczki","Wypłacono","Pozostało"],
+                 [[p["Fryzjer"],zl(p["Należna pensja"]),zl(p["Zaliczki"]),zl(p["Wypłacono"]),zl(p["Pozostało do wypłaty"])]
+                  for p in r["Pracownicy"]], [38,20,20,20,23], {1,2,3,4},8.5)
     if r["Koszty stałe wg kategorii"]:
         d.sekcja("Koszty wg kategorii")
         for k, v in r["Koszty stałe wg kategorii"].items():
@@ -158,7 +163,7 @@ def raport_miesiaca(r: dict, salon: str, zamkniecie: dict | None = None) -> byte
         d.sekcja("Opłacalność usług")
         d.tabela(["Usługa", "Liczba", "Przychód", "Materiały", "Zysk pełny", "Zysk / h"],
                  [[u["Usługa"], str(u["Liczba wykonań"]), zl(u["Przychód"]), zl(u["Koszt materiałów"]),
-                   zl(u["Zysk pełny"]), zl(u["Zysk salonu / h"])] for u in r["Usługi"][:40]],
+                   zl(u["Zysk pełny"]), zl(u["Zysk salonu / h"])] for u in r["Usługi"]],
                  [34, 9, 14, 14, 14, 13], {1, 2, 3, 4, 5}, 8.5)
     d.sekcja("Metoda wyliczenia")
     d.akapit(r["Metoda"], 9)

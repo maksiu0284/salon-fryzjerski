@@ -4,7 +4,7 @@
 {% block tresc %}
 <section class="sekcja" style="max-width:520px;margin:0 auto">
   <h2>{{ ikona('tarcza', 20) }} Potwierdź hasłem</h2>
-  <p class="male-litery wyciszone">Finanse, podsumowania miesięcy, magazyn i KSeF, grafik, kadra i cennik, RODO, ustawienia, bezpieczeństwo i kopie zapasowe są dostępne po wpisaniu hasła administratora. Tryb pozostanie włączony przez 30 minut. Ekrany administracji są przygotowane głównie pod laptopa.</p>
+  <p class="male-litery wyciszone">Finanse, magazyn, grafik, kadra, cennik, RODO i ustawienia wymagają hasła administratora. Blokada nastąpi po {{ ustawienia.admin_bezczynnosc or 5 }} min bezczynności lub po 30 min od wpisania hasła.</p>
   <form method="post" action="/tryb-administratora">
     <input type="hidden" name="powrot" value="{{ powrot }}">
     <label class="etykieta" for="haslo-admina">Hasło administratora</label>

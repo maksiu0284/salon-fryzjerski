@@ -80,7 +80,8 @@ async def dodaj_koszt(request: Request, conn=Depends(baza)):
     miesiac = (data_iso(f.get("data")) or dzisiaj().isoformat())[:7]
     try:
         koszty.dodaj_koszt(conn, f.get("data", ""), f.get("kategoria", ""), f.get("opis", ""), f.get("kwota"),
-                           uzytkownik["nazwa"], liczba(f.get("stawka_vat"), 23.0), f.get("kwota_netto") or None)
+                           uzytkownik["nazwa"], faktura=bool(f.get("faktura")),numer=f.get("numer",""),
+                           wystawca=f.get("wystawca",""),numer_ksef=f.get("numer_ksef",""))
         komunikat(request, "Dodano koszt.")
         if rozliczenia.zamkniecie(conn, miesiac):
             komunikat(request, "Ten miesiąc jest już podsumowany – przelicz go ponownie, aby uwzględnić koszt.", "info")

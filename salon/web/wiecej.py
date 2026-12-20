@@ -1,15 +1,19 @@
 import csv
 import io
 import re
+import uuid
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse, Response
 
 from ..baza import ustawienia, wiersze
-from ..logika import pdf as dokumenty, rozliczenia, wizyty
+from ..baza import zapisz_ustawienie
+from ..wydania import nowsza
+import time
+from ..logika import pdf as dokumenty, rozliczenia, wizyty, wynagrodzenia
 from ..logika.pracownicy import lista_pracownikow
 from ..logika.zdjecia import sciezka_zdjecia
-from ..narzedzia import dzisiaj, nazwa_miesiaca, poprzedni_miesiac
+from ..narzedzia import dzisiaj, nazwa_miesiaca, poprzedni_miesiac, zakres_miesiaca
 from .wspolne import baza, formularz, komunikat, pdf, pobranie, przekieruj, strona, wymagaj
 
 trasy = APIRouter()
@@ -20,7 +24,9 @@ MENU = [
     ("/grafik", "kal", "Grafik", "Godziny pracy i dni wolne", True),
     ("/kadra", "lud", "Kadra i cennik", "Pracownicy, PIN, stawki, usługi", True),
     ("/rodo", "tarcza", "RODO", "Klauzula, zgody do podpisu, nieaktywni klienci", True),
-    ("/ustawienia", "olowek", "Ustawienia salonu", "Godziny, VAT, prowizje, SMS (tryb administratora)", True),
+    ("/ustawienia", "olowek", "Ustawienia salonu", "Godziny, prowizje, SMS (tryb administratora)", True),
+    ("/pomoc", "rach", "Pomoc i instrukcje", "Brutto, miesięczne pensje, dostawy i faktury", False),
+    ("/uzgodnienie", "tarcza", "Uzgodnienie aktualizacji", "Decyzje dotyczące historycznych danych", True),
     ("/bezpieczenstwo", "tarcza", "Bezpieczeństwo i dostęp", "Hasło, kod odzyskiwania, HTTPS, logowania", True),
     ("/kopie", "dol", "Kopie zapasowe", "Harmonogram, ręczna kopia, przywracanie", True),
 ]
@@ -33,6 +39,10 @@ async def wiecej(request: Request, conn=Depends(baza)):
     kontekst = {"uzytkownik": uzytkownik, "motywy": MOTYWY, "menu": MENU,
                 "admin_zostalo": uzytkownik["admin_zostalo"]}
     if uzytkownik["admin"]:
+        u = ustawienia(conn)
+        v = u.get("najnowsze_wydanie", "")
+        if u.get("szukaj_wydan") == "1" and nowsza(v) and time.time() >= float(u.get("odloz_wydanie", "0")):
+            kontekst["nowe_wydanie"] = v
         biezacy = dzisiaj().isoformat()[:7]
         kontekst.update({
             "biezacy": biezacy, "poprzedni": poprzedni_miesiac(dzisiaj()),
@@ -41,6 +51,17 @@ async def wiecej(request: Request, conn=Depends(baza)):
             "zamkniecia": rozliczenia.lista_zamkniec(conn)[:12],
         })
     return strona(request, "wiecej.html", conn, kontekst)
+
+
+@trasy.post("/wydania")
+async def wydania(request: Request, conn=Depends(baza)):
+    wymagaj(request, conn, wlascicielka=True)
+    akcja = (await formularz(request)).get("akcja")
+    if akcja == "pozniej":
+        zapisz_ustawienie(conn, "odloz_wydanie", str(time.time() + 86400))
+    elif akcja in ("0", "1"):
+        zapisz_ustawienie(conn, "szukaj_wydan", akcja)
+    return przekieruj("/wiecej")
 
 
 @trasy.post("/motyw")
@@ -82,6 +103,9 @@ async def raport_pdf(miesiac: str, request: Request, conn=Depends(baza)):
     if not MIESIAC.match(miesiac):
         return przekieruj("/wiecej")
     z = rozliczenia.zamkniecie(conn, miesiac)
+    if z and z["nieaktualne"]:
+        komunikat(request,"Raport jest nieaktualny. Przelicz go przed eksportem.","blad")
+        return przekieruj(f"/miesiac/{miesiac}")
     raport = z["raport"] if z and z.get("raport") else rozliczenia.raport_miesiaca(conn, miesiac)
     salon = ustawienia(conn).get("nazwa_salonu", "Salon")
     return pdf(dokumenty.raport_miesiaca(raport, salon, z), f"podsumowanie_{miesiac}.pdf")
@@ -93,6 +117,9 @@ async def raport_csv(miesiac: str, request: Request, conn=Depends(baza)):
     if not MIESIAC.match(miesiac):
         return przekieruj("/wiecej")
     z = rozliczenia.zamkniecie(conn, miesiac)
+    if z and z["nieaktualne"]:
+        komunikat(request,"Raport jest nieaktualny. Przelicz go przed eksportem.","blad")
+        return przekieruj(f"/miesiac/{miesiac}")
     raport = z["raport"] if z and z.get("raport") else rozliczenia.raport_miesiaca(conn, miesiac)
     return pobranie(csv_raportu(raport), f"podsumowanie_{miesiac}.csv", "text/csv; charset=utf-8")
 
@@ -101,7 +128,7 @@ def csv_raportu(r: dict) -> bytes:
     bufor = io.StringIO()
     zapis = csv.writer(bufor, delimiter=";")
     zapis.writerow(["Podsumowanie", r["Nazwa miesiąca"]])
-    zapis.writerow(["Tryb VAT", r["Tryb VAT"]])
+    zapis.writerow(["Model rozliczeń", r["Tryb VAT"]])
     zapis.writerow(["Prowizja od sprzedaży", r["Metoda prowizji od sprzedaży"]])
     zapis.writerow([])
     zapis.writerow(["Salon", "Wartość"])
@@ -113,7 +140,7 @@ def csv_raportu(r: dict) -> bytes:
         zapis.writerow([k, str(v).replace(".", ",")])
     zapis.writerow([])
     kolumny = ["Fryzjer", "Liczba wizyt", "Łączny obrót", "Podstawa", "Prowizja razem", "Dodatki", "Potrącenia",
-               "Do wypłaty"]
+               "Należna pensja", "Zaliczki", "Wypłacono", "Pozostało do wypłaty"]
     zapis.writerow(kolumny)
     for p in r["Pracownicy"]:
         zapis.writerow([str(p.get(k, "")).replace(".", ",") if k != "Fryzjer" else p[k] for k in kolumny])
@@ -136,7 +163,52 @@ async def raport_miesiaca(miesiac: str, request: Request, conn=Depends(baza)):
         "uzytkownik": uzytkownik, "miesiac": miesiac, "z": z, "r": raport, "skladniki": skladniki,
         "zespol": lista_pracownikow(conn), "biezacy": dzisiaj().isoformat()[:7],
         "stan": rozliczenia.stan_przycisku_zamkniecia(conn), "zamkniety": wizyty.czy_miesiac_zamkniety(conn, miesiac),
+        "rozrachunki": rozliczenia.rozliczenie_pracownikow(conn, *zakres_miesiaca(miesiac), miesiac),
+        "formularz_id": str(uuid.uuid4()), "dzis":dzisiaj().isoformat(),
     })
+
+
+@trasy.get("/pomoc")
+async def pomoc(request: Request, conn=Depends(baza)):
+    u = wymagaj(request,conn)
+    return strona(request,"pomoc.html",conn,{"uzytkownik":u})
+
+
+@trasy.get("/miesiac/{miesiac}/wersje")
+async def wersje(miesiac: str, request: Request, conn=Depends(baza)):
+    wymagaj(request,conn,wlascicielka=True)
+    wynagrodzenia.miesiac_poprawny(miesiac)
+    import json
+    rows = wiersze(conn,"SELECT * FROM raporty_wersje WHERE miesiac=? ORDER BY wersja", (miesiac,))
+    return pobranie(json.dumps(rows,ensure_ascii=False,indent=2).encode("utf-8"),
+                    f"archiwum-raportow-{miesiac}.json","application/json")
+
+
+@trasy.post("/miesiac/{miesiac}/wyplata")
+async def wyplata(miesiac: str, request: Request, conn=Depends(baza)):
+    u = wymagaj(request,conn,wlascicielka=True)
+    f = await formularz(request)
+    try:
+        wynagrodzenia.miesiac_poprawny(miesiac)
+        wynagrodzenia.wyplac_pozostale(conn,int(f.get("pracownik_id") or 0),miesiac,u["nazwa"])
+        komunikat(request,"Zapisano wypłatę. Koszt wynagrodzenia nie zmienił się.")
+    except ValueError as e:
+        komunikat(request,str(e),"blad")
+    return przekieruj(f"/miesiac/{miesiac}")
+
+
+@trasy.post("/miesiac/{miesiac}/podstawa")
+async def podstawa(miesiac: str, request: Request, conn=Depends(baza)):
+    u = wymagaj(request,conn,wlascicielka=True)
+    f = await formularz(request)
+    try:
+        from ..narzedzia import liczba
+        wynagrodzenia.korekta_podstawy(conn,int(f.get("pracownik_id") or 0),miesiac,
+                                     liczba(f.get("kwota")),f.get("powod"),u["nazwa"])
+        komunikat(request,"Zmieniono podstawę tylko za wskazany miesiąc.")
+    except ValueError as e:
+        komunikat(request,str(e),"blad")
+    return przekieruj(f"/miesiac/{miesiac}")
 
 
 @trasy.post("/miesiac/{miesiac}/skladnik")
@@ -150,8 +222,9 @@ async def dodaj_skladnik(miesiac: str, request: Request, conn=Depends(baza)):
             rozliczenia.usun_skladnik(conn, int(f["usun"]), uzytkownik["nazwa"])
             komunikat(request, "Usunięto składnik wynagrodzenia.")
         else:
-            rozliczenia.dodaj_skladnik(conn, miesiac, int(f.get("pracownik_id") or 0), f.get("typ", ""),
-                                       f.get("opis", ""), f.get("kwota"), uzytkownik["nazwa"])
+            wynagrodzenia.dodaj_skladnik(conn,int(f.get("pracownik_id") or 0),miesiac,f.get("typ",""),
+                                        f.get("kwota"),f.get("opis",""),uzytkownik["nazwa"],
+                                        formularz_id=f.get("formularz_id") or None,data_platnosci=f.get("data_platnosci"))
             komunikat(request, f"Dodano: {f.get('typ', '').lower()}.")
         if wizyty.czy_miesiac_zamkniety(conn, miesiac):
             komunikat(request, "Miesiąc był już podsumowany – użyj przycisku Przelicz ponownie, aby uwzględnić zmianę.",

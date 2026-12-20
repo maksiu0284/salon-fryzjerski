@@ -13,6 +13,19 @@
 </section>
 
 {% if uzytkownik.admin %}
+<section class="sekcja">
+  <h2>Aktualizacje programu</h2>
+  {% if nowe_wydanie %}
+  <p>Dostępna wersja {{ nowe_wydanie }}. Przed aktualizacją zatrzymaj serwer i zachowaj kopię danych.</p>
+  <a class="btn glowny" target="_blank" rel="noreferrer" href="https://github.com/maksiu0284/salon-fryzjerski/releases/tag/v{{ nowe_wydanie }}">Zobacz zmiany i pobierz</a>
+  <form method="post" action="/wydania"><button class="btn" name="akcja" value="pozniej">Przypomnij jutro</button></form>
+  {% endif %}
+  <p class="male-litery">Opcjonalne sprawdzanie na GitHubie raz na dobę. Bez danych salonu, bez automatycznej instalacji.</p>
+  <form method="post" action="/wydania">
+  {% if ustawienia.szukaj_wydan == '1' %}<button class="btn" name="akcja" value="0">Wyłącz sprawdzanie</button>
+  {% else %}<button class="btn" name="akcja" value="1">Włącz sprawdzanie</button>{% endif %}
+  </form>
+</section>
 <section class="sekcja"><h2>{{ ikona('rach', 20) }} Podsumowanie miesiąca</h2>
   {% if zamkniecie_biezacego %}
     <p class="male-litery">{{ biezacy|miesiac }} jest podsumowany ({{ zamkniecie_biezacego.data_zamkniecia[:16] }}, {{ zamkniecie_biezacego.sposob|lower }}, wersja {{ zamkniecie_biezacego.wersja }}).</p>
@@ -60,7 +73,7 @@
       <label class="etykieta" for="haslo-admina" style="margin-top:0">Hasło administratora</label>
       <input class="pole" id="haslo-admina" type="password" name="haslo" autocomplete="current-password" required>
       <p class="male-litery wyciszone mt">Finanse, podsumowania, magazyn i KSeF, grafik, kadra i cennik, RODO, ustawienia, bezpieczeństwo i kopie zapasowe.</p>
-      <button class="btn drugi szeroki mt">Włącz na 30 minut</button>
+      <button class="btn drugi szeroki mt">Włącz na maks. 30 minut</button>
     </form>
   {% endif %}
 </section>

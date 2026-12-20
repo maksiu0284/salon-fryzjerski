@@ -15,12 +15,12 @@
 <script src="/statyczne/htmx.min.js?v={{ WERSJA }}" defer></script>
 <script src="/statyczne/aplikacja.js?v={{ WERSJA }}" defer></script>
 </head>
-<body class="{% block klasa_body %}{% endblock %}" data-wylogowanie="{{ ustawienia.auto_wylogowanie_min if uzytkownik else 0 }}">
+<body class="{% block klasa_body %}{% endblock %}" {% if uzytkownik %}data-sesja="{{ uzytkownik.sesja_sekundy }}" data-admin="{{ uzytkownik.admin_sekundy }}"{% endif %}>
 {% block cala %}
 <div class="uklad">
   {% if uzytkownik %}{% include "czesci/menu_boczne.html" %}{% endif %}
   <div class="glowna">
-    {% if uzytkownik and uzytkownik.admin %}<div class="pasek-admina" role="status"><span>{{ ikona('tarcza', 16) }} Tryb administratora · zostało {{ uzytkownik.admin_zostalo }} min</span>
+    {% if uzytkownik and uzytkownik.admin %}<div class="pasek-admina" role="status"><span>{{ ikona('tarcza', 16) }} Blokada za <b id="licznik-admina">{{ uzytkownik.admin_zostalo }} min</b></span>
       <form method="post" action="/tryb-administratora/wylacz"><button class="btn male">Zakończ</button></form></div>{% endif %}
     <header class="gora">{% block gora %}<h1>{{ ustawienia.nazwa_salonu }}</h1>{% endblock %}</header>
     {% block przed_trescia %}{% endblock %}

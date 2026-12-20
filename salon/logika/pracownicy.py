@@ -50,6 +50,8 @@ def dodaj_pracownika(conn, nazwa: str, pin: str, kto: str, czy_wlasciciel: bool 
              liczba(prowizja_damskie), liczba(prowizja_meskie), liczba(prowizja_sprzedaz), kolejnosc, teraz_tekst()),
         )
         zapisz_historie(conn, kto, "pracownik", kursor.lastrowid, "Dodano pracownika", {"nazwa": nazwa})
+        from .wynagrodzenia import zapisz_stawki
+        zapisz_stawki(conn,kursor.lastrowid,"0001-01",podstawa,prowizja_damskie,prowizja_meskie,prowizja_sprzedaz,kto)
         return kursor.lastrowid
 
 
@@ -61,6 +63,9 @@ def zmien_stawki(conn, pracownik_id: int, podstawa, prowizja_damskie, prowizja_m
     if liczba(podstawa) < 0:
         raise BladDanych("Podstawa nie może być ujemna.")
     with transakcja(conn):
+        from .wynagrodzenia import zapisz_stawki, nastepny_miesiac
+        zapisz_stawki(conn, int(pracownik_id), nastepny_miesiac(), podstawa, prowizja_damskie,
+                       prowizja_meskie, prowizja_sprzedaz, kto)
         conn.execute(
             "UPDATE pracownicy SET podstawa = ?, prowizja_damskie = ?, prowizja_meskie = ?, prowizja_sprzedaz = ? "
             "WHERE id = ?",
@@ -109,11 +114,13 @@ def usun_pracownika(conn, pracownik_id: int, kto: str) -> str:
             for t in ("wizyty", "rezerwacje", "skladniki_wynagrodzen")
         )
         if ma_dane:
-            conn.execute("UPDATE pracownicy SET aktywny = 0, pin = NULL WHERE id = ?", (p["id"],))
+            conn.execute("UPDATE pracownicy SET aktywny = 0, pin = NULL, nieaktywny_od=? WHERE id = ?", (teraz_tekst()[:10],p["id"]))
             conn.execute("DELETE FROM grafik WHERE pracownik_id = ? AND data >= date('now')", (p["id"],))
             komunikat = "Pracownik ma historię wizyt – konto zostało wyłączone, historia zostaje w raportach."
         else:
             conn.execute("DELETE FROM grafik WHERE pracownik_id = ?", (p["id"],))
+            conn.execute("DELETE FROM stawki_historia WHERE pracownik_id=?", (p["id"],))
+            conn.execute("DELETE FROM podstawy_korekty WHERE pracownik_id=?", (p["id"],))
             conn.execute("DELETE FROM pracownicy WHERE id = ?", (p["id"],))
             komunikat = "Pracownik usunięty."
         zapisz_historie(conn, kto, "pracownik", p["id"], "Usunięto pracownika", {"nazwa": p["nazwa"]})

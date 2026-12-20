@@ -3,10 +3,8 @@ from ..narzedzia import liczba
 
 
 def platnik_vat(conn, miesiac: str | None = None) -> bool:
-    if ustawienie(conn, "platnik_vat", "0") != "1":
-        return False
-    od = ustawienie(conn, "platnik_vat_od_miesiaca", "")
-    return not od or not miesiac or miesiac >= od
+    # Dawne pola pozostają wyłącznie dla odtworzenia historii. Nowe rozliczenia: brutto.
+    return False
 
 
 def stawka_uslug(conn) -> float:

@@ -2,6 +2,13 @@
 {% block tytul %}Bezpieczeństwo i dostęp{% endblock %}
 {% block gora %}<a class="ikona-btn tylko-telefon" href="/wiecej" aria-label="Wróć">{{ ikona('lewo') }}</a><h1>Bezpieczeństwo i dostęp</h1>{% endblock %}
 {% block tresc %}
+<form class="sekcja" method="post" action="/bezpieczenstwo/limit-admina">
+  <h2>Blokada administratora</h2>
+  <label class="etykieta">Minuty bezczynności (1–30)
+  <input class="pole" name="minuty" type="number" min="1" max="30" required value="{{ ustawienia.admin_bezczynnosc or 5 }}"></label>
+  <p class="male-litery">Po tym czasie wrócisz do zwykłego profilu. Dostęp administratora wygasa najpóźniej po 30 minutach od wpisania hasła.</p>
+  <button class="btn drugi">Zapisz limit</button>
+</form>
 <div class="siatka-laptop">
 <div>
 <section class="sekcja"><h2>{{ ikona('tarcza', 20) }} Hasło administratora</h2>
@@ -66,6 +73,9 @@
     <div>{{ nazwa }}<small><a class="link" href="{{ url }}">{{ url }}</a></small>
       <div class="wiersz mt">{% if qr %}<button class="btn drugi male" type="button" data-powieksz-qr>Powiększ</button>{% endif %}<button class="btn drugi male" type="button" data-kopiuj="{{ url }}">Kopiuj</button></div></div></div>
   {% endfor %}
+  {% if konf.tryb == 'lokalny' %}
+  <p>Po ponownym uruchomieniu dostęp będzie możliwy tylko na tym komputerze. Nie otwieraj portów zapory.</p>
+  {% else %}
   {% if karty|length > 1 or konf.adres_lan %}
   <form method="post" action="/bezpieczenstwo/adres-lan" class="mt">
     <label class="etykieta" for="s-lan">Adres komputera dla telefonów (w kodach QR)</label>
@@ -83,6 +93,7 @@
   {% endif %}
   <p class="male-litery wyciszone">Program sprawdza, czy odpowiada pod adresem sieci lokalnej. Jeśli test działa, a telefon w tej samej sieci Wi-Fi nie może się połączyć, zablokować go może zapora: w Ubuntu polecenie <code>sudo ufw allow {{ konf.port }}/tcp</code>{% if konf.tryb == 'https' %} i <code>sudo ufw allow {{ konf.port_certyfikatu }}/tcp</code>{% endif %}, w Windows – zezwolenie dla programu w Zaporze Windows (sieć prywatna). Sprawdź też, czy telefon nie jest w sieci dla gości.</p>
   <a class="btn drugi szeroki" href="/bezpieczenstwo?test=1#adresy">Sprawdź połączenie</a>
+  {% endif %}
   {% if not https and konf.tryb == 'https' %}<div class="baner mt">To okno używa połączenia bez szyfrowania. Uruchom program ponownie, aby włączyć HTTPS.</div>{% endif %}
 </section>
 </div>
