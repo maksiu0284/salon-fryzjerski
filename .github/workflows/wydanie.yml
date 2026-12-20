@@ -1,11 +1,68 @@
 name: Instalatory i szkic wydania
+run-name: Salon ${{ inputs.tag || github.ref_name }} / ${{ inputs.proba || github.event_name }}
 on:
   push:
     tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Istniejący tag wersji, np. v4.1.3'
+        required: true
+        type: string
+      proba:
+        description: 'Identyfikator skryptu Ubuntu (opcjonalny)'
+        required: false
+        type: string
+concurrency:
+  group: salon-wydanie-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
+  kontrola:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.wersja.outputs.tag }}
+      sha: ${{ steps.wersja.outputs.sha }}
+    steps:
+      - name: Sprawdź format i gałąź
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -eu
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Nieprawidłowy tag"; exit 1; }
+          [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_REF" == refs/heads/main ]] || { echo "Wybierz gałąź main"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+      - id: wersja
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$sha" == "$GITHUB_SHA" ]] || { echo "Niezgodność zdarzenia z tagiem"; exit 1; }
+          fi
+          python3 - <<'PY'
+          import ast, os, pathlib
+          tree = ast.parse(pathlib.Path('salon/__init__.py').read_text(encoding='utf8'))
+          versions = [ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
+                      and any(isinstance(t, ast.Name) and t.id == 'WERSJA' for t in n.targets)]
+          if versions != [os.environ['TAG'][1:]]:
+              raise SystemExit('WERSJA nie odpowiada tagowi')
+          PY
+          lista=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "$TAG" <<< "$lista"; then echo "Wydanie lub szkic już istnieje. Nie nadpisuję."; exit 1; fi
+          printf 'tag=%s\nsha=%s\n' "$TAG" "$sha" >> "$GITHUB_OUTPUT"
+          echo "Buduję $TAG z $sha" >> "$GITHUB_STEP_SUMMARY"
   instalatory:
+    needs: kontrola
+    env:
+      TAG: ${{ needs.kontrola.outputs.tag }}
+      COMMIT: ${{ needs.kontrola.outputs.sha }}
     strategy:
       fail-fast: false
       matrix:
@@ -14,10 +71,16 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.kontrola.outputs.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -c "from salon import WERSJA; import os; assert 'v'+WERSJA == os.environ['GITHUB_REF_NAME']"
+      - shell: bash
+        run: |
+          [[ "$(git rev-parse HEAD)" == "$COMMIT" ]] || exit 1
+          python -c "from salon import WERSJA; import os; assert 'v'+WERSJA == os.environ['TAG']"
       - run: python -m pip install -r wymagania.txt pytest httpx tzdata
       - run: python -m pytest -q
       - name: Linux
@@ -59,15 +122,19 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: zestaw-${{ runner.os }}
+          overwrite: true
           path: pakiety/SalonFryzjerski-*
           if-no-files-found: error
   szkic:
-    needs: instalatory
+    needs: [kontrola, instalatory]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.kontrola.outputs.tag }}
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           path: gotowe
@@ -76,9 +143,16 @@ jobs:
       - name: Tylko szkic, bez publikacji
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.kontrola.outputs.tag }}
+          COMMIT: ${{ needs.kontrola.outputs.sha }}
         run: |
           set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$COMMIT" ]] || { echo "Tag zmienił się"; exit 1; }
+          lista=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "$TAG" <<< "$lista"; then echo "Szkic lub wydanie już istnieje. Nie nadpisuję."; exit 1; fi
           cd gotowe
-          name="SalonFryzjerski-${GITHUB_REF_NAME#v}"
-          sha256sum "$name-Windows-x64-Setup.exe" "$name-Linux-amd64.deb" "$name-x86_64.AppImage" > SUMY-SHA256.txt
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Salon Fryzjerski ${GITHUB_REF_NAME#v}" --notes-file ../WYDANIE.md ./*
+          name="SalonFryzjerski-${TAG#v}"
+          pliki=("$name-Windows-x64-Setup.exe" "$name-Linux-amd64.deb" "$name-x86_64.AppImage")
+          for f in "${pliki[@]}"; do [[ -f "$f" && ! -L "$f" && $(stat -c %s "$f") -gt 1000000 ]] || exit 1; done
+          sha256sum "${pliki[@]}" > SUMY-SHA256.txt
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --draft --verify-tag --title "Salon Fryzjerski ${TAG#v}" --notes-file ../WYDANIE.md "${pliki[@]}" SUMY-SHA256.txt

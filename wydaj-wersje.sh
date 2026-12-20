@@ -18,9 +18,8 @@ gh repo clone "$repo" "$work/repo" -- --branch main --single-branch
 cd "$work/repo"
 git fetch --tags origin
 if git show-ref --verify --quiet "refs/tags/v$v"; then echo "Tag v$v już istnieje. Nic nie wysłano."; exit 1; fi
-if [[ "$v" == 4.1.3 && "$(git rev-parse HEAD)" != d45742c* ]]; then
-  echo "Gałąź main zmieniła się od przeglądu 4.0.1. Porównaj zmiany ręcznie."; exit 1
-fi
+test -f "$src/pakowanie/budowanie.sh"
+grep -q 'workflow_dispatch:' "$src/.github/workflows/wydanie.yml" || { echo "Brak poprawki publikacji."; exit 1; }
 git var GIT_AUTHOR_IDENT
 git var GIT_COMMITTER_IDENT
 # Zmieniamy wyłącznie świeży klon; poprzednie wydanie pozostaje w historii.
@@ -28,14 +27,15 @@ git rm -qr --ignore-unmatch -- salon testy narzedzia_dev instrukcje
 cut -c67- "$src/PLIKI.sha256" | rsync -a --files-from=- "$src/" ./
 sha256sum -c --quiet "$src/PLIKI.sha256"
 git add -A
-git diff --cached --stat
+git --no-pager diff --cached --stat
 git status --short
 echo "Sprawdź szczegóły w drugim terminalu: git -C '$work/repo' diff --cached"
 echo "UWAGA: kod, instrukcje i tag będą publiczne od razu. Tylko wydanie z instalatorami pozostanie szkicem."
 read -r -p "Aby wysłać main i tag wpisz WYSLIJ-$v: " ok
 [[ "$ok" == "WYSLIJ-$v" ]] || exit 1
-git commit -m "Salon Fryzjerski $v: instalacja, aktualizacja i panel serwera" -m "Co-authored-by: Perplexity <noreply@perplexity.ai>"
+git commit -m "Salon Fryzjerski $v: wydanie" -m "Co-authored-by: Perplexity <noreply@perplexity.ai>"
 git tag -a "v$v" -m "Salon Fryzjerski $v"
 git push --atomic origin HEAD:refs/heads/main "refs/tags/v$v"
-echo "Sprawdź budowanie: https://github.com/$repo/actions"
+echo "Wysłano kod i tag. Nie powtarzaj wysyłki."
+bash "$src/pakowanie/budowanie.sh" push "v$v" "$(git rev-parse HEAD)"
 echo "Po udanych testach i sprawdzeniu szkicu przejdź do: $src"

@@ -1,61 +1,60 @@
-# Salon Fryzjerski 4.1.3 | wydanie z Ubuntu
+# Salon Fryzjerski | publikacja z Ubuntu
 
-Ten katalog jest paczką źródłową, nie katalogiem salonu. Nie wkładaj do niego bazy, faktur, zdjęć klientów ani kopii. Skrypty nie potrzebują dostępu do danych salonu. Uruchamiaj je jako zwykły użytkownik z prawem zapisu do repozytorium maksiu0284/salon-fryzjerski.
+Jeden zestaw instalatorów służy do aktualizacji i do instalacji od zera. Nie umieszczaj danych salonu w katalogu źródeł. Wszystkie komendy uruchamiaj jako zwykły użytkownik. Wymagane uprawnienia do zapisu kodu, zmian workflows, uruchamiania Actions i zarządzania wydaniami.
 
-## Przygotowanie
+## Jednorazowo: poprawka dla istniejącego v4.1.3
 
-Najpierw wykonaj testy na lokalnych komputerach według WYNIKI-4.1.3.md. Oprogramowanie dla nowych salonów i aktualizacja to te same instalatory. Nie wysyłaj oddzielnego wydania 4.1.2. Jeśli main nie odpowiada już d45742c, skrypt zatrzyma się zamiast nadpisywać późniejsze zmiany.
-
-Pobierz ZIP źródeł do Pobranych. Otwórz terminal w katalogu zawierającym ZIP. Użyj Ubuntu z Pythonem 3.10 lub nowszym, najlepiej 3.12. Włącz GitHub Actions w repozytorium, jeśli są wyłączone. Wymagany GitHub CLI z obsługą gh release edit --latest. Nie wklejaj nikomu kodów logowania.
+Zapisz załącznik jako Salon-Publikacja-413.zip w Pobranych. Wykonaj w terminalu:
 
 ```bash
-sudo apt update
 sudo apt install -y git gh unzip rsync python3-venv python3-tk
-gh auth status || gh auth login --hostname github.com --git-protocol https --web
+gh auth status -h github.com || gh auth login -h github.com -p https --web -s workflow
 gh auth setup-git
-git var GIT_AUTHOR_IDENT
 mkdir -p "$HOME/Projekty"
-KATALOG=$(mktemp -d "$HOME/Projekty/salon-4.1.3-XXXXXXXX")
-unzip -q salon-fryzjerski-4.1.3-zrodla.zip -d "$KATALOG"
-cd "$KATALOG/salon-fryzjerski-4.1.3"
-pwd
+D=$(mktemp -d "$HOME/Projekty/salon-poprawka-XXXXXXXX")
+unzip -q "$HOME/Pobrane/Salon-Publikacja-413.zip" -d "$D" && cd "$D/naprawa413" && pwd && bash wdroz.sh
 ```
 
-Jeśli Git nie zna autora, ustaw własną nazwę i adres e-mail w konfiguracji Git. Przy błędzie uprawnień do .github/workflows, użyj `gh auth refresh -h github.com -s workflow` na swoim komputerze. Nie ponawiaj wysyłki, gdy tag jest już na GitHubie.
+Zapisz ścieżkę wyświetloną przez pwd. Skrypt sprawdza dokładny obiekt tagu, commit 7dff8cc, stan main i sumy plików. POPRAW-413 wysyła na main tylko pięć plików związanych z wydawaniem. Nie tworzy tagu, nie zmienia salonu, nie publikuje instalatorów. Nie ponawiaj pierwotnej wysyłki 4.1.3. Jeśli nie masz uprawnienia workflow, wykonaj `gh auth refresh -h github.com -s workflow` przy logowaniu przez przeglądarkę. Nie przekazuj tokenów.
 
-## Testy i przygotowanie szkicu
-
-Opcjonalnie uruchom tylko testy: `bash wydaj-wersje.sh 4.1.3 --test`. Nic nie trafi na GitHub. Normalny przebieg również zawiera testy. Zapisz ścieżkę źródeł wyświetloną przez pwd.
+Z katalogu naprawa413, dopiero po udanej wysyłce:
 
 ```bash
-bash wydaj-wersje.sh 4.1.3
+bash pliki/pakowanie/budowanie.sh start v4.1.3
+bash pliki/pakowanie/budowanie.sh status v4.1.3
 ```
 
-Skrypt porównuje paczkę z listą kontrolną i tworzy osobny katalog w HOME. Sprawdza, czy main odpowiada sprawdzonemu wydaniu d45742c. W świeżym klonie zastępuje katalogi aplikacji, instrukcji, testów i narzędzi. Obejrzyj listę zmian, w tym usuwane stare instrukcje i wszystkie grafiki. Nie zatwierdzaj nieoczekiwanych plików. Brak danych prywatnych trzeba ocenić również ręcznie.
+Uruchomienie może nie być od razu widoczne po zmianie workflow. Jeśli GitHub jeszcze nie rozpoznaje workflow_dispatch, najpierw sprawdź status. Nie powtarzaj startu aktywnego zadania. Alternatywnie: https://github.com/maksiu0284/salon-fryzjerski/actions/workflows/wydanie.yml → Run workflow → gałąź main, tag v4.1.3, pole proba puste. Wybierz tylko jedną metodę.
 
-Wpisanie WYSLIJ-4.1.3 wysyła publiczny kod i tag v4.1.3, a nie gotowe lokalne instalatory. GitHub Actions buduje instalatory od nowa. Kod jest publiczny od razu, a linki do pobrania w README zadziałają po publikacji. Jeśli wysłanie nie powiedzie się, sprawdź przyczynę i stan zdalnej gałęzi, nie stosuj force push.
+Skrypt czeka na rejestrację, nie na koniec kompilacji. Dla ręcznego startu gałęzią workflow jest main, ale źródła są pobierane z tagu i przypięte do jednego commitu w obu systemach. W podsumowaniu kontroli sprawdź jego SHA. Po błędzie infrastruktury ponów nieudane zadania w Actions lub uruchom ponownie z tym samym tagiem, o ile nie ma szkicu. Przy częściowym szkicu nie kasuj automatycznie plików: sprawdź log i kompletność, skrypt nigdy nie zastąpi istniejącego wydania ani szkicu. Zmiana kodu programu wymaga nowej wersji.
+
+## Odbiór szkicu i publikacja
+
+Po sukcesie kontroli, obu kompilacji i zadania szkic przejdź w terminalu do podkatalogu pliki paczki poprawki. W przyszłych wydaniach zamiast tego użyj głównego katalogu aktualnych źródeł.
 
 ```bash
-gh run list -R maksiu0284/salon-fryzjerski --workflow wydanie.yml --limit 3
-gh release view v4.1.3 -R maksiu0284/salon-fryzjerski
+cd pliki
+bash opublikuj-wersje.sh 4.1.3 --test
 ```
 
-Po błędzie budowania przeczytaj logi w https://github.com/maksiu0284/salon-fryzjerski/actions. Nie uruchamiaj drugiego kroku, dopóki nie powstanie szkic. W razie awarii infrastruktury ponów nieudane zadania w Actions. Zmiana kodu po wysłaniu tagu wymaga nowego numeru wydania, nie przesuwaj tagu.
+Skrypt pobierze pliki do nowego folderu w HOME i zweryfikuje trzy sumy SHA256. Nie porównuj ich z innymi kompilacjami. Przetestuj instalację, aktualizację kopii bazy, zamknięcie, ponowny start, blokadę administratora, autostart, telefon i reinstalację na obu systemach. Nie używaj jedynej kopii danych. Sumy nie są podpisem wydawcy.
 
-## Odbiór i publikacja
-
-W katalogu rozpakowanych źródeł uruchom:
+Dopiero po odbiorze uruchom w tym samym katalogu polecenie wypisane przez skrypt, z rzeczywistą ścieżką do przetestowanego folderu w miejscu XXXXXXXX:
 
 ```bash
-bash opublikuj-wersje.sh 4.1.3
+bash opublikuj-wersje.sh 4.1.3 --publikuj "$HOME/salon-odbior-4.1.3-XXXXXXXX"
 ```
 
-Skrypt pobierze szkic do nowego folderu, sprawdzi trzy sumy i zatrzyma się przed publikacją. Sprawdź pliki z tego folderu, nie wcześniejsze lokalne kompilacje. Sprawdź na Windows i Ubuntu: nowy salon, zamknięcie, ponowny start, aktualizację kopii, działanie telefonu, skróty i autostart. Po odinstalowaniu sprawdź zachowanie danych. Nigdy nie testuj na jedynej bazie.
+Skrypt pobiera zestaw ponownie i sprawdza zgodność sum z testowanym zestawem. Dopiero PUBLIKUJ-4.1.3 udostępnia szkic jako najnowsze wydanie. Poprzednie wydania pozostają bez zmian.
 
-Wpisanie PUBLIKUJ-4.1.3 udostępnia wydanie i zmienia tytuł 4.0.1 na archiwalny. Jeśli tylko zmiana nazwy starej wersji się nie powiedzie, po potwierdzeniu publikacji nowej wykonaj osobno:
+## Przyszłe wersje, których tag jeszcze nie istnieje
+
+Korzystaj z aktualnych źródeł zawierających poprawkę, nie ze starego ZIP 4.1.3. Nowa paczka musi zawierać aktualny manifest PLIKI.sha256 utworzony przez pakowanie/zrodla.py. Poniższe polecenia wykonuj z katalogu nowej rozpakowanej paczki.
 
 ```bash
-gh release edit v4.0.1 -R maksiu0284/salon-fryzjerski --title "Salon Fryzjerski 4.0.1 (archiwalna, błędy rozliczeń, nie instalować)"
+V=$(python3 -c 'from salon import WERSJA; print(WERSJA)')
+bash wydaj-wersje.sh "$V" --test
+bash wydaj-wersje.sh "$V"
 ```
 
-Sumy paczek wytworzonych przez Actions mogą się różnić od lokalnych. Zawsze sprawdzaj według SUMY-SHA256.txt z tego samego zestawu. Sumy potwierdzają spójność, nie są podpisem wydawcy.
+Obejrzyj listę zmian i usuwanych plików, zwłaszcza instrukcje i zrzuty. W świeżym klonie zastępowane są katalogi salon, testy, narzedzia_dev i instrukcje. Nie akceptuj prywatnych danych ani nieoczekiwanych zmian. Potwierdzenie WYSLIJ-numer wysyła publicznie kod i tag. Skrypt szuka uruchomienia dla właściwego tagu i commitu. Jeśli nie znajdzie zadania, nie powtarzaj wysyłki. Użyj najpierw `bash pakowanie/budowanie.sh status "v$V"`, następnie tylko w razie potrzeby `bash pakowanie/budowanie.sh start "v$V"`. Odbiór i publikacja jak wyżej, ze zmienionym numerem wersji i bez cd pliki.
