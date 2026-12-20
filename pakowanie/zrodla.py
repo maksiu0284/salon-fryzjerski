@@ -11,7 +11,7 @@ from salon import WERSJA
 
 DIRS = {"salon", "testy", "pakowanie", ".github", "instrukcje", "narzedzia_dev"}
 FILES = {".gitignore", "uruchom_salon.py", "wymagania.txt", "pytest.ini", "LICENSE.txt",
-         "README.md", "WYDANIE.md", "WYNIKI-4.1.3.md", "PUBLIKACJA.md", "wydaj-wersje.sh", "opublikuj-wersje.sh",
+         "README.md", "WYDANIE.md", "WYNIKI-4.1.4.md", "PUBLIKACJA.md", "wydaj-wersje.sh", "opublikuj-wersje.sh",
          "AKTUALIZACJA-4.1.0.md", "AKTUALIZACJA-4.1.1.md", "WYCOFANE-4.0.1.md"}
 EXT = {".py",".js",".css",".html",".png",".md",".ttf",".webmanifest",".desktop",".lock",".sh",".yml",".iss"}
 BAD = {"kopie","zdjecia","certyfikaty","import_faktur","salon4.db","serwer.json","klucz_sesji.bin"}

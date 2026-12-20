@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 # Budowanie bez modyfikowania kodu biznesowego; użyj relokowalnego Python 3.12 x86_64.
 set -euo pipefail
+tryb="${1:-oba}"
+case "$tryb" in oba|appimage|deb) ;; *) echo "Użyj oba, appimage lub deb"; exit 2;; esac
+braki=()
+for cmd in python3 dirname uname file curl sha256sum dd rsync mkdir chmod rm cp ln sed cmp mktemp desktop-file-validate dpkg-deb; do
+    command -v "$cmd" >/dev/null || braki+=("$cmd")
+done
+if (( ${#braki[@]} )); then
+    echo "Brak narzędzi: ${braki[*]}. Ubuntu: sudo apt install python3 file curl coreutils rsync sed desktop-file-utils dpkg" >&2
+    exit 1
+fi
 SOURCE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WORK="${SALON_BUILD_DIR:-/tmp/salon-appimage-build}"
 V=$(cd "$SOURCE"; python3 -c 'from salon import WERSJA; print(WERSJA)')
@@ -9,9 +19,12 @@ OUT="${SALON_BUILD_OUT:-$SOURCE/../wydanie-$V}"
 PY="$PYTHON_PORTABLE/bin/python3.12"
 REQ="$SOURCE/pakowanie/linux/requirements-linux-x86_64.lock"
 test "$(uname -m)" = x86_64
-command -v file >/dev/null || { echo "Zainstaluj narzędzie file (pakiet systemowy)." >&2; exit 1; }
+desktop-file-validate "$SOURCE/pakowanie/linux/salon.desktop"
+"$PY" -m pip --version
 "$PY" -c 'import sys; assert sys.version_info[:2] == (3,12)'
 mkdir -p "$WORK/tools" "$WORK/wheels" "$OUT"
+APPDIR="$WORK/Salon.AppDir"
+if [[ "$tryb" != deb ]]; then
 TOOL="$WORK/tools/appimagetool.AppImage"
 if [ ! -f "$TOOL" ]; then
     curl --fail --location --retry 2 \
@@ -31,7 +44,6 @@ if ! compgen -G "$WORK/wheels/*.whl" >/dev/null; then
       --platform manylinux_2_28_x86_64 --platform manylinux2014_x86_64 \
       --python-version 312 --implementation cp --abi cp312 -r "$REQ"
 fi
-APPDIR="$WORK/Salon.AppDir"
 # Usuwa tylko katalog roboczy tego skryptu, nigdy SALON_DANE ani katalog salonu.
 test "$APPDIR" != / && test "$APPDIR" != "$HOME"
 rm -rf "$APPDIR"
@@ -64,6 +76,10 @@ ARCH=x86_64 "$WORK/tools/squashfs-root/AppRun" \
   "$APPDIR" "$OUT/SalonFryzjerski-$V-x86_64.AppImage"
 chmod +x "$OUT/SalonFryzjerski-$V-x86_64.AppImage"
 sha256sum "$OUT/SalonFryzjerski-$V-x86_64.AppImage"
+fi
+if [[ "$tryb" == appimage ]]; then exit 0; fi
+test -x "$APPDIR/AppRun"
+cmp "$SOURCE/salon/__init__.py" "$APPDIR/usr/app/salon/__init__.py" || { echo "Najpierw zbuduj AppImage tej wersji"; exit 1; }
 DEB=$(mktemp -d "$WORK/deb.XXXXXX")
 mkdir -p "$DEB"/{DEBIAN,opt,usr/bin,usr/share/applications,usr/share/pixmaps}
 cp -a "$APPDIR" "$DEB/opt/salon-fryzjerski"

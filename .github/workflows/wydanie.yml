@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Istniejący tag wersji, np. v4.1.3'
+        description: 'Istniejący tag wersji, np. v4.1.4'
         required: true
         type: string
       proba:
@@ -32,7 +32,7 @@ jobs:
           set -eu
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Nieprawidłowy tag"; exit 1; }
           [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_REF" == refs/heads/main ]] || { echo "Wybierz gałąź main"; exit 1; }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
@@ -70,11 +70,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ needs.kontrola.outputs.sha }}
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - shell: bash
@@ -83,22 +83,30 @@ jobs:
           python -c "from salon import WERSJA; import os; assert 'v'+WERSJA == os.environ['TAG']"
       - run: python -m pip install -r wymagania.txt pytest httpx tzdata
       - run: python -m pytest -q
-      - name: Linux
+      - name: Linux - zależności i okno
         if: runner.os == 'Linux'
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y xvfb xauth rsync file
+          sudo apt-get install -y xvfb xauth rsync file desktop-file-utils dpkg curl
           python -m pip install uv
           uv python install 3.12.15
           export PYTHON_PORTABLE="$(uv python find --managed-python 3.12.15 | xargs dirname | xargs dirname)"
           export SALON_BUILD_OUT="$PWD/pakiety"
           xvfb-run -a python pakowanie/proba_okna.py
-          bash pakowanie/linux/buduj-appimage.sh
+          printf 'PYTHON_PORTABLE=%s\nSALON_BUILD_OUT=%s\n' "$PYTHON_PORTABLE" "$SALON_BUILD_OUT" >> "$GITHUB_ENV"
+      - name: AppImage - budowanie i test
+        if: runner.os == 'Linux'
+        run: |
+          bash pakowanie/linux/buduj-appimage.sh appimage
           python pakowanie/linux/test_appimage.py pakiety/*.AppImage
+      - name: DEB - budowanie i test
+        if: runner.os == 'Linux'
+        run: |
+          bash pakowanie/linux/buduj-appimage.sh deb
           dpkg-deb -x pakiety/*.deb "$RUNNER_TEMP/proba"
           python pakowanie/proba_pakietu.py "$RUNNER_TEMP/proba/opt/salon-fryzjerski/AppRun"
-      - name: Windows
+      - name: EXE - budowanie
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -108,6 +116,10 @@ jobs:
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
           python pakowanie/windows/buduj.py $iscc
           if ($LASTEXITCODE) { exit 1 }
+      - name: EXE - instalacja, reinstalacja i test
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
           $exe = (Get-ChildItem pakiety\*Setup.exe).FullName
           $dest = "$env:RUNNER_TEMP\SalonTest"
           $p = Start-Process $exe -ArgumentList "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /DIR=`"$dest`"" -Wait -PassThru
@@ -119,7 +131,7 @@ jobs:
           $next = Get-Content "$dest\instalacja.txt" -Raw -ErrorAction Stop
           if (!$next -or $marker -eq $next) { throw "Reinstalacja nie zmieniła identyfikatora" }
           python pakowanie/proba_pakietu.py "$dest\Salon.exe"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: zestaw-${{ runner.os }}
           overwrite: true
@@ -131,11 +143,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: refs/tags/${{ needs.kontrola.outputs.tag }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           path: gotowe
           pattern: zestaw-*

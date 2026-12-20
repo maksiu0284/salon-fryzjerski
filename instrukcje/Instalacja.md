@@ -1,4 +1,4 @@
-# Salon Fryzjerski 4.1.3 | instalacja i aktualizacja
+# Salon Fryzjerski 4.1.4 | instalacja i aktualizacja
 
 Uruchamiaj program ze zwykłego konta użytkownika komputera. Na telefonie nie instaluj serwera.
 Nie uruchamiaj dwóch wersji programu na tych samych danych.
@@ -15,7 +15,7 @@ Nie uruchamiaj dwóch wersji programu na tych samych danych.
 ## Instalacja na komputerze
 
 - Windows 10/11 x64: uruchom Setup.exe jako zwykły użytkownik, wybierz opcjonalny skrót i otwórz program. Pakiet nie ma podpisu komercyjnego. Sprawdź pochodzenie i sumę SHA256.
-- Ubuntu lub Mint x64: otwórz plik DEB w instalatorze lub w jego katalogu wykonaj `sudo apt install ./SalonFryzjerski-4.1.3-Linux-amd64.deb`. Uruchom z menu, bez sudo.
+- Ubuntu lub Mint x64: otwórz plik DEB w instalatorze lub w jego katalogu wykonaj `sudo apt install ./SalonFryzjerski-4.1.4-Linux-amd64.deb`. Uruchom z menu, bez sudo.
 - Linux x86_64: zamiast DEB możesz wybrać AppImage. Przenieś plik w stałe miejsce, nadaj prawo uruchamiania, a potem uruchom. Bez FUSE dodaj `--appimage-extract-and-run --okno`. Po zmianie nazwy lub położenia odśwież autostart i skrót.
 
 ## Pierwszy salon i codzienna obsługa
@@ -37,6 +37,10 @@ Jeśli zatrzymywanie trwa ponad 14 sekund, sprawdź dziennik .salon-fryzjerski-4
 Autostart po zalogowaniu włączysz w oknie serwera. Zatrzymanie serwera odłącza telefony. W Więcej w trybie administratora można włączyć sprawdzanie wersji co dobę. Pierwsza próba w ciągu pięciu minut. GitHub widzi adres IP i typowe dane połączenia. Program nie przesyła bazy ani nie instaluje aktualizacji.
 
 ## Odtworzenie lub powrót po błędzie
+
+Przed odtworzeniem zatrzymaj pracę na wszystkich urządzeniach. Używaj wyłącznie własnego, sprawdzonego ZIP. Przy odtwarzaniu z panelu administratora program wykonuje kopię bezpieczeństwa, kończy sesje przed zastąpieniem danych i sprawdza bazę po odtworzeniu. Po zalogowaniu porównaj ostatnie wizyty, zdjęcia i ustawienia.
+
+Jeżeli komunikat potwierdza przywrócenie, ale zgłasza problem z usuwaniem plików tymczasowych, nie powtarzaj operacji. Pozostałości mogą zawierać dane klientów. Zabezpiecz je i poproś administratora o sprawdzenie. Gdy program zgłasza niepełne odtworzenie, przerwij pracę, zachowaj stan danych i wskazany ZIP sprzed operacji. Sprawdź odtworzenie w oddzielnym pustym katalogu.
 
 Zatrzymaj program, zabezpiecz bieżące pliki i nie otwieraj zmigrowanej bazy starszą wersją. Wybierz inny pusty folder, następnie „Przywróć salon z kopii ZIP”. Korzystaj tylko z własnej zaufanej kopii. Klucz sesji jest generowany ponownie. Sprawdź adresy sieciowe, certyfikat i harmonogram kopii po przeniesieniu. Jeśli podano SALON_DANE, zmień tę zmienną na aktualny folder przed następnym startem.
 

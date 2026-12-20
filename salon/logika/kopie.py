@@ -3,6 +3,8 @@ import tempfile
 import threading
 import time
 import zipfile
+import logging
+from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -52,18 +54,16 @@ def zapisz_konfiguracje_kopii(conn, katalog: str, czestotliwosc: str, godzina: s
 def wykonaj_kopie(katalog: str | None = None, ile_zachowac: int = 10, zrodlo: str = "Ręczna", *, pelna=False) -> Path:
     cel = Path(katalog).expanduser() if katalog else katalog_kopii()
     cel.mkdir(parents=True, exist_ok=True)
-    plik_zip = cel / f"kopia_salon_{datetime.now().strftime('%Y%m%d_%H%M%S')}.zip"
+    plik_zip = cel / f"kopia_salon_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.zip"
     if pelna:
         from ..instalacja import pelna_kopia
         return pelna_kopia(plik_zip)
     with tempfile.TemporaryDirectory() as tmp:
         tymczasowa = Path(tmp) / NAZWA_BAZY_W_KOPII
-        zrodlowa, docelowa = sqlite3.connect(plik_bazy()), sqlite3.connect(tymczasowa)
-        with docelowa:
+        with closing(sqlite3.connect(plik_bazy())) as zrodlowa, closing(sqlite3.connect(tymczasowa)) as docelowa:
             zrodlowa.backup(docelowa)
-        docelowa.close()
-        zrodlowa.close()
-        with zipfile.ZipFile(plik_zip, "w", compression=zipfile.ZIP_DEFLATED) as archiwum:
+            _sprawdz_integralnosc(docelowa)
+        with zipfile.ZipFile(plik_zip, "x", compression=zipfile.ZIP_DEFLATED) as archiwum:
             archiwum.write(tymczasowa, NAZWA_BAZY_W_KOPII)
             serwer = katalog_danych() / "serwer.json"
             if serwer.exists():
@@ -101,8 +101,28 @@ def plik_kopii(katalog: str, nazwa: str) -> Path | None:
     return sciezka if sciezka.is_file() else None
 
 
-def przywroc_kopie(dane: bytes, kto: str) -> Path:
-    with tempfile.TemporaryDirectory() as tmp:
+class BladPoRozpoczeciuOdtwarzania(ValueError):
+    """Nie wolno zakładać, że poprzednie dane są nadal aktywne."""
+
+
+class OstrzezenieSprzatania(ValueError):
+    """Dane sprawdzono i odtworzono, ale pozostały pliki tymczasowe."""
+
+
+def _sprawdz_integralnosc(conn):
+    if [r[0] for r in conn.execute("PRAGMA integrity_check")] != ["ok"]:
+        raise ValueError("Kontrola integralności bazy nie powiodła się.")
+
+
+def przywroc_kopie(dane: bytes, kto: str, *, przed_zapisem=None) -> Path:
+    try:
+        katalog = tempfile.TemporaryDirectory()
+    except OSError as blad:
+        raise ValueError("Nie można utworzyć katalogu tymczasowego. Nie zastąpiono bazy.") from blad
+    tmp = katalog.name
+    zabezpieczenie = None
+    gotowe = False
+    try:
         plik = Path(tmp) / "kopia.zip"
         plik.write_bytes(dane)
         try:
@@ -113,23 +133,23 @@ def przywroc_kopie(dane: bytes, kto: str) -> Path:
             nazwy = archiwum.namelist()
             if NAZWA_BAZY_W_KOPII not in nazwy:
                 raise ValueError("W pliku nie ma bazy salonu (salon4.db).")
+            if nazwy.count(NAZWA_BAZY_W_KOPII) != 1 or archiwum.testzip() is not None:
+                raise ValueError("Kopia ZIP jest uszkodzona lub zawiera kilka baz.")
             archiwum.extract(NAZWA_BAZY_W_KOPII, tmp)
             baza_kopii = Path(tmp) / NAZWA_BAZY_W_KOPII
             try:
-                with sqlite3.connect(baza_kopii) as test:
-                    test.execute("SELECT COUNT(*) FROM pracownicy").fetchone()
-                    if test.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-                        raise ValueError("Baza w kopii jest uszkodzona.")
+                from ..__main__ import sprawdz_baze_przed_startem
+                sprawdz_baze_przed_startem(True, baza_kopii)
             except sqlite3.DatabaseError:
                 raise ValueError("Baza w kopii jest uszkodzona albo nie pochodzi z programu.") from None
             with polaczenie() as conn:
                 k = konfiguracja_kopii(conn)
             zabezpieczenie = wykonaj_kopie(k["katalog"], k["ile_zachowac"] + 1, "Przed przywróceniem")
-            zrodlo, cel = sqlite3.connect(baza_kopii), sqlite3.connect(plik_bazy())
-            with cel:
+            with closing(sqlite3.connect(baza_kopii)) as zrodlo, closing(sqlite3.connect(plik_bazy())) as cel:
+                if przed_zapisem:
+                    przed_zapisem()
                 zrodlo.backup(cel)
-            zrodlo.close()
-            cel.close()
+                _sprawdz_integralnosc(cel)
             korzen = katalog_zdjec().resolve()
             for nazwa in nazwy:
                 if nazwa.startswith("zdjecia/") and not nazwa.endswith("/"):
@@ -137,10 +157,31 @@ def przywroc_kopie(dane: bytes, kto: str) -> Path:
                     if korzen in docelowa.parents:
                         docelowa.parent.mkdir(parents=True, exist_ok=True)
                         docelowa.write_bytes(archiwum.read(nazwa))
-    przygotuj_baze()
-    with polaczenie() as conn:
-        zapisz_historie(conn, kto, "kopia", None, "Przywrócono kopię zapasową", {"zabezpieczenie": zabezpieczenie.name})
-    return zabezpieczenie
+        przygotuj_baze()
+        with polaczenie() as conn:
+            _sprawdz_integralnosc(conn)
+            zapisz_historie(conn, kto, "kopia", None, "Przywrócono kopię zapasową", {"zabezpieczenie": zabezpieczenie.name})
+        gotowe = True
+        return zabezpieczenie
+    except Exception as blad:
+        if zabezpieczenie is not None:
+            logging.getLogger(__name__).exception("Nie zakończono przywracania")
+            raise BladPoRozpoczeciuOdtwarzania(
+                f"Nie zakończono przywracania. Dane mogły się zmienić. Przerwij pracę i sprawdź bazę oraz zdjęcia. "
+                f"Kopia poprzedniego stanu: {zabezpieczenie.name}.") from blad
+        if isinstance(blad, ValueError):
+            raise
+        raise ValueError("Nie można przygotować kopii do odtworzenia. Nie zastąpiono bazy. "
+                         "Sprawdź ZIP, miejsce na dysku i prawa zapisu.") from blad
+    finally:
+        try:
+            katalog.cleanup()
+        except OSError as blad:
+            logging.getLogger(__name__).exception("Nie usunięto katalogu tymczasowego %s", tmp)
+            if gotowe:
+                raise OstrzezenieSprzatania(
+                    f"Przywrócono dane i sprawdzono bazę. Nie udało się usunąć plików tymczasowych. "
+                    f"Nie powtarzaj odtwarzania. Zabezpiecz pozostałe pliki. Kopia: {zabezpieczenie.name}.") from blad
 
 
 def termin_ostatniej_zaplanowanej(k: dict, chwila: datetime | None = None) -> datetime | None:

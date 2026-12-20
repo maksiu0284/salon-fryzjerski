@@ -270,16 +270,28 @@ async def kopia_przywroc(request: Request, conn=Depends(baza)):
         komunikat(request, "Wybierz plik ZIP z kopią.", "blad")
         return przekieruj("/kopie")
     if dane.get("potwierdzenie") != "PRZYWRÓĆ":
+        await plik.close()
         komunikat(request, "Aby przywrócić kopię, wpisz słowo PRZYWRÓĆ wielkimi literami.", "blad")
         return przekieruj("/kopie")
-    tresc = await plik.read(MAKS_WIELKOSC_PLIKU * 20 + 1)
     try:
-        zabezpieczenie = kopie.przywroc_kopie(tresc, uzytkownik["nazwa"])
+        tresc = await plik.read(MAKS_WIELKOSC_PLIKU * 20 + 1)
+    finally:
+        await plik.close()
+
+    def zablokuj():
+        request.app.state.sesje.clear()
+        request.session.clear()
+
+    try:
+        zabezpieczenie = kopie.przywroc_kopie(tresc, uzytkownik["nazwa"], przed_zapisem=zablokuj)
+    except (kopie.BladPoRozpoczeciuOdtwarzania, kopie.OstrzezenieSprzatania) as blad:
+        zablokuj()
+        komunikat(request, str(blad), "blad")
+        return przekieruj("/logowanie")
     except ValueError as blad:
         komunikat(request, str(blad), "blad")
         return przekieruj("/kopie")
-    request.app.state.sesje.clear()
-    request.session.clear()
+    zablokuj()
     komunikat(request, f"Przywrócono dane z kopii. Poprzedni stan zapisano jako {zabezpieczenie.name}. "
                        "Odśwież program na pozostałych urządzeniach.")
     return przekieruj("/logowanie")

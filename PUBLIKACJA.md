@@ -1,60 +1,67 @@
-# Salon Fryzjerski | publikacja z Ubuntu
+# Salon Fryzjerski 4.1.4 | Publikacja z Ubuntu
 
-Jeden zestaw instalatorów służy do aktualizacji i do instalacji od zera. Nie umieszczaj danych salonu w katalogu źródeł. Wszystkie komendy uruchamiaj jako zwykły użytkownik. Wymagane uprawnienia do zapisu kodu, zmian workflows, uruchamiania Actions i zarządzania wydaniami.
+Nie usuwaj ani nie przesuwaj tagu v4.1.3. Do wysłania wystarczy archiwum źródłowe. GitHub Actions zbuduje własne instalatory. Nie wgrywaj katalogu danych salonu ani lokalnych pakietów do repozytorium.
 
-## Jednorazowo: poprawka dla istniejącego v4.1.3
+## Przygotowanie i test bez wysyłania
 
-Zapisz załącznik jako Salon-Publikacja-413.zip w Pobranych. Wykonaj w terminalu:
-
-```bash
-sudo apt install -y git gh unzip rsync python3-venv python3-tk
-gh auth status -h github.com || gh auth login -h github.com -p https --web -s workflow
-gh auth setup-git
-mkdir -p "$HOME/Projekty"
-D=$(mktemp -d "$HOME/Projekty/salon-poprawka-XXXXXXXX")
-unzip -q "$HOME/Pobrane/Salon-Publikacja-413.zip" -d "$D" && cd "$D/naprawa413" && pwd && bash wdroz.sh
-```
-
-Zapisz ścieżkę wyświetloną przez pwd. Skrypt sprawdza dokładny obiekt tagu, commit 7dff8cc, stan main i sumy plików. POPRAW-413 wysyła na main tylko pięć plików związanych z wydawaniem. Nie tworzy tagu, nie zmienia salonu, nie publikuje instalatorów. Nie ponawiaj pierwotnej wysyłki 4.1.3. Jeśli nie masz uprawnienia workflow, wykonaj `gh auth refresh -h github.com -s workflow` przy logowaniu przez przeglądarkę. Nie przekazuj tokenów.
-
-Z katalogu naprawa413, dopiero po udanej wysyłce:
+Zapisz ZIP jako salon-fryzjerski-4.1.4-zrodla.zip w katalogu Pobrane. Nie rozpakowuj do poprzedniej wersji. Użyj Ubuntu z Pythonem 3.12, np. 24.04. Wklej blok:
 
 ```bash
-bash pliki/pakowanie/budowanie.sh start v4.1.3
-bash pliki/pakowanie/budowanie.sh status v4.1.3
+(
+set -e
+sudo apt update
+sudo apt install -y git gh rsync unzip python3-venv
+ZIP="$(xdg-user-dir DOWNLOAD 2>/dev/null || echo "$HOME/Pobrane")/salon-fryzjerski-4.1.4-zrodla.zip"
+test -f "$ZIP" || ZIP="$HOME/Pobrane/salon-fryzjerski-4.1.4-zrodla.zip"
+test -f "$ZIP" || { echo "Sprawdź nazwę i położenie ZIP"; exit 1; }
+mkdir "$HOME/Salon-414"
+unzip -q "$ZIP" -d "$HOME/Salon-414"
+cd "$HOME/Salon-414/salon-fryzjerski-4.1.4"
+bash wydaj-wersje.sh 4.1.4 --test
+)
 ```
 
-Uruchomienie może nie być od razu widoczne po zmianie workflow. Jeśli GitHub jeszcze nie rozpoznaje workflow_dispatch, najpierw sprawdź status. Nie powtarzaj startu aktywnego zadania. Alternatywnie: https://github.com/maksiu0284/salon-fryzjerski/actions/workflows/wydanie.yml → Run workflow → gałąź main, tag v4.1.3, pole proba puste. Wybierz tylko jedną metodę.
+Jeśli katalog Salon-414 już istnieje, nie nadpisuj go. Do powtórzenia samych testów wejdź do rozpakowanego katalogu i użyj ostatniej komendy przed nawiasem. Przejdź dalej tylko po komunikacie o zakończeniu testu lokalnego.
 
-Skrypt czeka na rejestrację, nie na koniec kompilacji. Dla ręcznego startu gałęzią workflow jest main, ale źródła są pobierane z tagu i przypięte do jednego commitu w obu systemach. W podsumowaniu kontroli sprawdź jego SHA. Po błędzie infrastruktury ponów nieudane zadania w Actions lub uruchom ponownie z tym samym tagiem, o ile nie ma szkicu. Przy częściowym szkicu nie kasuj automatycznie plików: sprawdź log i kompletność, skrypt nigdy nie zastąpi istniejącego wydania ani szkicu. Zmiana kodu programu wymaga nowej wersji.
-
-## Odbiór szkicu i publikacja
-
-Po sukcesie kontroli, obu kompilacji i zadania szkic przejdź w terminalu do podkatalogu pliki paczki poprawki. W przyszłych wydaniach zamiast tego użyj głównego katalogu aktualnych źródeł.
+## Wysłanie main i nowego tagu
 
 ```bash
-cd pliki
-bash opublikuj-wersje.sh 4.1.3 --test
+cd "$HOME/Salon-414/salon-fryzjerski-4.1.4" &&
+gh auth status -h github.com &&
+bash wydaj-wersje.sh 4.1.4
 ```
 
-Skrypt pobierze pliki do nowego folderu w HOME i zweryfikuje trzy sumy SHA256. Nie porównuj ich z innymi kompilacjami. Przetestuj instalację, aktualizację kopii bazy, zamknięcie, ponowny start, blokadę administratora, autostart, telefon i reinstalację na obu systemach. Nie używaj jedynej kopii danych. Sumy nie są podpisem wydawcy.
+Jeżeli GitHub CLI wymaga zalogowania, użyj gh auth login, a następnie gh auth setup-git. Konto musi mieć prawo zapisu kodu i zmian workflow. Nie przekazuj tokenu w rozmowie.
 
-Dopiero po odbiorze uruchom w tym samym katalogu polecenie wypisane przez skrypt, z rzeczywistą ścieżką do przetestowanego folderu w miejscu XXXXXXXX:
+Skrypt ponownie uruchomi testy i pobierze świeży klon. Przejrzyj listę zmian. Jeżeli widzisz usuwanie własnych późniejszych zmian, przerwij Ctrl+C. Dopiero wpisanie WYSLIJ-4.1.4 zatwierdza wysyłkę kodu oraz tagu. Kod i tag będą dostępne od razu, instalatory pozostaną szkicem.
+
+## Kontrola budowania
 
 ```bash
-bash opublikuj-wersje.sh 4.1.3 --publikuj "$HOME/salon-odbior-4.1.3-XXXXXXXX"
+cd "$HOME/Salon-414/salon-fryzjerski-4.1.4" &&
+bash pakowanie/budowanie.sh status v4.1.4
 ```
 
-Skrypt pobiera zestaw ponownie i sprawdza zgodność sum z testowanym zestawem. Dopiero PUBLIKUJ-4.1.3 udostępnia szkic jako najnowsze wydanie. Poprzednie wydania pozostają bez zmian.
-
-## Przyszłe wersje, których tag jeszcze nie istnieje
-
-Korzystaj z aktualnych źródeł zawierających poprawkę, nie ze starego ZIP 4.1.3. Nowa paczka musi zawierać aktualny manifest PLIKI.sha256 utworzony przez pakowanie/zrodla.py. Poniższe polecenia wykonuj z katalogu nowej rozpakowanej paczki.
+Sprawdź [Instalatory i szkic wydania](https://github.com/maksiu0284/salon-fryzjerski/actions/workflows/wydanie.yml). Zielony wynik osobnego zadania testy.yml nie potwierdza budowy. Tylko jeśli po 90 sekundach nie ma zadania dla wysłanego tagu ani szkicu, wykonaj raz:
 
 ```bash
-V=$(python3 -c 'from salon import WERSJA; print(WERSJA)')
-bash wydaj-wersje.sh "$V" --test
-bash wydaj-wersje.sh "$V"
+cd "$HOME/Salon-414/salon-fryzjerski-4.1.4" &&
+bash pakowanie/budowanie.sh start v4.1.4
 ```
 
-Obejrzyj listę zmian i usuwanych plików, zwłaszcza instrukcje i zrzuty. W świeżym klonie zastępowane są katalogi salon, testy, narzedzia_dev i instrukcje. Nie akceptuj prywatnych danych ani nieoczekiwanych zmian. Potwierdzenie WYSLIJ-numer wysyła publicznie kod i tag. Skrypt szuka uruchomienia dla właściwego tagu i commitu. Jeśli nie znajdzie zadania, nie powtarzaj wysyłki. Użyj najpierw `bash pakowanie/budowanie.sh status "v$V"`, następnie tylko w razie potrzeby `bash pakowanie/budowanie.sh start "v$V"`. Odbiór i publikacja jak wyżej, ze zmienionym numerem wersji i bez cd pliki.
+Gdy zadanie trwa, czekaj. Przy błędzie nie wysyłaj ponownie tagu. Pokaż log nieudanego kroku. W razie problemu z samą rejestracją użyj status, nie kolejnego push.
+
+## Pobranie gotowego szkicu
+
+Po sukcesie kontroli, obu systemów i kroku szkic:
+
+```bash
+cd "$HOME/Salon-414/salon-fryzjerski-4.1.4" &&
+bash opublikuj-wersje.sh 4.1.4 --test
+```
+
+Skrypt pobierze trzy instalatory ze szkicu i sprawdzi sumy. To nie uruchamia instalatorów. Sprawdź dokładnie te pobrane pliki na testowym Ubuntu oraz Windows według WYNIKI-4.1.4.md. Zachowaj katalog i wyświetloną komendę z opcją --publikuj.
+
+## Udostępnienie użytkownikom
+
+Dopiero po udanych próbach uruchom w katalogu źródeł pełną komendę wypisaną przez poprzedni krok z rzeczywistą ścieżką do przetestowanego zestawu. Potwierdź PUBLIKUJ-4.1.4. Skrypt porówna zestawy i udostępni szkic jako najnowsze wydanie. Sprawdź [listę wydań](https://github.com/maksiu0284/salon-fryzjerski/releases).

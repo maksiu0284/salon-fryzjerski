@@ -9,7 +9,7 @@ from salon.__main__ import kopia_przed_aktualizacja, sprawdz_baze_przed_startem
 from salon.baza import zapisz_ustawienie, ustawienie
 
 
-@pytest.mark.parametrize("v", ["4.0.1", "4.1.0", "4.1.1", "4.1.2"])
+@pytest.mark.parametrize("v", ["4.0.1", "4.1.0", "4.1.1", "4.1.2", "4.1.3"])
 def test_pelny_powrot(v, conn, salon, tmp_path):
     zapisz_ustawienie(conn, "wersja_programu", v)
     for f in ["certyfikaty/test.key", "zdjecia/x.jpg", "klucz_sesji.bin", "kopie/stara.zip", "serwer.json"]:
