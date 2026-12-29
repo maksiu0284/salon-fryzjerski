@@ -4,7 +4,7 @@ Darmowy program do obsługi salonu. Kalendarz, klienci, magazyn, rozliczenia i w
 
 **[Windows x64](https://github.com/maksiu0284/salon-fryzjerski/releases/download/v4.1.4/SalonFryzjerski-4.1.4-Windows-x64-Setup.exe)** · **[Ubuntu / Mint](https://github.com/maksiu0284/salon-fryzjerski/releases/download/v4.1.4/SalonFryzjerski-4.1.4-Linux-amd64.deb)** · **[Linux AppImage](https://github.com/maksiu0284/salon-fryzjerski/releases/download/v4.1.4/SalonFryzjerski-4.1.4-x86_64.AppImage)**
 
-Pliki będą dostępne po opublikowaniu v4.1.4. Sprawdź [wydania](https://github.com/maksiu0284/salon-fryzjerski/releases). Nie instaluj 4.0.1 ze względu na błędy w rozliczeniach.
+Wszystkie wersje i sumy SHA-256 znajdziesz w [wydaniach](https://github.com/maksiu0284/salon-fryzjerski/releases). Nie instaluj 4.0.1 ze względu na błędy w rozliczeniach.
 
 ## Pierwsze kroki
 
@@ -12,9 +12,15 @@ Pliki będą dostępne po opublikowaniu v4.1.4. Sprawdź [wydania](https://githu
 - **Aktualizacja:** zatrzymaj dotychczasowy serwer i skopiuj katalog danych. Sprawdź nazwę salonu i liczbę wizyt. Jeśli program nie widzi bazy, wskaż folder z salon4.db, zamiast tworzyć nowy salon.
 - **Zmiana komputera:** przywróć własny ZIP do pustego katalogu. Sprawdź certyfikaty i harmonogram kopii.
 
-[Instalacja i aktualizacja](instrukcje/Instalacja.md) · [Fryzjerka na telefonie](instrukcje/01-Fryzjerka-Salon-4.1.1.md) · [Recepcja](instrukcje/04-Fryzjerka-komputer-Salon-4.1.1.md) · [Właścicielka](instrukcje/02-Wlascicielka-Salon-4.1.1.md)
+## Instrukcje 4.1.4
 
-Zrzuty funkcji biznesowych z 4.1.1 pokazują przykładowe dane. Wersja 4.1.4 poprawia odtwarzanie kopii w Windows i sprawdza integralność przywróconej bazy. Zachowuje wybór dostępu, blokadę po restarcie i potwierdzenie bazy po reinstalacji z 4.1.3.
+- [Fryzjerka na telefonie](instrukcje/01-Fryzjerka-Salon-4.1.4.md)
+- [Właścicielka](instrukcje/02-Wlascicielka-Salon-4.1.4.md)
+- [Instalacja i administracja](instrukcje/03-Instalacja-Salon-4.1.4.md)
+- [Fryzjerka przy komputerze w recepcji](instrukcje/04-Fryzjerka-komputer-Salon-4.1.4.md)
+- [Skrócona instalacja i aktualizacja](instrukcje/Instalacja.md)
+
+Zrzuty w instrukcjach pokazują wyłącznie fikcyjne dane przykładowe. Wersja 4.1.4 poprawia odtwarzanie kopii w Windows i sprawdza integralność przywróconej bazy. Zachowuje wybór dostępu, blokadę po restarcie i potwierdzenie bazy po reinstalacji z 4.1.3.
 
 ![Kalendarz recepcji](instrukcje/zrzuty/r-kalendarz.png)
 

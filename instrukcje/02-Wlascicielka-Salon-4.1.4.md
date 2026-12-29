@@ -1,10 +1,21 @@
-# Salon Fryzjerski 4.1.1 | Podręcznik właścicielki
+# Salon Fryzjerski 4.1.4 | Podręcznik właścicielki
 
 **Organizacja salonu, magazyn, KSeF i rozliczenia · 19.12.2026 · wydanie ze zrzutami ekranu**
 
 Wszystkie kwoty robocze wprowadzaj **brutto**. Ręczna dostawa zmienia magazyn, ale nie tworzy kosztu. Import faktury może zrobić obie rzeczy naraz. Nie dopisuj wtedy drugi raz ani kosztu, ani dostawy.
 
 Jak czytać zrzuty: czerwone ramki i strzałki z numerami pokazują, gdzie jest funkcja albo co wpisać. Objaśnienie numerów znajdziesz pod każdym zrzutem. Na zrzutach formularza **Rozlicz wizytę** program sam numeruje sekcje (zielone kółka 1–6), dlatego oznaczenia są tam literami A, B, C. Zrzuty pochodzą z komputera w recepcji (okno 1440 × 900) i pokazują przykładowe dane salonu „Salon Ilona” z 19.12.2026. Właścicielka to Ilona Zawadzka, fryzjerki to Anna Kowalska i Magda Wiśniewska. Codzienną pracę z kalendarzem i rozliczaniem wizyt na telefonie opisuje instrukcja fryzjerki.
+
+## Co nowego w 4.1.2–4.1.4
+
+- **Gotowe instalatory (4.1.2):** program instaluje się jak zwykła aplikacja (Windows: plik Setup.exe, Linux: pakiet DEB lub AppImage). Po uruchomieniu otwiera się małe okno serwera z przyciskami **Otwórz program**, **Kopiuj adres programu**, kodem QR dla telefonów, **Diagnostyka** i **Zatrzymaj i zamknij program**. Szczegóły w instrukcji instalacji.
+- **Potwierdzenie bazy (4.1.2):** przy pierwszym uruchomieniu nowej wersji okno pokazuje znalezioną bazę (nazwa salonu, wersja, liczba klientów i wizyt) i pyta, czy jej użyć. Przy zmianie wersji program sam robi pełną kopię przed aktualizacją.
+- **Sprawdzanie nowej wersji (4.1.2):** w **Więcej → Aktualizacje programu** (tryb administratora) możesz włączyć sprawdzanie na GitHubie raz na dobę. Program nic nie instaluje sam.
+- **Wylogowanie po restarcie (4.1.3):** po każdym ponownym uruchomieniu programu wszystkie profile są wylogowane. Każda osoba wpisuje PIN ponownie, a właścicielka także hasło administratora.
+- **Limit bezczynności administratora (4.1.3):** tryb administratora wyłącza się po 5 minutach bez działania (do ustawienia od 1 do 30 minut w **Bezpieczeństwo i dostęp**). Nadal obowiązuje limit 30 minut od wpisania hasła. Nad stroną widać pasek **Blokada za … min** z przyciskiem **Zakończ**.
+- **Przycisk Blokuj (4.1.3):** w menu po lewej i w dolnym menu telefonu jest przycisk **Blokuj**. Wylogowuje profil jednym kliknięciem.
+- **Wybór dostępu w kreatorze (4.1.3):** nowy salon zaczyna od pytania „Jak chcesz korzystać z programu?”: tylko ten komputer, komputer i telefony albo wariant zaawansowany. Zmienisz to w **Bezpieczeństwo i dostęp → Udostępnianie**.
+- **Bezpieczniejsze przywracanie kopii (4.1.4):** przywrócenie kopii ZIP sprawdza bazę i kończy wszystkie sesje (każdy loguje się ponownie). Naprawiono blokadę pliku bazy w Windows przy przywracaniu.
 
 ## Spis funkcji
 
@@ -30,7 +41,12 @@ Jak czytać zrzuty: czerwone ramki i strzałki z numerami pokazują, gdzie jest 
 
 **Gdzie:** ekran logowania → profil właścicielki; potem **Więcej → Tryb administratora**.
 
-Zaloguj się na profil właścicielki swoim PIN-em. W **Więcej → Tryb administratora** wpisz osobne hasło i wybierz **Włącz na 30 minut**. Jeśli funkcja zniknęła, sprawdź czas sesji. Po zakończeniu użyj **Wyłącz tryb administratora**, a na wspólnym urządzeniu także **Wyloguj**.
+Zaloguj się na profil właścicielki swoim PIN-em. W **Więcej → Tryb administratora** wpisz osobne hasło i wybierz **Włącz na maks. 30 minut**. Program potwierdza to komunikatem „Tryb administratora włączony na maksymalnie 30 minut”.
+
+- **Dwa limity:** tryb administratora wyłącza się po 5 minutach bez działania (kliknięcia lub zapisu; czas zmienisz w **Bezpieczeństwo i dostęp → Blokada administratora**, od 1 do 30 minut) i zawsze najpóźniej po 30 minutach od wpisania hasła. Samo otwarte okno nie przedłuża trybu.
+- **Pasek administratora:** u góry każdej strony widać **Blokada za … min** i przycisk **Zakończ**. Gdy czas minie, strona z funkcjami właścicielki sama się zamyka i program wraca do zwykłego profilu. Wpisz wtedy hasło ponownie.
+- **Po pracy:** kliknij **Zakończ** (albo **Wyłącz tryb administratora** w Więcej), a na wspólnym urządzeniu także **Blokuj** lub **Wyloguj**.
+- **Po ponownym uruchomieniu programu** (aktualizacja, restart komputera, przywrócenie kopii) wszyscy są wylogowani. Wpisz PIN i hasło administratora ponownie.
 
 ![Logowanie na komputerze w salonie](zrzuty/l-logowanie.png)
 
@@ -53,8 +69,9 @@ Objaśnienie numerów na zrzucie:
 Objaśnienie numerów na zrzucie:
 
 - **1** – hasło administratora
-- **2** – „Włącz na 30 minut”
+- **2** – „Włącz na maks. 30 minut”
 - **3** – „O programie” – wersja, licencja
+- **4** – „Blokuj” – wylogowanie i blokada dostępu jednym kliknięciem
 
 <!-- koniec objaśnień -->
 
@@ -64,9 +81,10 @@ Objaśnienie numerów na zrzucie:
 
 Objaśnienie numerów na zrzucie:
 
-- **1** – wpisz hasło administratora
-- **2** – „Włącz tryb administratora”
-- **3** – zapomniane hasło – kod odzyskiwania
+- **1** – zakres trybu administratora i czas blokady: po 5 min bezczynności (domyślnie) lub 30 min od wpisania hasła
+- **2** – wpisz hasło administratora
+- **3** – „Włącz tryb administratora”
+- **4** – zapomniane hasło – kod odzyskiwania
 
 <!-- koniec objaśnień -->
 
@@ -76,15 +94,34 @@ Objaśnienie numerów na zrzucie:
 
 Objaśnienie numerów na zrzucie:
 
-- **1** – pasek: tryb administratora i pozostały czas; „Zakończ” wyłącza tryb
-- **2** – menu administracji: Finanse, Magazyn, Grafik, Kadra i cennik, RODO, Ustawienia…
-- **3** – „Wyłącz tryb administratora”
+- **1** – pasek „Blokada za … min” – czas do automatycznej blokady trybu administratora
+- **2** – „Zakończ” – natychmiastowe wyłączenie trybu administratora
+- **3** – Aktualizacje programu – opcjonalne sprawdzanie nowej wersji
+- **4** – menu administracji: Finanse, Magazyn, Grafik, Kadra i cennik, RODO, Ustawienia…
+- **5** – „Wyłącz tryb administratora”
+
+<!-- koniec objaśnień -->
+
+### Aktualizacje programu
+
+**Gdzie:** **Więcej → Aktualizacje programu** (widoczne tylko w trybie administratora).
+
+Przycisk **Włącz sprawdzanie** włącza opcjonalne sprawdzanie nowej wersji na GitHubie raz na dobę (pierwsze sprawdzenie kilka minut po uruchomieniu). Program nie wysyła danych salonu i niczego nie instaluje sam. Gdy pojawi się nowsza wersja, zobaczysz komunikat „Dostępna wersja … Przed aktualizacją zatrzymaj serwer i zachowaj kopię danych.” oraz przyciski **Zobacz zmiany i pobierz** i **Przypomnij jutro**. Aktualizację wykonuje osoba instalująca program według instrukcji instalacji. **Wyłącz sprawdzanie** wyłącza tę funkcję.
+
+![Aktualizacje programu – znaleziono nowszą wersję](zrzuty/l-wiecej-aktualizacje.png)
+
+**Rys. 5. Aktualizacje programu – znaleziono nowszą wersję**
+
+Objaśnienie numerów na zrzucie:
+
+- **1** – pod komunikatem o nowszej wersji: „Zobacz zmiany i pobierz” – strona wydania na GitHubie; „Przypomnij jutro” – ukrywa informację na dobę
+- **2** – „Wyłącz sprawdzanie” / „Włącz sprawdzanie”
 
 <!-- koniec objaśnień -->
 
 ![O programie](zrzuty/l-o-programie.png)
 
-**Rys. 5. O programie**
+**Rys. 6. O programie**
 
 
 ### Kolejność konfiguracji nowego salonu
@@ -105,7 +142,7 @@ Jeśli po aktualizacji widać kreator uzgodnienia, najpierw przejdź procedurę 
 
 ![Kalendarz dnia na komputerze](zrzuty/l-kalendarz.png)
 
-**Rys. 6. Kalendarz dnia na komputerze**
+**Rys. 7. Kalendarz dnia na komputerze**
 
 Objaśnienie numerów na zrzucie:
 
@@ -124,7 +161,7 @@ Kolumny mają stałą szerokość, więc program skraca dłuższe nazwiska i opi
 
 ![Szczegóły wizyty w panelu](zrzuty/l-kalendarz-szczegoly.png)
 
-**Rys. 7. Szczegóły wizyty w panelu**
+**Rys. 8. Szczegóły wizyty w panelu**
 
 Objaśnienie numerów na zrzucie:
 
@@ -135,7 +172,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Szukanie z kalendarza](zrzuty/l-kalendarz-szukaj.png)
 
-**Rys. 8. Szukanie z kalendarza**
+**Rys. 9. Szukanie z kalendarza**
 
 Objaśnienie numerów na zrzucie:
 
@@ -146,7 +183,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Nowa rezerwacja na komputerze](zrzuty/l-nowa-rezerwacja.png)
 
-**Rys. 9. Nowa rezerwacja na komputerze**
+**Rys. 10. Nowa rezerwacja na komputerze**
 
 Objaśnienie numerów na zrzucie:
 
@@ -169,7 +206,7 @@ Przed zamknięciem dnia przejrzyj **Do rozliczenia dzisiaj** i wyjaśnij każdy 
 
 ![Rozlicz – widok właścicielki](zrzuty/l-rozlicz-lista.png)
 
-**Rys. 10. Rozlicz – widok właścicielki**
+**Rys. 11. Rozlicz – widok właścicielki**
 
 Objaśnienie numerów na zrzucie:
 
@@ -181,7 +218,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Rozliczenie wizyty na komputerze](zrzuty/l-rozlicz-wizyta.png)
 
-**Rys. 11. Rozliczenie wizyty na komputerze**
+**Rys. 12. Rozliczenie wizyty na komputerze**
 
 Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
@@ -215,7 +252,7 @@ Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
 ![Grafik – grudzień](zrzuty/l-grafik-miesiac.png)
 
-**Rys. 12. Grafik – grudzień**
+**Rys. 13. Grafik – grudzień**
 
 Objaśnienie numerów na zrzucie:
 
@@ -228,7 +265,7 @@ W wąskich komórkach tabeli miesiąca program skraca godziny wielokropkiem („
 
 ![Grafik – ustawianie godzin pracy](zrzuty/l-grafik-zaznacz.png)
 
-**Rys. 13. Grafik – ustawianie godzin pracy**
+**Rys. 14. Grafik – ustawianie godzin pracy**
 
 Objaśnienie numerów na zrzucie:
 
@@ -244,7 +281,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Grafik po zapisaniu](zrzuty/l-grafik-zapisany.png)
 
-**Rys. 14. Grafik po zapisaniu**
+**Rys. 15. Grafik po zapisaniu**
 
 Objaśnienie numerów na zrzucie:
 
@@ -267,7 +304,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Kadra – stawki i PIN pracownika](zrzuty/l-kadra-zespol.png)
 
-**Rys. 15. Kadra – stawki i PIN pracownika**
+**Rys. 16. Kadra – stawki i PIN pracownika**
 
 Objaśnienie numerów na zrzucie:
 
@@ -281,7 +318,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Kadra – nowy pracownik](zrzuty/l-kadra-nowy.png)
 
-**Rys. 16. Kadra – nowy pracownik**
+**Rys. 17. Kadra – nowy pracownik**
 
 Objaśnienie numerów na zrzucie:
 
@@ -301,7 +338,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Cennik usług](zrzuty/l-cennik.png)
 
-**Rys. 17. Cennik usług**
+**Rys. 18. Cennik usług**
 
 Objaśnienie numerów na zrzucie:
 
@@ -312,7 +349,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Cennik – nowa usługa](zrzuty/l-cennik-nowa.png)
 
-**Rys. 18. Cennik – nowa usługa**
+**Rys. 19. Cennik – nowa usługa**
 
 Objaśnienie numerów na zrzucie:
 
@@ -335,7 +372,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Magazyn – stany](zrzuty/l-magazyn-stany.png)
 
-**Rys. 19. Magazyn – stany**
+**Rys. 20. Magazyn – stany**
 
 Objaśnienie numerów na zrzucie:
 
@@ -350,7 +387,7 @@ W **Magazyn → Stany** dodaj produkt lub otwórz istniejący. Ustaw nazwę, jed
 
 ![Karta produktu](zrzuty/l-produkt.png)
 
-**Rys. 20. Karta produktu**
+**Rys. 21. Karta produktu**
 
 Objaśnienie numerów na zrzucie:
 
@@ -370,7 +407,7 @@ Jeśli produktu chwilowo nie kupujesz, zaznacz na karcie **Czasowo nieużywany: 
 
 ![Produkt czasowo nieużywany](zrzuty/l-produkt-nieuzywany.png)
 
-**Rys. 21. Produkt czasowo nieużywany**
+**Rys. 22. Produkt czasowo nieużywany**
 
 Objaśnienie numerów na zrzucie:
 
@@ -383,7 +420,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Nowy produkt](zrzuty/l-produkt-nowy.png)
 
-**Rys. 22. Nowy produkt**
+**Rys. 23. Nowy produkt**
 
 Objaśnienie numerów na zrzucie:
 
@@ -404,7 +441,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Dostawa ręczna](zrzuty/l-dostawa.png)
 
-**Rys. 23. Dostawa ręczna**
+**Rys. 24. Dostawa ręczna**
 
 Objaśnienie numerów na zrzucie:
 
@@ -426,7 +463,7 @@ W **Magazyn → Do zamówienia** sprawdź stany poniżej minimum i liczbę opako
 
 ![Do zamówienia](zrzuty/l-zamowienie.png)
 
-**Rys. 24. Do zamówienia**
+**Rys. 25. Do zamówienia**
 
 Objaśnienie numerów na zrzucie:
 
@@ -438,7 +475,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Hurtownie](zrzuty/l-hurtownie.png)
 
-**Rys. 25. Hurtownie**
+**Rys. 26. Hurtownie**
 
 Objaśnienie numerów na zrzucie:
 
@@ -458,7 +495,7 @@ Wartości w przykładzie są umowne. Istniejąca nazwa powoduje aktualizację pr
 
 ![Import listy produktów](zrzuty/l-import.png)
 
-**Rys. 26. Import listy produktów**
+**Rys. 27. Import listy produktów**
 
 Objaśnienie numerów na zrzucie:
 
@@ -485,7 +522,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Faktura KSeF – wczytanie pliku XML](zrzuty/l-ksef-wczytaj.png)
 
-**Rys. 27. Faktura KSeF – wczytanie pliku XML**
+**Rys. 28. Faktura KSeF – wczytanie pliku XML**
 
 Objaśnienie numerów na zrzucie:
 
@@ -502,7 +539,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Faktura KSeF – podgląd z rozbieżnością](zrzuty/l-ksef-podglad.png)
 
-**Rys. 28. Faktura KSeF – podgląd z rozbieżnością**
+**Rys. 29. Faktura KSeF – podgląd z rozbieżnością**
 
 Objaśnienie numerów na zrzucie:
 
@@ -520,7 +557,7 @@ Przy różnicy między sumą pozycji brutto a kwotą dokumentu program pokazuje 
 
 ![Wariant A – tylko koszt](zrzuty/l-ksef-tylko-koszt.png)
 
-**Rys. 29. Wariant A – tylko koszt**
+**Rys. 30. Wariant A – tylko koszt**
 
 Objaśnienie numerów na zrzucie:
 
@@ -540,7 +577,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Wariant B – uzgodnienie wartości pozycji](zrzuty/l-ksef-uzgodnienie.png)
 
-**Rys. 30. Wariant B – uzgodnienie wartości pozycji**
+**Rys. 31. Wariant B – uzgodnienie wartości pozycji**
 
 Objaśnienie numerów na zrzucie:
 
@@ -553,7 +590,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Pozycje faktury – dopasowanie do magazynu](zrzuty/l-ksef-pozycje.png)
 
-**Rys. 31. Pozycje faktury – dopasowanie do magazynu**
+**Rys. 32. Pozycje faktury – dopasowanie do magazynu**
 
 Objaśnienie numerów na zrzucie:
 
@@ -565,11 +602,11 @@ Objaśnienie numerów na zrzucie:
 
 <!-- koniec objaśnień -->
 
-Pola **Produkt w magazynie** są wąskie, więc długa nazwa może być ucięta w polu (np. „Propozycja: Farba Majirel 6.0 60…”); pełna nazwa jest w wierszu **Propozycja** nad polem.
+Pola **Produkt w magazynie** są wąskie, więc program ucina w nich dłuższe nazwy (na zrzucie „Propozycja: Farba kremowa 6.0…” i „Odżywka nawilżająca 200 ml (sz…”). To wygląd programu, a nie błąd danych. Pełna nazwa jest w wierszu **Propozycja** nad polem.
 
 ![Podgląd skutków przed zapisem](zrzuty/l-ksef-skutki.png)
 
-**Rys. 32. Podgląd skutków przed zapisem**
+**Rys. 33. Podgląd skutków przed zapisem**
 
 Objaśnienie numerów na zrzucie:
 
@@ -581,7 +618,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Faktura przyjęta](zrzuty/l-ksef-przyjete.png)
 
-**Rys. 33. Faktura przyjęta**
+**Rys. 34. Faktura przyjęta**
 
 Objaśnienie numerów na zrzucie:
 
@@ -604,7 +641,7 @@ Wczytaj XML korekty i wskaż dokument pierwotny. Dla odpowiedniej partii wpisz z
 
 ![Kasa dnia](zrzuty/l-finanse-kasa.png)
 
-**Rys. 34. Kasa dnia**
+**Rys. 35. Kasa dnia**
 
 Objaśnienie numerów na zrzucie:
 
@@ -622,7 +659,7 @@ W **Koszty** wpisuj rzeczywiste koszty, np. czynsz, media i faktury. Wybierz dat
 
 ![Koszty](zrzuty/l-finanse-koszty.png)
 
-**Rys. 35. Koszty**
+**Rys. 36. Koszty**
 
 Objaśnienie numerów na zrzucie:
 
@@ -642,7 +679,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Raport okresu](zrzuty/l-finanse-raport.png)
 
-**Rys. 36. Raport okresu**
+**Rys. 37. Raport okresu**
 
 Objaśnienie numerów na zrzucie:
 
@@ -654,7 +691,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Opłacalność usług](zrzuty/l-finanse-uslugi.png)
 
-**Rys. 37. Opłacalność usług**
+**Rys. 38. Opłacalność usług**
 
 Objaśnienie numerów na zrzucie:
 
@@ -664,7 +701,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Podsumowania miesięcy](zrzuty/l-finanse-podsumowania.png)
 
-**Rys. 38. Podsumowania miesięcy**
+**Rys. 39. Podsumowania miesięcy**
 
 Objaśnienie numerów na zrzucie:
 
@@ -686,7 +723,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Podgląd bieżącego miesiąca](zrzuty/l-miesiac-grudzien.png)
 
-**Rys. 39. Podgląd bieżącego miesiąca**
+**Rys. 40. Podgląd bieżącego miesiąca**
 
 Objaśnienie numerów na zrzucie:
 
@@ -698,7 +735,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Grudzień – zaliczka i dodatki](zrzuty/l-miesiac-zaliczka.png)
 
-**Rys. 40. Grudzień – zaliczka i dodatki**
+**Rys. 41. Grudzień – zaliczka i dodatki**
 
 Objaśnienie numerów na zrzucie:
 
@@ -721,7 +758,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Podsumowanie listopada – raport nieaktualny](zrzuty/l-miesiac-nieaktualny.png)
 
-**Rys. 41. Podsumowanie listopada – raport nieaktualny**
+**Rys. 42. Podsumowanie listopada – raport nieaktualny**
 
 Objaśnienie numerów na zrzucie:
 
@@ -734,7 +771,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Podsumowanie listopada po przeliczeniu](zrzuty/l-miesiac-listopad.png)
 
-**Rys. 42. Podsumowanie listopada po przeliczeniu**
+**Rys. 43. Podsumowanie listopada po przeliczeniu**
 
 Objaśnienie numerów na zrzucie:
 
@@ -755,7 +792,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Karta klienta – prawa RODO](zrzuty/l-klient-rodo.png)
 
-**Rys. 43. Karta klienta – prawa RODO**
+**Rys. 44. Karta klienta – prawa RODO**
 
 Objaśnienie numerów na zrzucie:
 
@@ -768,12 +805,12 @@ Objaśnienie numerów na zrzucie:
 
 ![Edycja danych klienta](zrzuty/l-klient-edycja.png)
 
-**Rys. 44. Edycja danych klienta**
+**Rys. 45. Edycja danych klienta**
 
 
 ![RODO i dane klientów](zrzuty/l-rodo.png)
 
-**Rys. 45. RODO i dane klientów**
+**Rys. 46. RODO i dane klientów**
 
 Objaśnienie numerów na zrzucie:
 
@@ -791,7 +828,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Ustawienia salonu](zrzuty/l-ustawienia.png)
 
-**Rys. 46. Ustawienia salonu**
+**Rys. 47. Ustawienia salonu**
 
 Objaśnienie numerów na zrzucie:
 
@@ -805,13 +842,13 @@ Objaśnienie numerów na zrzucie:
 
 ## Bezpieczeństwo i dostęp
 
-**Gdzie:** **Więcej → Bezpieczeństwo i dostęp**. W **Bezpieczeństwo i dostęp** sprawdzaj dziennik logowań oraz blokady. Odblokuj profil po ustaleniu, kto próbował się zalogować.
+**Gdzie:** **Więcej → Bezpieczeństwo i dostęp** (tryb administratora). Tu ustawisz limit bezczynności administratora, zmienisz hasło, utworzysz nowy kod odzyskiwania, odblokujesz profile, wybierzesz sposób udostępniania programu i sprawdzisz certyfikat salonu. W **Bezpieczeństwo i dostęp** sprawdzaj dziennik logowań oraz blokady. Odblokuj profil po ustaleniu, kto próbował się zalogować.
 
 Tak wygląda telefon fryzjerki po pięciu błędnych PIN-ach:
 
 ![Zablokowany profil](zrzuty/t-logowanie-blokada.png)
 
-**Rys. 47. Zablokowany profil**
+**Rys. 48. Zablokowany profil**
 
 Objaśnienie numerów na zrzucie:
 
@@ -821,17 +858,58 @@ Objaśnienie numerów na zrzucie:
 
 ![Bezpieczeństwo i dostęp](zrzuty/l-bezpieczenstwo.png)
 
-**Rys. 48. Bezpieczeństwo i dostęp**
+**Rys. 49. Bezpieczeństwo i dostęp**
 
 Objaśnienie numerów na zrzucie:
 
-- **1** – zmiana hasła administratora
-- **2** – nowy kod odzyskiwania i kartka PDF
-- **3** – zablokowane logowania – „Odblokuj”
-- **4** – udostępnianie: Wi-Fi, VPN, internet; porty i adresy
-- **5** – certyfikat salonu: ważność, odcisk, pobranie, odświeżenie
-- **6** – adresy programu z kodami QR i test połączenia
-- **7** – dziennik logowań
+- **1** – Blokada administratora – minuty bezczynności (1–30, domyślnie 5)
+- **2** – zmiana hasła administratora
+- **3** – nowy kod odzyskiwania i kartka PDF
+- **4** – zablokowane logowania – „Odblokuj”
+- **5** – Udostępnianie: tylko ten komputer / HTTPS / serwer pośredniczący / HTTP; porty i adresy
+- **6** – certyfikat salonu: ważność, odcisk, pobranie, odświeżenie
+- **7** – adresy programu z kodami QR i test połączenia
+- **8** – dziennik logowań
+
+<!-- koniec objaśnień -->
+
+### Blokada administratora
+
+W polu **Minuty bezczynności (1–30)** wpisz, po ilu minutach bez działania tryb administratora ma się wyłączyć (domyślnie 5), i kliknij **Zapisz limit**. Program potwierdza „Zapisano limit bezczynności administratora.”. Niezależnie od tej liczby dostęp administratora wygasa najpóźniej po 30 minutach od wpisania hasła.
+
+![Blokada administratora – limit bezczynności](zrzuty/l-bezpieczenstwo-limit.png)
+
+**Rys. 50. Blokada administratora – limit bezczynności**
+
+Objaśnienie numerów na zrzucie:
+
+- **1** – minuty bezczynności, po których tryb administratora się wyłącza (1–30)
+- **2** – „Zapisz limit”
+
+<!-- koniec objaśnień -->
+
+### Udostępnianie
+
+W sekcji **Udostępnianie** wybierasz, skąd można otworzyć program:
+
+- **Tylko ten komputer (bez dostępu z sieci i bez certyfikatu)** – program działa tylko na komputerze recepcji, telefony nie połączą się.
+- **HTTPS – szyfrowane połączenie z certyfikatem salonu (Wi-Fi salonu, VPN, internet)** – komputer i telefony w sieci salonu.
+- **Za serwerem pośredniczącym (Caddy, nginx, tunel)** – wariant zaawansowany, konfiguruje go informatyk.
+- **HTTP bez szyfrowania – tylko do rozwiązywania problemów** – nie używaj na co dzień.
+
+Po wybraniu kliknij **Zapisz udostępnianie**. Zmiana działa po ponownym uruchomieniu programu (okno serwera: **Zatrzymaj i zamknij program**, potem uruchom program ponownie). Wszyscy będą wtedy wylogowani.
+
+![Udostępnianie – sposób dostępu do programu](zrzuty/l-udostepnianie.png)
+
+**Rys. 51. Udostępnianie – sposób dostępu do programu**
+
+Objaśnienie numerów na zrzucie:
+
+- **1** – Tylko ten komputer – bez sieci, certyfikatu i telefonów
+- **2** – HTTPS – komputer i telefony w sieci salonu (z certyfikatem salonu)
+- **3** – za serwerem pośredniczącym (zaawansowane)
+- **4** – HTTP bez szyfrowania – tylko do rozwiązywania problemów
+- **5** – „Zapisz udostępnianie” – działa po ponownym uruchomieniu serwera
 
 <!-- koniec objaśnień -->
 
@@ -839,11 +917,11 @@ Kopie, certyfikaty i odzyskiwanie hasła opisuje szczegółowo instrukcja instal
 
 ## Kopie zapasowe
 
-**Gdzie:** **Więcej → Kopie zapasowe**. Ustaw folder (np. dysk USB), częstotliwość, godzinę i liczbę kopii, wybierz **Zapisz harmonogram**, a potem **Zrób kopię teraz**. Przywracanie wymaga wpisania **PRZYWRÓĆ** (opis w instrukcji instalacji).
+**Gdzie:** **Więcej → Kopie zapasowe**. Ustaw folder (np. dysk USB), częstotliwość, godzinę i liczbę kopii, wybierz **Zapisz harmonogram**, a potem **Zrób kopię teraz**. Przywracanie wymaga wpisania **PRZYWRÓĆ** (opis w instrukcji instalacji). Po przywróceniu program sprawdza bazę, kończy wszystkie sesje i otwiera ekran logowania. Każda osoba loguje się ponownie.
 
 ![Kopie zapasowe](zrzuty/l-kopie.png)
 
-**Rys. 49. Kopie zapasowe**
+**Rys. 52. Kopie zapasowe**
 
 Objaśnienie numerów na zrzucie:
 
@@ -863,12 +941,12 @@ Objaśnienie numerów na zrzucie:
 
 ![Pomoc w programie](zrzuty/l-pomoc.png)
 
-**Rys. 50. Pomoc w programie**
+**Rys. 53. Pomoc w programie**
 
 
 ![Nowy kod odzyskiwania](zrzuty/l-kod-odzyskiwania.png)
 
-**Rys. 51. Nowy kod odzyskiwania**
+**Rys. 54. Nowy kod odzyskiwania**
 
 Objaśnienie numerów na zrzucie:
 
@@ -886,7 +964,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Uzgodnienie danych po aktualizacji](zrzuty/u-blokada.png)
 
-**Rys. 52. Uzgodnienie danych po aktualizacji**
+**Rys. 55. Uzgodnienie danych po aktualizacji**
 
 Objaśnienie numerów na zrzucie:
 
@@ -901,7 +979,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Uzgodnienie usługi z historii](zrzuty/u-usluga.png)
 
-**Rys. 53. Uzgodnienie usługi z historii**
+**Rys. 56. Uzgodnienie usługi z historii**
 
 Objaśnienie numerów na zrzucie:
 
@@ -915,7 +993,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Uzgodnienie kosztu](zrzuty/u-koszt.png)
 
-**Rys. 54. Uzgodnienie kosztu**
+**Rys. 57. Uzgodnienie kosztu**
 
 Objaśnienie numerów na zrzucie:
 
@@ -931,7 +1009,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Uzgodnienie stawek pracownika](zrzuty/u-pracownik.png)
 
-**Rys. 55. Uzgodnienie stawek pracownika**
+**Rys. 58. Uzgodnienie stawek pracownika**
 
 Objaśnienie numerów na zrzucie:
 
@@ -945,7 +1023,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Uzgodnienie partii magazynu](zrzuty/u-partia.png)
 
-**Rys. 56. Uzgodnienie partii magazynu**
+**Rys. 59. Uzgodnienie partii magazynu**
 
 Objaśnienie numerów na zrzucie:
 
@@ -959,7 +1037,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Uzgodnienie – zasady](zrzuty/u-zasady.png)
 
-**Rys. 57. Uzgodnienie – zasady**
+**Rys. 60. Uzgodnienie – zasady**
 
 Objaśnienie numerów na zrzucie:
 
