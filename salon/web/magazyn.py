@@ -59,8 +59,9 @@ async def widok(request: Request, conn=Depends(baza)):
     elif k == "ksef":
         kontekst.update({"dokumenty": ksef.lista_dokumentow(conn), "mapowania": ksef.lista_mapowan(conn)})
     elif k == "zamowienie":
-        kontekst.update({"pozycje": magazyn.do_zamowienia(conn),
-                         "tekst": magazyn.tekst_zamowienia(conn, ustawienia(conn).get("nazwa_salonu", ""))})
+        nazwa = ustawienia(conn).get("nazwa_salonu", "")
+        kontekst.update({"pozycje": magazyn.pozycje_zamowienia(conn), "naglowek": magazyn.naglowek_zamowienia(nazwa),
+                         "tekst": magazyn.tekst_zamowienia(conn, nazwa)})
     elif k == "hurtownie":
         kontekst["hurtownie"] = magazyn.lista_hurtowni(conn)
     return strona(request, "magazyn.html", conn, kontekst)
@@ -318,5 +319,13 @@ async def import_listy(request: Request, conn=Depends(baza)):
 @trasy.get("/magazyn/zamowienie.txt")
 async def zamowienie_txt(request: Request, conn=Depends(baza)):
     wymagaj(request, conn, wlascicielka=True)
-    tekst = magazyn.tekst_zamowienia(conn, ustawienia(conn).get("nazwa_salonu", "")) or "Brak pozycji do zamówienia."
+    q = request.query_params
+    wybor = None
+    if q.get("wybor"):
+        wybor = {}
+        for pid in q.getlist("p"):
+            nr = liczba_calkowita(pid)
+            if nr > 0:
+                wybor[nr] = max(0, min(9999, liczba_calkowita(q.get(f"op_{nr}"), 1)))
+    tekst = magazyn.tekst_zamowienia(conn, ustawienia(conn).get("nazwa_salonu", ""), wybor) or "Brak pozycji do zamówienia."
     return pobranie(tekst.encode("utf-8"), f"zamowienie_{dzisiaj().isoformat()}.txt", "text/plain; charset=utf-8")

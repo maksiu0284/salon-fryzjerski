@@ -7,6 +7,7 @@
   --primary: #4f7461; --primary-text: #ffffff; --primary-soft: #dfe9e1; --accent: #b9644f; --accent-text: #ffffff;
   --accent-soft: #f6e1da; --warn: #8a5a00; --warn-soft: #fbedc9; --ok: #2f6b45; --ok-soft: #dcefe2;
   --danger: #a8432f; --danger-soft: #f7dfd8; --danger-text: #ffffff;
+  --pomar: #9c4700; --pomar-soft: #fde3cc; --pomar-kropka: #e8740c; --zolty: #6b5600; --zolty-soft: #fbf1b3; --zolty-kropka: #e2b400;
   --c1: #4f7461; --c2: #4f6f93; --c3: #8a5c80; --c4: #9a6a2f; --c5: #3f7f86; --c6: #7a6a5a;
   --shadow: 0 1px 2px rgba(40, 35, 25, .08), 0 2px 8px rgba(40, 35, 25, .06);
   --godzina: 78px;
@@ -17,6 +18,7 @@
   --primary: #8fbf9f; --primary-text: #10251a; --primary-soft: #2c3d32; --accent: #e39a86; --accent-text: #2a120c;
   --accent-soft: #4a2f28; --warn: #f0c56a; --warn-soft: #3d3220; --ok: #8fd1a6; --ok-soft: #22382a;
   --danger: #f0a08f; --danger-soft: #45261f; --danger-text: #2a120c;
+  --pomar: #f6a860; --pomar-soft: #47301c; --pomar-kropka: #f6a860; --zolty: #f1d86e; --zolty-soft: #3b361c; --zolty-kropka: #f1d86e;
   --c1: #8fbf9f; --c2: #8fb0d6; --c3: #cc9fc2; --c4: #e0b47a; --c5: #8fcfd6; --c6: #c9b9a6;
   --shadow: 0 1px 2px rgba(0, 0, 0, .4);
   color-scheme: dark;
@@ -88,6 +90,20 @@ svg { flex-shrink: 0; }
 .z-ok { background: var(--ok-soft); color: var(--ok); }
 .z-warn { background: var(--warn-soft); color: var(--warn); }
 .z-blad { background: var(--danger-soft); color: var(--danger); }
+.zam-wiersz { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 10px 8px 10px 10px; border-bottom: 1px solid var(--border); border-left: 6px solid var(--kolor-stanu); }
+.zam-wiersz .zam-wybor { display: flex; align-items: flex-start; gap: 10px; flex: 1 1 150px; min-width: 0; cursor: pointer; }
+.zam-wiersz .zam-wybor input { width: 22px; height: 22px; flex: 0 0 22px; margin: 2px 0 0; accent-color: var(--primary); }
+.zam-wiersz .zam-n { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.zam-wiersz .zam-n small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; margin-top: 3px; }
+.zam-wiersz .zam-stan { background: var(--kolor-stanu-tlo); color: var(--kolor-stanu-tekst); margin-right: 4px; }
+.zam-wiersz .kropka-stanu { width: 9px; height: 9px; border-radius: 50%; background: var(--kolor-stanu); display: inline-block; }
+.zam-wiersz .zam-akcje { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.zam-wiersz .zam-ilosc { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.zam-wiersz .zam-ilosc input { width: 68px; min-height: 42px; }
+.stan-czerwony { --kolor-stanu: var(--danger); --kolor-stanu-tlo: var(--danger-soft); --kolor-stanu-tekst: var(--danger); }
+.stan-pomaranczowy { --kolor-stanu: var(--pomar-kropka); --kolor-stanu-tlo: var(--pomar-soft); --kolor-stanu-tekst: var(--pomar); }
+.stan-zolty { --kolor-stanu: var(--zolty-kropka); --kolor-stanu-tlo: var(--zolty-soft); --kolor-stanu-tekst: var(--zolty); }
+.stan-zielony { --kolor-stanu: var(--ok); --kolor-stanu-tlo: var(--ok-soft); --kolor-stanu-tekst: var(--ok); }
 .akcje { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .wolne { flex: 1; border: 2px dashed var(--border); border-radius: 16px; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-weight: 600; font-size: 15px; background: none; cursor: pointer; }
 .ostrz { display: flex; gap: 8px; align-items: flex-start; background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 7px 10px; font-size: 13.5px; font-weight: 600; margin-top: 8px; }

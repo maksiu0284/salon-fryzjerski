@@ -195,6 +195,7 @@
       else pokazPodsumowanie(form);
       return;
     }
+    if (form.hasAttribute("data-pobranie")) return;
     $$("[data-pole-godziny] input", form).forEach(normalizujGodzine);
     const przycisk = nadawca && nadawca.matches("button:not([type=button])") ? nadawca : form.querySelector("button:not([type=button])");
     if (przycisk) {
@@ -1060,7 +1061,26 @@
     odswiezLicznik();
   }
 
+  function przygotujZamowienie(form) {
+    const pole = $("#tekst-zamowienia", form);
+    const odswiez = () => {
+      const wiersze = $$("[data-zam-wiersz]", form)
+        .filter((w) => $("[data-zam-zaznacz]", w).checked)
+        .map((w) => ({ nr: parseInt(w.dataset.nr, 10), nazwa: w.dataset.nazwa, po: w.dataset.po,
+          op: parseInt($("[data-zam-op]", w).value, 10) || 0 }))
+        .filter((w) => w.op >= 1)
+        .sort((a, b) => a.nr - b.nr);
+      pole.value = wiersze.length
+        ? [pole.dataset.naglowek, ""].concat(wiersze.map((w, i) => `${i + 1}. ${w.nazwa} – ${w.op} op. ${w.po}`)).join("\n")
+        : "";
+    };
+    form.addEventListener("change", odswiez);
+    form.addEventListener("input", odswiez);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    const z = $("[data-zamowienie]");
+    if (z) przygotujZamowienie(z);
     const g = $("[data-grafik]");
     if (g) przygotujGrafik(g);
   });

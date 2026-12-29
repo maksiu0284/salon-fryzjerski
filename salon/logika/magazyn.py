@@ -336,11 +336,73 @@ def do_zamowienia(conn) -> list[dict]:
     return wynik
 
 
-def tekst_zamowienia(conn, nazwa_salonu: str) -> str:
-    pozycje = do_zamowienia(conn)
+KOLORY_STANU = {
+    "czerwony": (0, "Brak na stanie"),
+    "pomaranczowy": (1, "Poniżej minimum"),
+    "zolty": (2, "Równo z minimum"),
+    "zielony": (3, "Powyżej minimum"),
+}
+
+
+def kolor_stanu(p: dict) -> str:
+    """M9: czerwony przy zerze lub stanie ujemnym (pierwszeństwo), dalej względem minimum."""
+    stan_p, minimum = round(liczba(p["stan"]), 6), round(liczba(p["min_stan"]), 6)
+    if stan_p <= 0:
+        return "czerwony"
+    if stan_p < minimum:
+        return "pomaranczowy"
+    if stan_p == minimum and minimum > 0:
+        return "zolty"
+    return "zielony"
+
+
+def _opakowan_do_minimum(p: dict) -> int:
+    brak = liczba(p["min_stan"]) - p["stan"]
+    pojemnosc = liczba(p["pojemnosc"], 1.0) or 1.0
+    return max(1, int(-(-brak // pojemnosc)))
+
+
+def pozycje_zamowienia(conn) -> list[dict]:
+    """Wszystkie aktywne produkty oprócz czasowo nieużywanych, od czerwonych do zielonych.
+
+    Domyślnie zaznaczone są tylko produkty poniżej ustawionego minimum (jak w do_zamowienia), z liczbą opakowań
+    uzupełniającą do minimum. Dla pozostałych proponowane jest 1 opakowanie.
+    """
+    wynik = []
+    for nr, p in enumerate(lista_produktow(conn)):
+        if p["czasowo_nieuzywany"]:
+            continue
+        p["nr"] = nr
+        p["kolor"] = kolor_stanu(p)
+        p["opis_stanu"] = KOLORY_STANU[p["kolor"]][1]
+        if p["kolor"] == "zielony" and liczba(p["min_stan"]) <= 0:
+            p["opis_stanu"] = "Bez minimum"
+        p["domyslnie"] = liczba(p["min_stan"]) > 0 and p["stan"] < liczba(p["min_stan"])
+        p["opakowan"] = _opakowan_do_minimum(p) if p["domyslnie"] else 1
+        p["po"] = f"(po {p['pojemnosc']:g} {p['jednostka']})"
+        wynik.append(p)
+    wynik.sort(key=lambda p: (KOLORY_STANU[p["kolor"]][0], p["nr"]))
+    return wynik
+
+
+def naglowek_zamowienia(nazwa_salonu: str) -> str:
+    return f"Zamówienie – {nazwa_salonu}, {dzisiaj().strftime('%d.%m.%Y')}"
+
+
+def tekst_zamowienia(conn, nazwa_salonu: str, wybor: dict | None = None) -> str:
+    """Tekst zamówienia. Bez wyboru jak dotąd: produkty poniżej minimum. Z wyborem: tylko zaznaczone,
+    z wpisanymi liczbami opakowań, w kolejności nazw."""
+    if wybor is None:
+        pozycje = do_zamowienia(conn)
+    else:
+        pozycje = []
+        for p in sorted(pozycje_zamowienia(conn), key=lambda p: p["nr"]):
+            if p["id"] in wybor and int(wybor[p["id"]]) >= 1:
+                p["opakowan"] = int(wybor[p["id"]])
+                pozycje.append(p)
     if not pozycje:
         return ""
-    linie = [f"Zamówienie – {nazwa_salonu}, {dzisiaj().strftime('%d.%m.%Y')}", ""]
+    linie = [naglowek_zamowienia(nazwa_salonu), ""]
     for i, p in enumerate(pozycje, 1):
         linie.append(f"{i}. {p['nazwa']} – {p['opakowan']} op. (po {p['pojemnosc']:g} {p['jednostka']})")
     return "\n".join(linie)

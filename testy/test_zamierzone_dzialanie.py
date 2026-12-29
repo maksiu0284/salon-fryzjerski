@@ -201,3 +201,78 @@ def test_M8_edycja_pokazuje_dostepne_z_wlasnym_zuzyciem(app, conn, salon):
     zaloguj(a, salon["anna"]["id"], "222222")
     strona = a.get(f"/wizyta/{wid}/edycja").text
     assert 'data-pozycja="material" data-dostepne="20.0"' in strona
+
+
+# --- M9: kolory stanów w zamówieniach -----------------------------------------------------------------------------
+
+def _produkty_zamowienia(conn):
+    """Produkty o stanie: zero, poniżej, równo i powyżej minimum, ujemny, bez minimum i czasowo nieużywany."""
+    from salon.logika import magazyn
+    ids = {}
+    for nazwa, minimum, stan in (("A zero", 100, 0), ("B ponizej", 100, 99.5), ("C rowno", 100, 100),
+                                 ("D powyzej", 100, 100.5), ("E ujemny", 100, None), ("F bez minimum", 0, 0),
+                                 ("G bez minimum ze stanem", 0, 30), ("H nieuzywany", 100, 0)):
+        pid = magazyn.zapisz_produkt(conn, {"nazwa": nazwa, "jednostka": "ml", "pojemnosc": 50, "min_stan": minimum,
+                                            "cena_opakowania": 20, "czasowo_nieuzywany": "1" if nazwa[0] == "H" else "0"},
+                                     "test")
+        if stan:
+            _dostawa(conn, pid, stan)
+        if stan is None:
+            magazyn.wydaj(conn, pid, 10, "korekta", uzytkownik="test")
+        ids[nazwa[0]] = pid
+    return ids
+
+
+def test_M9_kolory_kolejnosc_i_domyslny_wybor(conn, salon):
+    from salon.logika import magazyn
+    ids = _produkty_zamowienia(conn)
+    poz = {p["id"]: p for p in magazyn.pozycje_zamowienia(conn)}
+    assert ids["H"] not in poz                                   # czasowo nieużywany pominięty
+    assert {k: poz[ids[k]]["kolor"] for k in "ABCDEFG"} == {
+        "A": "czerwony", "B": "pomaranczowy", "C": "zolty", "D": "zielony", "E": "czerwony", "F": "czerwony",
+        "G": "zielony"}
+    # Domyślnie tylko poniżej ustawionego minimum; produkt bez minimum nie, nawet przy zerze.
+    assert {k for k in "ABCDEFG" if poz[ids[k]]["domyslnie"]} == {"A", "B", "E"}
+    assert poz[ids["A"]]["opakowan"] == 2 and poz[ids["B"]]["opakowan"] == 1 and poz[ids["E"]]["opakowan"] == 3
+    assert poz[ids["C"]]["opakowan"] == 1                        # propozycja po ręcznym zaznaczeniu
+    kolory = [p["kolor"] for p in magazyn.pozycje_zamowienia(conn)]
+    assert kolory == sorted(kolory, key=lambda k: magazyn.KOLORY_STANU[k][0])
+    assert poz[ids["C"]]["opis_stanu"] == "Równo z minimum"
+
+
+def test_M9_tekst_bez_zmian_taki_jak_dotad_i_tylko_zaznaczone(conn, salon):
+    from salon.logika import magazyn
+    ids = _produkty_zamowienia(conn)
+    domyslny = magazyn.tekst_zamowienia(conn, "Salon")
+    linie = domyslny.splitlines()[2:]
+    assert [l.split(" – ")[0] for l in linie] == ["1. A zero", "2. B ponizej", "3. E ujemny"]
+    wybor = {p["id"]: p["opakowan"] for p in magazyn.pozycje_zamowienia(conn) if p["domyslnie"]}
+    assert magazyn.tekst_zamowienia(conn, "Salon", wybor) == domyslny
+    tekst = magazyn.tekst_zamowienia(conn, "Salon", {ids["C"]: 4, ids["B"]: 0})
+    assert tekst.splitlines()[2:] == ["1. C rowno – 4 op. (po 50 ml)"]
+    assert magazyn.tekst_zamowienia(conn, "Salon", {}) == ""
+
+
+def test_M9_ekran_pobierz_licznik_i_haslo(app, conn, salon):
+    ids = _produkty_zamowienia(conn)
+    a = klient(app)
+    zaloguj(a, salon["anna"]["id"], "222222")
+    assert a.get("/magazyn/zamowienie.txt").status_code in (302, 303)
+    assert "Produkty do zamówienia" not in a.get("/magazyn?k=zamowienie").text
+    w = klient(app, "192.168.1.61")
+    zaloguj(w, salon["wl"]["id"], "111111")
+    assert w.get("/magazyn/zamowienie.txt?wybor=1&p=1").headers["location"].startswith("/administrator")
+    admin(w, salon)
+    strona = w.get("/magazyn?k=zamowienie").text
+    for kolor in ("stan-czerwony", "stan-pomaranczowy", "stan-zolty", "stan-zielony"):
+        assert kolor in strona
+    assert strona.index("A zero") < strona.index("B ponizej") < strona.index("C rowno") < strona.index("D powyzej")
+    assert f'value="{ids["A"]}" checked' in strona and f'value="{ids["C"]}" aria' in strona
+    domyslny = w.get("/magazyn/zamowienie.txt").text
+    assert w.get(f"/magazyn/zamowienie.txt?wybor=1&p={ids['A']}&op_{ids['A']}=2&p={ids['B']}&op_{ids['B']}=1"
+                 f"&p={ids['E']}&op_{ids['E']}=3&op_{ids['C']}=1").text == domyslny
+    tylko = w.get(f"/magazyn/zamowienie.txt?wybor=1&p={ids['D']}&op_{ids['D']}=5&op_{ids['A']}=2").text
+    assert "D powyzej – 5 op." in tylko and "A zero" not in tylko
+    assert w.get("/magazyn/zamowienie.txt?wybor=1").text == "Brak pozycji do zamówienia."
+    # Licznik w Stanach liczy nadal tylko poniżej minimum (A, B, E).
+    assert "3 do zamówienia" in w.get("/magazyn").text
