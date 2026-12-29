@@ -1,21 +1,32 @@
 # Salon Fryzjerski 4.1.5 | Instalacja i administracja
 
-**Windows 10/11 x64 oraz Ubuntu/Linux Mint x64 · gotowe instalatory, okno serwera, telefony, aktualizacja i odzyskiwanie · 19.12.2026 · wydanie ze zrzutami ekranu**
+**Windows 10/11 x64 oraz Ubuntu/Linux Mint x64 · gotowe instalatory, okno serwera, telefony, aktualizacja i odzyskiwanie · 29.12.2026 · wydanie ze zrzutami ekranu**
 
 Instrukcja jest przeznaczona dla osoby, która instaluje program w salonie (instalator, serwisant). Codzienną pracę opisują podręcznik właścicielki i instrukcje fryzjerki.
 
 Jak czytać zrzuty: czerwone ramki i strzałki z numerami pokazują, gdzie jest funkcja albo co wpisać. Objaśnienie numerów znajdziesz pod każdym zrzutem. Dane są przykładowe (salon „Salon Ilona”, właścicielka Ilona Zawadzka, komputer recepcji z adresem 192.168.1.20). Zrzuty okna serwera wykonano w systemie Linux. W Windows okno ma te same napisy i przyciski, różni się tylko wyglądem ramki okna i ścieżkami. Ekrany programu w przeglądarce wyglądają tak samo w obu systemach.
 
-## Co nowego w 4.1.2–4.1.5
+## Co nowego w 4.1.5
+
+- Aktualizacja do 4.1.5 działa z wersji 4.0.0–4.1.4 tak samo jak dotąd: zatrzymanie serwera, pełna kopia, nowy instalator, **Aktualizuj z kopią zapasową** (rozdziały o aktualizacji w Windows i Linuksie). Nowe sumy SHA-256 i plik `SUMY-SHA256.txt` opisuje rozdział „Sumy kontrolne wydania 4.1.5”.
+- Zmiana PIN-u kończy sesje tej osoby na innych urządzeniach, a zmiana hasła administratora wyłącza tryb administratora na innych urządzeniach. Po aktualizacji do 4.1.5 każdy wpisuje PIN ponownie (rozdział „Kopie i odzyskiwanie”, „Utrata dostępu”).
+- Profil blokuje się także po 30 błędnych PIN-ach w ciągu 15 minut ze wszystkich urządzeń razem.
+- Kartkę PDF z kodem odzyskiwania można pobrać tylko raz i tylko przez 30 minut od utworzenia kodu (rozdział „Pierwsze uruchomienie: kreator salonu”, krok 3).
+- Kreator nowego salonu otwiera się tylko na komputerze serwera, pod adresem `localhost` lub `127.0.0.1` (rozdział „Pierwsze uruchomienie: kreator salonu”).
+- Przywracanie kopii ZIP sprawdza wielkość pliku, bazy i zdjęć oraz wolne miejsce, zanim cokolwiek zmieni. Program odrzuca też zbyt duże przesyłane pliki (rozdział „Przywrócenie ZIP a powrót do poprzedniej wersji”).
+- W Linuksie katalog danych (także istniejący) i nowe pliki salonu są dostępne tylko dla konta, na którym działa program.
+- Instalatory zbudowano z Pythonem 3.15 i aktualnymi bibliotekami.
+- Nowe ostrzeżenia w programie (wizyta poza godzinami salonu, zużycie ponad stan, ostatnia wizyta klientki, nowe „Do zamówienia”) opisują podręcznik właścicielki i instrukcje fryzjerki.
+
+## Wcześniejsze zmiany (4.1.2–4.1.4)
 
 - **4.1.2 – gotowe instalatory i okno serwera.** Windows: `SalonFryzjerski-4.1.5-Windows-x64-Setup.exe` (instalacja na zwykłym koncie, bez Pythona). Ubuntu/Mint: pakiet `SalonFryzjerski-4.1.5-Linux-amd64.deb`. Inne dystrybucje: AppImage. Program po uruchomieniu pokazuje okno serwera zamiast konsoli. Okno pokazuje znalezioną bazę i pyta o potwierdzenie. Pozwala też włączyć autostart, otworzyć program i wyświetlić kody QR dla telefonów. Zatrzymanie serwera wykonuje przycisk **Zatrzymaj i zamknij program**.
-- **4.1.2 – bezpieczniejsza aktualizacja.** Przy każdej zmianie wersji program robi pełną kopię katalogu danych (z kluczami i certyfikatami) w `kopie/aktualizacje/<wersja>-<identyfikator>`. Bazy z wersji spoza zakresu 4.0.0–4.1.5 są odrzucane. Nowy salon i odtworzenie z ZIP w oknie serwera działają tylko w pustym folderze. Drugi serwer na tych samych danych nie wystartuje („Salon już działa. Zatrzymaj poprzednią wersję.”).
+- **4.1.2 – bezpieczniejsza aktualizacja.** Przy każdej zmianie wersji program robi pełną kopię katalogu danych (z kluczami i certyfikatami) w `kopie/aktualizacje/<wersja>-<identyfikator>`. Bazy z wersji spoza obsługiwanego zakresu (w 4.1.5: 4.0.0–4.1.5) są odrzucane. Nowy salon i odtworzenie z ZIP w oknie serwera działają tylko w pustym folderze. Drugi serwer na tych samych danych nie wystartuje („Salon już działa. Zatrzymaj poprzednią wersję.”).
 - **4.1.2 – sprawdzanie nowej wersji.** Opcjonalne, raz na dobę, w **Więcej → Aktualizacje programu** (tryb administratora). Program niczego nie instaluje sam.
 - **4.1.3 – sesje i limity.** Ponowne uruchomienie serwera wylogowuje wszystkie urządzenia. Tryb administratora wyłącza się po 5 minutach bezczynności (1–30 min, ustawienie w **Bezpieczeństwo i dostęp**) i najpóźniej po 30 minutach od wpisania hasła. Profil wylogowuje się po 15 minutach bezczynności (Ustawienia salonu). Nowe przyciski: **Blokuj** (wylogowanie) i **Zakończ** (koniec trybu administratora).
 - **4.1.3 – wybór dostępu w kreatorze.** Do wyboru: „Tylko na tym komputerze”, „Komputer i telefony” albo „Zaawansowane”. Po kreatorze program czeka na gotowość serwera HTTPS i sam otwiera logowanie. Gdy HTTPS nie da się uruchomić, start zostaje zatrzymany. Program nie przełącza się już na niezaszyfrowane HTTP.
 - **4.1.3 – ponowna instalacja.** Po ponownej instalacji EXE lub DEB okno serwera jeszcze raz pokazuje podsumowanie bazy do potwierdzenia.
 - **4.1.4 – przywracanie kopii ZIP.** Naprawiono blokadę pliku `salon4.db` przy przywracaniu w Windows (błąd WinError 32). Po przywróceniu program sprawdza spójność bazy i kończy wszystkie sesje. Odróżnia też niepełne przywrócenie od problemu z usunięciem plików tymczasowych.
-- **4.1.5 – poprawki bezpieczeństwa i aktualne składniki.** Zmiana PIN-u lub hasła kończy sesje na innych urządzeniach. Kod odzyskiwania jest wydawany jednorazowo. Logowanie ma dodatkowy limit prób dla profilu. Program odrzuca zbyt duże żądania, a przed przywróceniem ZIP sprawdza rozmiary plików i wolne miejsce. Kreator nowego salonu otwiera się tylko pod adresem tego komputera (`localhost` lub `127.0.0.1`). Katalog danych w Linuksie (także istniejący) i nowe pliki salonu są dostępne tylko dla użytkownika programu. Instalatory zbudowano z Pythonem 3.15 i aktualnymi bibliotekami.
 
 Publikacja wydań na GitHubie jest wewnętrzną procedurą autora programu. Osoba instalująca program w salonie jej nie wykonuje. Pobiera tylko gotowe pliki wydania.
 
@@ -44,7 +55,12 @@ Pobieraj pliki tylko ze strony wydania [Salon Fryzjerski v4.1.5 na GitHubie](htt
 | `SalonFryzjerski-4.1.5-Windows-x64-Setup.exe` | `8a2aba623605656f79384c5ae5089480682c6a79318c021900f917f36a004d29` |
 | `SalonFryzjerski-4.1.5-Linux-amd64.deb` | `a21337657ce864f40b625339a053289ce30e89a451d91de8c2cc4f91fba3bf46` |
 | `SalonFryzjerski-4.1.5-x86_64.AppImage` | `bb0794206287facdae7d4ab053f36b59b58b16a695707de515b5810cbf11a8d1` |
-| `salon-fryzjerski-4.1.5-zrodla.zip` | `c6444f0560fd25ef612ddf487a5fdf96667c419491a555cb3521b1d9ce11aab1` |
+
+Te same sumy są w pliku `SUMY-SHA256.txt` na stronie wydania. Na komputerze z narzędziem GitHub CLI wyświetlisz go poleceniem:
+
+```bash
+gh release download v4.1.5 -R maksiu0284/salon-fryzjerski -p SUMY-SHA256.txt -O -
+```
 
 Jeżeli suma się różni, nie uruchamiaj pliku. Pobierz go ponownie ze strony wydania.
 
@@ -239,7 +255,7 @@ Pobierz `SalonFryzjerski-4.1.5-Windows-x64-Setup.exe` ze strony wydania do folde
 
 ```powershell
 cd "$env:USERPROFILE\Downloads"
-$oczekiwana = "8A2ABA623605656F79384C5AE5089480682C6A79318C021900F917F36A004D29"
+$oczekiwana = "8a2aba623605656f79384c5ae5089480682c6a79318c021900f917f36a004d29"
 $suma = (Get-FileHash .\SalonFryzjerski-4.1.5-Windows-x64-Setup.exe -Algorithm SHA256).Hash
 if ($suma -eq $oczekiwana) { "Suma zgodna" } else { "STOP: suma się różni: $suma" }
 ```
@@ -254,7 +270,7 @@ Kontynuuj tylko po komunikacie **Suma zgodna**.
 4. Program instaluje się w `%LOCALAPPDATA%\Programs\SalonFryzjerski`. W menu Start pojawią się **Salon Fryzjerski** i **Odinstaluj Salon Fryzjerski**.
 5. Na końcu zostaw zaznaczone **Otwórz Salon Fryzjerski** i kliknij **Zakończ**. Pojawi się okno serwera (rozdział „Okno serwera”).
 
-Przy aktualizacji zatrzymaj najpierw stary serwer (rozdział „Windows: aktualizacja z 4.0.1 lub 4.1.x”). Instalator nowej wersji zamyka działający Salon.exe z wcześniejszej instalacji 4.1.2–4.1.3.
+Przy aktualizacji zatrzymaj najpierw stary serwer (rozdział „Windows: aktualizacja z 4.0.1 lub 4.1.x”). Instalator nowej wersji zamyka działający Salon.exe z wcześniejszej instalacji 4.1.2–4.1.4.
 
 ### Windows: pierwsze uruchomienie
 
@@ -362,7 +378,7 @@ Kontynuuj tylko po komunikacie **Kopia zgodna**. Zapisz wyświetloną ścieżkę
 
 (Zalecane przed krokiem 4) **Próba na kopii.** Skopiuj kopię do trzeciego, osobnego folderu (`robocopy $KOPIA "$env:USERPROFILE\Salon-proba" /E`). Po instalacji wskaż go w oknie serwera przyciskiem **Wskaż inny folder danych**, sprawdź dane i zatrzymaj serwer. Przed właściwą aktualizacją wskaż z powrotem właściwy folder. Decyzje z próby nie przechodzą na właściwą bazę. Na czas próby odłącz telefony.
 
-**Kolejne wydania 4.1.x:** zatrzymaj serwer w oknie (**Zatrzymaj i zamknij program**), wykonaj pełną kopię jak w kroku 3, uruchom nowy instalator i w oknie serwera potwierdź bazę przyciskiem **Aktualizuj z kopią zapasową**.
+**Kolejne wydania 4.1.x (np. z 4.1.4 na 4.1.5):** zatrzymaj serwer w oknie (**Zatrzymaj i zamknij program**), wykonaj pełną kopię jak w kroku 3, uruchom nowy instalator i w oknie serwera potwierdź bazę przyciskiem **Aktualizuj z kopią zapasową**. Wersja 4.1.5 aktualizuje bazy z wersji 4.0.0–4.1.4. Po aktualizacji każda osoba loguje się ponownie PIN-em, a właścicielka także hasłem administratora.
 
 ### Windows: kopie na dysk USB
 
@@ -466,7 +482,7 @@ Cofnięcie: to samo polecenie z `unmask` zamiast `mask`.
 ### Linux: aktualizacja z 4.0.1 lub 4.1.x
 
 1. Umów przerwę, wykonaj w programie **Kopie zapasowe → Zrób kopię teraz** i sprawdź datę.
-2. Zatrzymaj stary serwer: **Ctrl+C** w terminalu, w którym działa AppImage lub źródła 4.0.1–4.1.1 (albo **Zatrzymaj i zamknij program** w wersji 4.1.2–4.1.3). Zamknięcie przeglądarki nie wystarcza. Usuń dawny autostart starego pliku (np. własny wpis w „Programy startowe”). Sprawdź, czy port jest wolny:
+2. Zatrzymaj stary serwer: **Ctrl+C** w terminalu, w którym działa AppImage lub źródła 4.0.1–4.1.1 (albo **Zatrzymaj i zamknij program** w wersji 4.1.2–4.1.4). Zamknięcie przeglądarki nie wystarcza. Usuń dawny autostart starego pliku (np. własny wpis w „Programy startowe”). Sprawdź, czy port jest wolny:
 
 ```bash
 ss -ltnp | grep -E ':(8501|8502)\b' || echo "Porty wolne"
@@ -495,7 +511,9 @@ Kontynuuj tylko po komunikacie **Kopia zgodna**. Zapisz wyświetloną ścieżkę
 
 (Zalecane) **Próba na kopii:** `cp -a -- "$KOPIA" "$HOME/Salon-proba"`, w oknie serwera **Wskaż inny folder danych** → `Salon-proba`, sprawdź dane, zatrzymaj serwer i wskaż z powrotem właściwy folder. Na czas próby odłącz telefony.
 
-**Kolejne wydania:** zatrzymaj serwer w oknie, wykonaj kopię jak w kroku 3, `sudo apt install ./SalonFryzjerski-<wersja>-Linux-amd64.deb`, uruchom z menu i potwierdź bazę.
+**Kolejne wydania:** zatrzymaj serwer w oknie, wykonaj kopię jak w kroku 3, `sudo apt install ./SalonFryzjerski-<wersja>-Linux-amd64.deb`, uruchom z menu i potwierdź bazę. Po aktualizacji do 4.1.5 wszyscy logują się ponownie.
+
+**Prawa katalogu danych (od 4.1.5):** przy starcie program ustawia katalogowi danych prawa `700`, a nowe pliki (baza, zdjęcia, kopie) tworzy tylko dla konta, na którym działa. Inne konta na tym komputerze nie mają do nich dostępu. Sprawdzisz to poleceniem `ls -ld ~/SalonFryzjerski` (wynik zaczyna się od `drwx------`). Jeśli kopie ZIP odczytuje inne konto (np. skrypt kopii), daj mu dostęp świadomie, do samego folderu kopii.
 
 ### Linux: odinstalowanie
 
@@ -529,7 +547,7 @@ Albo doinstaluj FUSE 2: `sudo apt install libfuse2` (Ubuntu 24.04: `libfuse2t64`
 
 ## Pierwsze uruchomienie: kreator salonu
 
-Ten rozdział dotyczy obu systemów. Kreator działa tylko na komputerze serwera (adres `http://127.0.0.1:8501`). Telefony podłączysz po nim.
+Ten rozdział dotyczy obu systemów. Kreator działa tylko na komputerze serwera (adres `http://127.0.0.1:8501` albo `http://localhost:8501`). Otwarty z innego urządzenia lub pod adresem sieciowym pokazuje tylko napis „Kreator otwórz na komputerze salonu pod adresem http://localhost.”. Telefony podłączysz po nim.
 
 1. Wybierz, jak salon będzie korzystać z programu:
 
@@ -569,7 +587,7 @@ Objaśnienie numerów na zrzucie:
 
 <!-- koniec objaśnień -->
 
-3. Kliknij **Zapisz i utwórz kod odzyskiwania**. Zapisz lub wydrukuj kartkę PDF, sprawdź czytelność i przechowuj ją poza komputerem, z dala od stanowiska obsługi.
+3. Kliknij **Zapisz i utwórz kod odzyskiwania**. Przepisz kod albo od razu kliknij **Pobierz kartkę PDF do wydruku**. Kartkę można pobrać tylko raz i tylko przez 30 minut od utworzenia kodu. Później program pokaże „Kartkę z kodem można pobrać tylko raz, zaraz po jego utworzeniu.”. Sprawdź czytelność i przechowuj kartkę poza komputerem, z dala od stanowiska obsługi.
 
 ![Kod odzyskiwania po kreatorze](zrzuty/k-kod-odzyskiwania.png)
 
@@ -777,6 +795,17 @@ Literę dysku USB przypisz na stałe w **Zarządzanie dyskami** (prawy przycisk 
 
 **Przywrócenie danych w aplikacji** zastępuje aktualny stan. Wstrzymaj pracę na wszystkich urządzeniach, zabezpiecz bieżące dane i ustal, co dopisano od dnia kopii. Używaj wyłącznie własnego, sprawdzonego ZIP. W **Kopie zapasowe → Przywróć z kopii** wskaż ZIP, wpisz **PRZYWRÓĆ** i wybierz **Przywróć dane**. Program wykonuje kopię bieżącego stanu, kończy sesje przed zastąpieniem danych i sprawdza bazę po odtworzeniu. Potem otwiera ekran logowania z komunikatem „Przywrócono dane z kopii. Poprzedni stan zapisano jako … Odśwież program na pozostałych urządzeniach.”. Wszyscy logują się ponownie. Po zalogowaniu porównaj ostatnie wizyty, zdjęcia i ustawienia. Nie wczytuj tu archiwum źródeł.
 
+Od wersji 4.1.5 program sprawdza kopię, zanim zastąpi dane. Gdy coś się nie zgadza, pokazuje komunikat i zostawia obecne dane bez zmian:
+
+| Komunikat | Co zrobić |
+|---|---|
+| „Plik kopii jest za duży (maksymalnie 500 MB). Nie zmieniono danych.” albo strona z napisem „Przesłany plik jest za duży.” | Plik ZIP ma więcej niż 500 MB. Sprawdź, czy to właściwa kopia z programu. Przenieś salon przez okno serwera (**Przywróć salon z kopii ZIP** w pustym folderze). |
+| „Baza w kopii jest za duża. Nie zastąpiono danych.” | Baza w ZIP ma więcej niż 4 GB. To nie jest zwykła kopia salonu. |
+| „Plik zdjecia/… w kopii jest za duży. Nie zastąpiono danych.” | Zdjęcie w ZIP ma więcej niż 25 MB. Program sam takich nie zapisuje. Użyj innej kopii. |
+| „Kopia po rozpakowaniu jest za duża. Nie zastąpiono danych.” | Po rozpakowaniu kopia miałaby więcej niż 8 GB. Użyj innej kopii. |
+| „Za mało wolnego miejsca na dysku, aby bezpiecznie przywrócić kopię. Nie zastąpiono danych.” | Zwolnij miejsce na dysku z katalogiem danych i spróbuj ponownie. |
+| „Kopia ZIP jest uszkodzona lub zawiera kilka baz.” | Pobierz kopię jeszcze raz albo użyj wcześniejszej. |
+
 - Komunikat „Przywrócono dane i sprawdzono bazę. Nie udało się usunąć plików tymczasowych. Nie powtarzaj odtwarzania…”: dane są przywrócone. Nie powtarzaj operacji. Pozostałe pliki tymczasowe mogą zawierać dane klientów. Zabezpiecz je i poproś administratora o sprawdzenie.
 - Komunikat „Nie zakończono przywracania. Dane mogły się zmienić… Kopia poprzedniego stanu: …”: przerwij pracę i zachowaj stan danych oraz wskazany ZIP sprzed operacji. Sprawdź odtworzenie w oddzielnym pustym folderze (okno serwera).
 
@@ -786,7 +815,7 @@ Literę dysku USB przypisz na stałe w **Zarządzanie dyskami** (prawy przycisk 
 
 ### Utrata dostępu
 
-- **PIN pracownika:** właścicielka może go zmienić w **Kadra i cennik**. Po 5 nieudanych próbach odczekaj 15 minut lub sprawdź **Bezpieczeństwo i dostęp → Zablokowane logowania**.
+- **PIN pracownika:** właścicielka może go zmienić w **Kadra i cennik**. Po zmianie ta osoba musi zalogować się nowym PIN-em na każdym urządzeniu. Po 5 nieudanych próbach na jednym urządzeniu albo 30 ze wszystkich urządzeń razem odczekaj 15 minut lub użyj **Odblokuj** w **Bezpieczeństwo i dostęp → Zablokowane logowania**.
 - **Hasło administratora:** użyj formularza odzyskiwania i kodu z kartki. Podaj nowe hasło i opcjonalnie nowy sześciocyfrowy PIN właścicielki. Nowy kod wygenerowany w panelu unieważnia poprzedni. Zabezpiecz aktualną kartkę.
 - **Brak kodu:** uprawniona właścicielka może po zatrzymaniu serwera i zabezpieczeniu pełnej kopii użyć lokalnej funkcji **--nowe-haslo** na komputerze z właściwym katalogiem danych. Dlatego chroń dostęp do konta systemowego i kopii.
 
@@ -850,7 +879,7 @@ Windows: zainstalowany `Salon.exe` jest programem okienkowym bez konsoli, więc 
 
 ## Dodatek: uruchomienie ze źródeł (serwis)
 
-Tylko dla serwisu, gdy instalator nie wystarcza (np. `--nowe-haslo` w Windows, diagnostyka). To nie jest drugi serwer. Zatrzymaj najpierw zainstalowany program. Potrzebny jest Python 3.12 x64 (Windows: instalator ze strony [python.org](https://www.python.org/downloads/windows/) z zaznaczonym „Add python.exe to PATH”). Rozpakuj `salon-fryzjerski-4.1.5-zrodla.zip` (suma w tabeli) poza katalog danych, np. do `C:\Serwis\salon-fryzjerski-4.1.5`.
+Tylko dla serwisu, gdy instalator nie wystarcza (np. `--nowe-haslo` w Windows, diagnostyka). To nie jest drugi serwer. Zatrzymaj najpierw zainstalowany program. Potrzebny jest Python 3.12 x64 (Windows: instalator ze strony [python.org](https://www.python.org/downloads/windows/) z zaznaczonym „Add python.exe to PATH”). Na stronie wydania pobierz **Source code (zip)**. Tego archiwum nie ma w `SUMY-SHA256.txt`, więc pobieraj je tylko ze strony wydania v4.1.5. Rozpakuj je poza katalog danych, np. do `C:\Serwis\salon-fryzjerski-4.1.5`.
 
 Windows (PowerShell, w folderze z plikiem `uruchom_salon.py`):
 
@@ -864,8 +893,9 @@ $env:SALON_DANE = "$env:USERPROFILE\SalonFryzjerski"
 Linux:
 
 ```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r pakowanie/linux/requirements-linux-x86_64.lock
+sudo apt install python3-venv python3-tk
+python3 -m venv .venv
+.venv/bin/python -m pip install -r wymagania.txt
 SALON_DANE="$HOME/SalonFryzjerski" .venv/bin/python uruchom_salon.py --okno --aktualizuj
 ```
 

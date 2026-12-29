@@ -1,12 +1,21 @@
 # Salon Fryzjerski 4.1.5 | Instrukcja fryzjerki – komputer w recepcji
 
-**Praca fryzjerki w przeglądarce na komputerze salonu · 19.12.2026 · wydanie ze zrzutami ekranu**
+**Praca fryzjerki w przeglądarce na komputerze salonu · 29.12.2026 · wydanie ze zrzutami ekranu**
 
 Ta instrukcja opisuje te same czynności co instrukcja telefonowa, ale w widoku komputerowym: menu po lewej stronie, kalendarz z kolumnami wszystkich fryzjerek i panel szczegółów po prawej. Pokazuje tylko to, co widzi fryzjerka. Funkcje właścicielki (Finanse, Grafik, Kadra i cennik, Administracja, Tryb administratora) są dla fryzjerki ukryte.
 
 Jak czytać zrzuty: czerwone ramki i strzałki z numerami pokazują, gdzie jest funkcja albo co wpisać. Pod każdym zrzutem znajdziesz objaśnienie numerów. Na zrzutach formularza **Rozlicz wizytę** program sam numeruje sekcje (zielone kółka 1–6), dlatego oznaczenia są tam literami A, B, C. Wszystkie dane są przykładowe: salon „Salon Ilona”, zalogowana fryzjerka Anna Kowalska (PIN 222222), dzień 19.12.2026, godzina 14:20. Zrzuty wykonano w oknie przeglądarki 1440×900 punktów. Przy innym rozmiarze okna układ może się nieco różnić.
 
 **Najważniejsze na wspólnym komputerze:** po skończonej pracy zawsze kliknij **Blokuj** (w menu po lewej) albo **Wyloguj**. Program wylogowuje sam dopiero po okresie bezczynności, a bez tego następna osoba pracowałaby na Twoim profilu.
+
+## Co nowego w 4.1.5
+
+- **Ostatnia wizyta klientki:** w nowej rezerwacji, po wpisaniu telefonu znanej klientki, widać jej ostatnią wizytę i zdjęcia (rozdział „Nowa rezerwacja”, Rys. 15).
+- **Wizyta poza godzinami salonu:** żółte ostrzeżenie, gdy wizyta zaczyna się przed otwarciem, kończy po zamknięciu albo wypada w dzień wolny. Widać je w formularzu, w szczegółach rezerwacji, przy przenoszeniu i edycji. Zapis nadal jest możliwy (rozdział „Nowa rezerwacja”, Rys. 16).
+- **Materiał ponad stan:** przy rozliczeniu program ostrzega, gdy wpiszesz więcej materiału lub sprzedaży, niż jest w magazynie (rozdział „Rozlicz wizytę”, Rys. 25).
+- **Rozliczanie rezerwacji:** rozliczysz tylko zaplanowaną rezerwację na swoim profilu. Wizytę w zastępstwie najpierw przenieś na siebie (rozdział „Szczegóły rezerwacji”, „Wizyta innej fryzjerki”).
+- **Zdjęcia:** program przyjmuje pliki JPG, PNG i WEBP (rozdział „Rozlicz wizytę”, krok 5).
+- **Logowanie:** po zmianie PIN-u trzeba zalogować się nowym PIN-em na każdym urządzeniu. Profil blokuje się także po 30 błędnych PIN-ach z różnych urządzeń (rozdział „Logowanie”).
 
 ## Spis funkcji
 
@@ -50,7 +59,7 @@ Objaśnienie numerów na zrzucie:
 
 **Po ponownym uruchomieniu programu** (aktualizacja, restart komputera recepcji) wszystkie profile są wylogowane. Wybierz wtedy swój kafelek i wpisz PIN jeszcze raz. To normalne i nie oznacza utraty danych.
 
-**Uwagi:** po pięciu błędnych próbach profil blokuje się na 15 minut. Po 30 błędnych PIN-ach w ciągu 15 minut, także z różnych urządzeń, profil blokuje się do odblokowania przez właścicielkę albo do upływu 15 minut. Poczekaj albo poproś właścicielkę o odblokowanie. Po zmianie PIN-u przez właścicielkę wpisz nowy PIN na każdym urządzeniu. Link **Nie pamiętam hasła administratora** i sekcja **Podłącz telefon** są dla właścicielki. Nie loguj się na cudzym profilu i nie podawaj nikomu PIN-u. Przy wpisywaniu PIN-u zasłoń klawiaturę.
+**Uwagi:** po pięciu błędnych próbach na jednym urządzeniu profil blokuje się na nim na 15 minut. Po 30 błędnych PIN-ach w ciągu 15 minut, liczonych razem ze wszystkich urządzeń, profil jest zablokowany wszędzie, także dla poprawnego PIN-u. Poczekaj 15 minut albo poproś właścicielkę o odblokowanie. Gdy właścicielka zmieni Ci PIN, program wyloguje Cię na innych urządzeniach – zaloguj się tam nowym PIN-em. Link **Nie pamiętam hasła administratora** i sekcja **Podłącz telefon** są dla właścicielki. Nie loguj się na cudzym profilu i nie podawaj nikomu PIN-u. Przy wpisywaniu PIN-u zasłoń klawiaturę.
 
 ## Wylogowanie
 
@@ -179,11 +188,13 @@ Objaśnienie numerów na zrzucie:
 | Wpis powstał przez pomyłkę | **Usuń rezerwację → Pomyłka przy zapisie → Usuń**. Rezerwacja znika całkowicie. |
 | Klientka nie przyszła | **Nie przyszła**. Jeśli jednak dotrze: **Cofnij: jednak przyszła**. |
 
-Panel pokazuje też telefon klientki, zgodę na SMS, ostrzeżenie o kolizji i ostatnią wizytę („Poprzednio”).
+Panel pokazuje też telefon klientki, zgodę na SMS, ostrzeżenie o kolizji i ostatnią wizytę („Poprzednio”). Gdy zaplanowana wizyta wypada poza godzinami salonu, w panelu widać żółte ostrzeżenie z zegarem, np. „Wizyta wykracza poza godziny salonu (09:00–18:00).” To samo ostrzeżenie pojawia się przy **Przenieś** i **Edytuj**, gdy nowy termin wychodzi poza godziny salonu. Po zapisie program przypomni o nim komunikatem „Uwaga: … Zapisano mimo to.”
+
+Rozliczyć można tylko rezerwację, która ma status zaplanowanej. Gdy klientkę oznaczono jako nieobecną, a jednak przyszła, najpierw kliknij **Cofnij: jednak przyszła**. Odwołanej rezerwacji nie rozliczysz. Wtedy użyj **Wizyta bez rezerwacji**.
 
 ### Wizyta innej fryzjerki
 
-Możesz otworzyć, edytować, przenieść, usunąć i oznaczyć jako nieobecną także wizytę innej osoby (np. gdy klientka dzwoni do recepcji). Przycisku **Rozlicz wizytę** wtedy nie ma. Jeśli wykonujesz usługę w zastępstwie, najpierw zmień w rezerwacji fryzjerkę na siebie (**Edytuj** albo **Przenieś**) i zapisz – zmiana zostaje w historii wizyty. Potem rozlicz wizytę jak własną.
+Możesz otworzyć, edytować, przenieść, usunąć i oznaczyć jako nieobecną także wizytę innej osoby (np. gdy klientka dzwoni do recepcji). Przycisku **Rozlicz wizytę** wtedy nie ma. Wizytę rozlicza fryzjerka, na którą jest zapisana. Jeśli robisz usługę w zastępstwie, najpierw kliknij **Przenieś** (albo **Edytuj**), w polu **Fryzjerka** wybierz siebie i zapisz. Zmiana zapisze się w historii zmian. Potem rozlicz wizytę jak własną.
 
 ![Wizyta innej fryzjerki](zrzuty/r-szczegoly-cudza.png)
 
@@ -192,7 +203,7 @@ Możesz otworzyć, edytować, przenieść, usunąć i oznaczyć jako nieobecną 
 Objaśnienie numerów na zrzucie:
 
 - **1** – wizyta innej osoby (tu: Ilona Zawadzka)
-- **2** – brak „Rozlicz wizytę” – w zastępstwie najpierw przepisz wizytę na siebie; przenieść, edytować i usunąć możesz
+- **2** – brak „Rozlicz wizytę” – rozlicza osoba wykonująca usługę; przenieść, edytować i usunąć możesz
 
 <!-- koniec objaśnień -->
 
@@ -321,30 +332,33 @@ Objaśnienie numerów na zrzucie:
 
 <!-- koniec objaśnień -->
 
-**Poza godzinami salonu:** gdy wizyta zaczyna się przed otwarciem, kończy po zamknięciu albo wypada w dzień wolny, pod formularzem pojawia się żółte ostrzeżenie z godzinami salonu w tym dniu. Nie blokuje ono zapisu; po zapisaniu program przypomni o nim jeszcze raz.
+### Ostatnia wizyta klientki
 
-![Ostrzeżenie o wizycie poza godzinami salonu](zrzuty/r-rezerwacja-poza-godzinami.png)
-
-**Rys. 14a. Ostrzeżenie o wizycie poza godzinami salonu**
-
-Objaśnienie numerów na zrzucie:
-
-- **1** – godzina przed otwarciem salonu, np. 07:00
-- **2** – ostrzeżenie z godzinami salonu – zmień godzinę albo zapisz świadomie
-
-<!-- koniec objaśnień -->
-
-**Ostatnia wizyta:** po wpisaniu telefonu znanej klientki pod polem telefonu widać jej ostatnią wizytę (data, usługa, fryzjerka, notatka) i miniatury zdjęć z tej wizyty. Kliknij miniaturę, aby ją powiększyć. Zdjęcia widać tylko przy zgodzie klientki na zdjęcia.
+Gdy wpiszesz pełny numer telefonu (9 cyfr) znanej klientki albo klikniesz ją w podpowiedzi, pod polem telefonu pojawi się jej ostatnia wizyta: data, usługi, fryzjerka, zużyte materiały i uwagi z rozliczenia. Niżej widać zdjęcia przed i po z ostatniej wizyty, na której je zrobiono. Jeśli pochodzą z innej, wcześniejszej wizyty, nad nimi jest jej data (np. „Zdjęcia z wizyty 04.12.2026”). Zdjęcia są tylko z wizyt, przy których klientka zgodziła się na zdjęcia. Bez zgody program ich nie zapisuje.
 
 ![Nowa rezerwacja – ostatnia wizyta klientki](zrzuty/r-nowa-ostatnia-wizyta.png)
 
-**Rys. 14b. Nowa rezerwacja – ostatnia wizyta klientki**
+**Rys. 15. Nowa rezerwacja – ostatnia wizyta klientki**
 
 Objaśnienie numerów na zrzucie:
 
-- **1** – telefon znanej klientki, np. 111 111 112
-- **2** – ostatnia wizyta: data, usługa, fryzjerka, notatka
-- **3** – zdjęcia z ostatniej wizyty – kliknij, aby powiększyć
+- **1** – telefon znanej klientki – po wpisaniu 9 cyfr albo kliknięciu podpowiedzi
+- **2** – ostatnia wizyta: data, usługi, fryzjerka, materiały i uwagi; niżej zdjęcia przed i po z ostatniej wizyty, na której je zrobiono (tu z 04.12.2026)
+
+<!-- koniec objaśnień -->
+
+### Wizyta poza godzinami salonu
+
+Program porównuje wizytę z godzinami salonu w danym dniu. Godziny bierze z grafiku: otwarcie to najwcześniejszy początek pracy, a zamknięcie to najpóźniejszy koniec pracy osób, które tego dnia pracują. Gdy na ten dzień nie ma grafiku, program bierze godziny z ustawień salonu. Jeśli wizyta zaczyna się przed otwarciem albo kończy po zamknięciu, nad przyciskami pojawia się żółte ostrzeżenie z zegarem: „Wizyta wykracza poza godziny salonu (09:00–18:00). Możesz ją mimo to zapisać.” Gdy w grafiku wszyscy mają wolne, ostrzeżenie brzmi: „Wizyta wypada w dniu, gdy według grafiku wszyscy mają wolne. Możesz ją mimo to zapisać.” Ostrzeżenie nie blokuje zapisu. Po zapisaniu program przypomni o nim komunikatem.
+
+![Ostrzeżenie: wizyta poza godzinami salonu](zrzuty/r-rezerwacja-poza-godzinami.png)
+
+**Rys. 16. Ostrzeżenie: wizyta poza godzinami salonu**
+
+Objaśnienie numerów na zrzucie:
+
+- **1** – godzina 17:00 i odrost (75 min) – wizyta skończy się o 18:15, po zamknięciu salonu
+- **2** – ostrzeżenie z godzinami salonu w tym dniu – zmień godzinę albo zapisz świadomie
 
 <!-- koniec objaśnień -->
 
@@ -358,7 +372,7 @@ Lista pokazuje tylko Twoje wizyty: **Do rozliczenia dzisiaj** (kliknij wpis, aby
 
 ![Rozlicz wizytę – lista dnia fryzjerki](zrzuty/r-rozlicz-lista.png)
 
-**Rys. 15. Rozlicz wizytę – lista dnia fryzjerki**
+**Rys. 17. Rozlicz wizytę – lista dnia fryzjerki**
 
 Objaśnienie numerów na zrzucie:
 
@@ -372,7 +386,7 @@ Na komputerze formularz rozliczenia ma dwie kolumny: po lewej klient, usługi i 
 
 ![Formularz rozliczenia – cały widok](zrzuty/r-rozlicz-formularz.png)
 
-**Rys. 16. Formularz rozliczenia – cały widok**
+**Rys. 18. Formularz rozliczenia – cały widok**
 
 Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
@@ -391,7 +405,7 @@ Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
 ![Rozliczenie – klientka i usługi](zrzuty/r-rozlicz-klient-uslugi.png)
 
-**Rys. 17. Rozliczenie – klientka i usługi**
+**Rys. 19. Rozliczenie – klientka i usługi**
 
 Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
@@ -401,11 +415,11 @@ Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
 <!-- koniec objaśnień -->
 
-3. **Zużyte materiały.** Wpisz nazwę, wybierz produkt z listy i podaj faktyczne zużycie w jednostce z listy (g, ml, szt.). Gdy zużyto 30 g farby z tubki 60 g, wpisz 30. Obok nazwy widać bieżący stan magazynu.
+3. **Zużyte materiały.** Wpisz nazwę, wybierz produkt z listy i podaj faktyczne zużycie w jednostce z listy (g, ml, szt.). Gdy zużyto 30 g farby z tubki 60 g, wpisz 30. Obok nazwy widać bieżący stan magazynu. Gdy wpiszesz więcej, niż jest na stanie, nad dolnym paskiem pojawi się ostrzeżenie (opis i zrzut przy kroku 7).
 
 ![Rozliczenie – zużyte materiały](zrzuty/r-rozlicz-materialy.png)
 
-**Rys. 18. Rozliczenie – zużyte materiały**
+**Rys. 20. Rozliczenie – zużyte materiały**
 
 Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
@@ -415,25 +429,12 @@ Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
 <!-- koniec objaśnień -->
 
-Jeśli wpiszesz więcej materiału, niż jest na stanie, nad przyciskiem zapisu i w oknie potwierdzenia pojawi się ostrzeżenie, np. „Farba kremowa 6.0 60 g: na stanie 20 g, wpisano 60 g. Możesz zapisać, stan będzie ujemny.” Sprawdź jednostkę i ilość. Rozliczenie da się zapisać; ujemny stan zobaczy właścicielka w magazynie.
-
-![Rozliczenie – zużycie ponad stan](zrzuty/r-rozlicz-ponad-stan.png)
-
-**Rys. 18a. Rozliczenie – zużycie ponad stan**
-
-Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
-
-- **A** – ostrzeżenie: produkt, stan na magazynie i wpisana ilość
-- **B** – „Zapisz” zapisuje mimo ujemnego stanu; „Wróć” pozwala poprawić ilość
-
-<!-- koniec objaśnień -->
-
 4. **Sprzedaż produktów.** Dodaj to, co klientka kupuje na wynos, np. szampon za 49 zł. Nie dopisuj tego samego opakowania jako zużycia.
-5. **Zdjęcia.** Zaznacz zgodę klientki na zdjęcia, a potem kliknij **Przed** / **Po** i wybierz plik zdjęcia z komputera. Bez zgody zdjęcia nie zostaną zapisane.
+5. **Zdjęcia.** Zaznacz zgodę klientki na zdjęcia, a potem kliknij **Przed** / **Po** i wybierz plik zdjęcia z komputera. Bez zgody zdjęcia nie zostaną zapisane. Program przyjmuje pliki JPG, PNG i WEBP. Bardzo duże zdjęcie odrzuci z komunikatem „Zdjęcie ma zbyt dużą rozdzielczość – zmniejsz je i spróbuj ponownie.”
 
 ![Rozliczenie – sprzedaż i zdjęcia](zrzuty/r-rozlicz-sprzedaz-zdjecia.png)
 
-**Rys. 19. Rozliczenie – sprzedaż i zdjęcia**
+**Rys. 21. Rozliczenie – sprzedaż i zdjęcia**
 
 Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
@@ -447,7 +448,7 @@ Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
 ![Rozliczenie – płatność](zrzuty/r-rozlicz-platnosc.png)
 
-**Rys. 20. Rozliczenie – płatność**
+**Rys. 22. Rozliczenie – płatność**
 
 Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
@@ -462,7 +463,7 @@ Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
 ![Potwierdzenie rozliczenia](zrzuty/r-rozlicz-potwierdzenie.png)
 
-**Rys. 21. Potwierdzenie rozliczenia**
+**Rys. 23. Potwierdzenie rozliczenia**
 
 Objaśnienie numerów na zrzucie:
 
@@ -473,12 +474,26 @@ Objaśnienie numerów na zrzucie:
 
 ![Po zapisaniu rozliczenia](zrzuty/r-rozlicz-zapisane.png)
 
-**Rys. 22. Po zapisaniu rozliczenia**
+**Rys. 24. Po zapisaniu rozliczenia**
 
 Objaśnienie numerów na zrzucie:
 
 - **1** – potwierdzenie zapisu
 - **2** – wizyta w kalendarzu ma teraz znaczek ✓ (rozliczona)
+
+<!-- koniec objaśnień -->
+
+**Więcej, niż jest na stanie:** gdy wpiszesz więcej materiału albo sprzedaży, niż jest w magazynie, nad dolnym paskiem i w oknie potwierdzenia pojawi się ostrzeżenie z nazwą produktu, stanem i wpisaną ilością, np. „Farba kremowa 6.0 60 g: na stanie 90 g, wpisano 120 g. Możesz zapisać, stan będzie ujemny.” Ten sam produkt w materiałach i w sprzedaży program liczy razem. Sprawdź ilość i jednostkę. Jeśli ilość jest dobra (np. dostawy nie wpisano jeszcze do magazynu), zapisz i powiedz o tym właścicielce. Po zapisie ostrzeżenie pojawi się jeszcze raz jako komunikat.
+
+![Zużycie większe niż stan magazynu](zrzuty/r-rozlicz-ponad-stan.png)
+
+**Rys. 25. Zużycie większe niż stan magazynu**
+
+Objaśnienie numerów na zrzucie:
+
+- **1** – ostrzeżenie: wpisano więcej, niż jest na stanie – stan będzie ujemny
+- **2** – „Wróć” – popraw ilość
+- **3** – „Zapisz” – zapis mimo to (np. gdy dostawy nie wpisano jeszcze do magazynu)
 
 <!-- koniec objaśnień -->
 
@@ -492,7 +507,7 @@ Wizyty Katarzyny Wójcik (11:30–12:15) i Barbary Krawczyk (od 12:00) nakładaj
 
 ![Wizyta bez rezerwacji](zrzuty/r-rozlicz-bez-rezerwacji.png)
 
-**Rys. 23. Wizyta bez rezerwacji**
+**Rys. 26. Wizyta bez rezerwacji**
 
 Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
@@ -512,7 +527,7 @@ Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
 ![Poprawianie rozliczenia – gdzie](zrzuty/r-popraw-link.png)
 
-**Rys. 24. Poprawianie rozliczenia – gdzie**
+**Rys. 27. Poprawianie rozliczenia – gdzie**
 
 Objaśnienie numerów na zrzucie:
 
@@ -523,7 +538,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Rozliczona wizyta](zrzuty/r-wizyta.png)
 
-**Rys. 25. Rozliczona wizyta**
+**Rys. 28. Rozliczona wizyta**
 
 Objaśnienie numerów na zrzucie:
 
@@ -531,13 +546,13 @@ Objaśnienie numerów na zrzucie:
 
 <!-- koniec objaśnień -->
 
-1. Zmień błędne pole (płatność, cenę, ilość materiału lub sprzedaży).
+1. Zmień błędne pole (płatność, cenę, ilość materiału lub sprzedaży). Przy poprawce program dolicza do stanu materiał wpisany wcześniej w tej wizycie, więc ostrzeżenie o stanie pojawi się tylko wtedy, gdy nowa ilość naprawdę przekracza magazyn.
 2. Wpisz **Powód poprawki**. Zapisze się w historii zmian.
 3. Kliknij **Zapisz zmiany** na dolnym pasku i sprawdź wynik.
 
 ![Poprawka rozliczenia – powód](zrzuty/r-wizyta-poprawka.png)
 
-**Rys. 26. Poprawka rozliczenia – powód**
+**Rys. 29. Poprawka rozliczenia – powód**
 
 Objaśnienie numerów na zrzucie:
 
@@ -553,7 +568,7 @@ Przy wizycie z wcześniejszego dnia zamiast przycisku **Popraw rozliczenie** wid
 
 ![Wizyta z wcześniejszego dnia – bez poprawki](zrzuty/r-wizyta-starsza.png)
 
-**Rys. 27. Wizyta z wcześniejszego dnia – bez poprawki**
+**Rys. 30. Wizyta z wcześniejszego dnia – bez poprawki**
 
 Objaśnienie numerów na zrzucie:
 
@@ -571,7 +586,7 @@ Wpisz w pole wyszukiwania fragment telefonu, imienia lub nazwiska. Lista zawęż
 
 ![Lista klientów](zrzuty/r-klienci-lista.png)
 
-**Rys. 28. Lista klientów**
+**Rys. 31. Lista klientów**
 
 Objaśnienie numerów na zrzucie:
 
@@ -587,7 +602,7 @@ Na karcie są: telefon, notatka, **Zadzwoń**, **Umów wizytę**, zgody, informa
 
 ![Karta klientki](zrzuty/r-klient-karta.png)
 
-**Rys. 29. Karta klientki**
+**Rys. 32. Karta klientki**
 
 Objaśnienie numerów na zrzucie:
 
@@ -607,7 +622,7 @@ Kliknij ołówek w prawym górnym rogu karty. Popraw imię, nazwisko, telefon lu
 
 ![Zmiana danych klientki](zrzuty/r-klient-edycja.png)
 
-**Rys. 30. Zmiana danych klientki**
+**Rys. 33. Zmiana danych klientki**
 
 Objaśnienie numerów na zrzucie:
 
@@ -622,7 +637,7 @@ Kliknij zgodę, wybierz, jak klientka wyraziła decyzję (np. **Ustnie w salonie
 
 ![Zgody klientki](zrzuty/r-klient-zgody.png)
 
-**Rys. 31. Zgody klientki**
+**Rys. 34. Zgody klientki**
 
 Objaśnienie numerów na zrzucie:
 
@@ -641,7 +656,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Nowa klientka](zrzuty/r-klient-nowy.png)
 
-**Rys. 32. Nowa klientka**
+**Rys. 35. Nowa klientka**
 
 Objaśnienie numerów na zrzucie:
 
@@ -663,7 +678,7 @@ W kalendarzu wyniki pojawiają się od razu pod polem wyszukiwania.
 
 ![Szukanie z kalendarza](zrzuty/r-szukaj-kalendarz.png)
 
-**Rys. 33. Szukanie z kalendarza**
+**Rys. 36. Szukanie z kalendarza**
 
 Objaśnienie numerów na zrzucie:
 
@@ -676,7 +691,7 @@ W **Szukaj wizyt** wpisz telefon, imię lub nazwisko i wybierz filtr **Zaplanowa
 
 ![Szukaj wizyt](zrzuty/r-szukaj.png)
 
-**Rys. 34. Szukaj wizyt**
+**Rys. 37. Szukaj wizyt**
 
 Objaśnienie numerów na zrzucie:
 
@@ -695,7 +710,7 @@ Fryzjerka widzi tylko stany: nazwę, ilość w opakowaniu, minimum i bieżący s
 
 ![Magazyn – podgląd stanów dla fryzjerki](zrzuty/r-magazyn.png)
 
-**Rys. 35. Magazyn – podgląd stanów dla fryzjerki**
+**Rys. 38. Magazyn – podgląd stanów dla fryzjerki**
 
 Objaśnienie numerów na zrzucie:
 
@@ -708,7 +723,7 @@ Kliknięcie produktu pokazuje jego kartę: stan, opakowanie, minimum (i cenę sp
 
 ![Karta produktu w widoku fryzjerki](zrzuty/r-magazyn-produkt.png)
 
-**Rys. 36. Karta produktu w widoku fryzjerki**
+**Rys. 39. Karta produktu w widoku fryzjerki**
 
 Objaśnienie numerów na zrzucie:
 
@@ -724,7 +739,7 @@ Tu znajdziesz: swój profil z przyciskiem **Wyloguj**, **Wygląd** (Jasny / Ciem
 
 ![Więcej – widok fryzjerki](zrzuty/r-wiecej.png)
 
-**Rys. 37. Więcej – widok fryzjerki**
+**Rys. 40. Więcej – widok fryzjerki**
 
 Objaśnienie numerów na zrzucie:
 
@@ -740,7 +755,7 @@ Objaśnienie numerów na zrzucie:
 
 ![Pomoc w programie](zrzuty/r-pomoc.png)
 
-**Rys. 38. Pomoc w programie**
+**Rys. 41. Pomoc w programie**
 
 
 ## Czego fryzjerka nie widzi
@@ -749,7 +764,7 @@ Finanse, utarg i sumy dnia, Grafik, Kadra i cennik, Administracja, Tryb administ
 
 ![Próba otwarcia funkcji właścicielki](zrzuty/r-tylko-wlascicielka.png)
 
-**Rys. 39. Próba otwarcia funkcji właścicielki**
+**Rys. 42. Próba otwarcia funkcji właścicielki**
 
 Objaśnienie numerów na zrzucie:
 

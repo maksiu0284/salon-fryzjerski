@@ -1,12 +1,24 @@
 # Salon Fryzjerski 4.1.5 | Podręcznik właścicielki
 
-**Organizacja salonu, magazyn, KSeF i rozliczenia · 19.12.2026 · wydanie ze zrzutami ekranu**
+**Organizacja salonu, magazyn, KSeF i rozliczenia · 29.12.2026 · wydanie ze zrzutami ekranu**
 
 Wszystkie kwoty robocze wprowadzaj **brutto**. Ręczna dostawa zmienia magazyn, ale nie tworzy kosztu. Import faktury może zrobić obie rzeczy naraz. Nie dopisuj wtedy drugi raz ani kosztu, ani dostawy.
 
 Jak czytać zrzuty: czerwone ramki i strzałki z numerami pokazują, gdzie jest funkcja albo co wpisać. Objaśnienie numerów znajdziesz pod każdym zrzutem. Na zrzutach formularza **Rozlicz wizytę** program sam numeruje sekcje (zielone kółka 1–6), dlatego oznaczenia są tam literami A, B, C. Zrzuty pochodzą z komputera w recepcji (okno 1440 × 900) i pokazują przykładowe dane salonu „Salon Ilona” z 19.12.2026. Właścicielka to Ilona Zawadzka, fryzjerki to Anna Kowalska i Magda Wiśniewska. Codzienną pracę z kalendarzem i rozliczaniem wizyt na telefonie opisuje instrukcja fryzjerki.
 
-## Co nowego w 4.1.2–4.1.5
+## Co nowego w 4.1.5
+
+- **Ostrzeżenie o wizycie poza godzinami salonu:** formularz rezerwacji, szczegóły, przenoszenie i edycja pokazują żółte ostrzeżenie, gdy wizyta wychodzi poza godziny z grafiku albo wypada w dzień wolny całego zespołu. Zapis nadal jest możliwy (rozdział „Kalendarz na komputerze”, Rys. 16 w instrukcji 04).
+- **Ostatnia wizyta klientki:** po wpisaniu telefonu znanej klientki formularz rezerwacji pokazuje jej ostatnią wizytę i zdjęcia (Rys. 15 w instrukcji 04).
+- **Zużycie ponad stan:** rozliczenie ostrzega, gdy wpisano więcej materiału lub sprzedaży, niż jest w magazynie. Zapis jest możliwy, a stan robi się ujemny (rozdział „Kontrola dnia i poprawianie błędów”, Rys. 25 w instrukcji 04).
+- **Rozliczanie tylko zaplanowanych rezerwacji:** odwołanej rezerwacji ani nieobecności nie da się rozliczyć. Fryzjerka rozlicza tylko rezerwacje zapisane na siebie, właścicielka każdą (rozdział „Kontrola dnia i poprawianie błędów”).
+- **Nowe „Do zamówienia”:** wszystkie produkty z kolorem stanu, zaznaczaniem, liczbą opakowań i przyciskiem przyjęcia dostawy. **Pobierz** zapisuje tylko zaznaczone pozycje (rozdział „Zamówienie i hurtownie”, Rys. 25).
+- **Sesje po zmianie PIN-u i hasła:** zmiana PIN-u wylogowuje tę osobę na innych urządzeniach. Zmiana hasła administratora wyłącza tryb administratora na innych urządzeniach. Profil blokuje się także po 30 błędnych PIN-ach z różnych urządzeń (rozdział „Bezpieczeństwo i dostęp”).
+- **Kod odzyskiwania:** kartkę PDF z nowym kodem można pobrać tylko raz i tylko przez 30 minut od utworzenia kodu (rozdział „Pomoc i kod odzyskiwania”).
+- **RODO:** czyste formularze (klauzula, formularz zgód) są w **RODO i dane klientów** w trybie administratora. Formularz zgód z danymi klientki z jej karty może pobrać każda osoba (rozdział „Klienci i RODO”).
+- **Inne:** zdjęcia JPG, PNG i WEBP; kwoty w plikach CSV zawsze z dwoma miejscami po przecinku; kopie ZIP sprawdzane przed przywróceniem (rozdział „Kopie zapasowe”); wyszukiwarka w kalendarzu podpowiada wyniki już od pierwszych liter.
+
+## Wcześniejsze zmiany (4.1.2–4.1.4)
 
 - **Gotowe instalatory (4.1.2):** program instaluje się jak zwykła aplikacja (Windows: plik Setup.exe, Linux: pakiet DEB lub AppImage). Po uruchomieniu otwiera się małe okno serwera z przyciskami **Otwórz program**, **Kopiuj adres programu**, kodem QR dla telefonów, **Diagnostyka** i **Zatrzymaj i zamknij program**. Szczegóły w instrukcji instalacji.
 - **Potwierdzenie bazy (4.1.2):** przy pierwszym uruchomieniu nowej wersji okno pokazuje znalezioną bazę (nazwa salonu, wersja, liczba klientów i wizyt) i pyta, czy jej użyć. Przy zmianie wersji program sam robi pełną kopię przed aktualizacją.
@@ -16,9 +28,6 @@ Jak czytać zrzuty: czerwone ramki i strzałki z numerami pokazują, gdzie jest 
 - **Przycisk Blokuj (4.1.3):** w menu po lewej i w dolnym menu telefonu jest przycisk **Blokuj**. Wylogowuje profil jednym kliknięciem.
 - **Wybór dostępu w kreatorze (4.1.3):** nowy salon zaczyna od pytania „Jak chcesz korzystać z programu?”: tylko ten komputer, komputer i telefony albo wariant zaawansowany. Zmienisz to w **Bezpieczeństwo i dostęp → Udostępnianie**.
 - **Bezpieczniejsze przywracanie kopii (4.1.4):** przywrócenie kopii ZIP sprawdza bazę i kończy wszystkie sesje (każdy loguje się ponownie). Naprawiono blokadę pliku bazy w Windows przy przywracaniu.
-- **Zmiana PIN-u i hasła (4.1.5):** po zmianie PIN-u profil jest wylogowany na pozostałych urządzeniach. Po zmianie hasła administratora lub odzyskaniu dostępu tryb administratora kończy się na innych urządzeniach. Twoje bieżące urządzenie pozostaje zalogowane.
-- **Blokada profilu z wielu urządzeń (4.1.5):** po 30 błędnych PIN-ach w ciągu 15 minut, także z różnych urządzeń, profil blokuje się. Odblokujesz go w **Bezpieczeństwo i dostęp** albo poczekasz 15 minut.
-- **Rozliczenia i pliki (4.1.5):** rezerwację rozlicza jej fryzjerka albo właścicielka; odwołanej i nieobecnej nie można rozliczyć. Zdjęcia przyjmowane są w formatach JPG, PNG i WEBP. W plikach CSV tekst zaczynający się od =, +, - lub @ dostaje na początku apostrof, aby arkusz nie traktował go jak formuły. Kwoty w CSV mają dwa miejsca po przecinku.
 
 ## Spis funkcji
 
@@ -201,6 +210,18 @@ Objaśnienie numerów na zrzucie:
 
 Szczegóły umawiania, zgód, SMS oraz płatności opisuje instrukcja fryzjerki.
 
+### Wizyta poza godzinami salonu
+
+Program sprawdza każdą rezerwację z godzinami salonu w danym dniu i pokazuje żółte ostrzeżenie z zegarem w formularzu nowej rezerwacji, przy **Przenieś** i **Edytuj**, w szczegółach zaplanowanej wizyty, a po zapisie jako komunikat „Uwaga: … Zapisano mimo to.” Ostrzeżenie nie blokuje zapisu (Rys. 16 w instrukcji 04).
+
+- **Skąd godziny:** z grafiku. Otwarcie to najwcześniejszy początek, a zamknięcie najpóźniejszy koniec pracy osób, które tego dnia pracują. Na przykładowych danych 19.12.2026 to 09:00–18:00.
+- **Dzień bez grafiku:** program bierze godziny otwarcia i zamknięcia z **Ustawienia salonu**. Taki dzień (np. niedziela bez wpisów) nie jest traktowany jak wolny.
+- **Dzień wolny:** tylko gdy w grafiku wszystkie aktywne osoby mają zaznaczone **Dzień wolny / urlop**. Ostrzeżenie brzmi wtedy „Wizyta wypada w dniu, gdy według grafiku wszyscy mają wolne.” Jeśli salon jest zamknięty w święto, wpisz w grafiku wolne dla całego zespołu.
+
+### Ostatnia wizyta klientki
+
+Po wpisaniu pełnego numeru telefonu znanej klientki formularz rezerwacji pokazuje jej ostatnią rozliczoną wizytę: datę, usługi, fryzjerkę, zużyte materiały i uwagi, a pod spodem zdjęcia przed i po z ostatniej wizyty, na której je zapisano (Rys. 15 w instrukcji 04). Zdjęcia zapisują się tylko przy zgodzie klientki. Wycofanie zgody później nie ukrywa zdjęć już zapisanych. Gdy klientka prosi o usunięcie zdjęć, otwórz wizytę → **Popraw rozliczenie**, zaznacz przy zdjęciu „usuń” i zapisz z powodem. Usunięcie wszystkich danych klientki opisuje rozdział „Klienci i RODO”.
+
 ## Kontrola dnia i poprawianie błędów
 
 **Gdzie:** **Rozlicz wizytę → Do rozliczenia dzisiaj** oraz lista rozliczonych wizyt.
@@ -236,6 +257,10 @@ Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 | Fryzjerka | Własne wizyty z dzisiaj |
 | Właścicielka bez trybu administratora | Dzisiejsze wizyty całego zespołu |
 | Właścicielka w trybie administratora | Wizyty z bieżącego miesiąca |
+
+**Kto może rozliczyć rezerwację:** rozliczyć można tylko rezerwację o statusie zaplanowanej. Przy nieobecności najpierw kliknij **Cofnij: jednak przyszła**. Odwołaną rezerwację rozlicz jako **Wizyta bez rezerwacji**. Fryzjerka rozlicza tylko rezerwacje zapisane na siebie. Gdy robi usługę w zastępstwie, przenosi wizytę na siebie (**Przenieś** lub **Edytuj** → **Fryzjerka**). Zmiana zapisuje się w historii zmian. Właścicielka może rozliczyć każdą rezerwację. W polu **Fryzjerka** w formularzu sprawdź wtedy, kto wykonał usługę, bo od tego zależy prowizja.
+
+**Zużycie ponad stan:** gdy w rozliczeniu wpisano więcej materiału albo sprzedaży, niż jest w magazynie, formularz i okno potwierdzenia pokazują ostrzeżenie, np. „Farba kremowa 6.0 60 g: na stanie 90 g, wpisano 120 g. Możesz zapisać, stan będzie ujemny.” (Rys. 25 w instrukcji 04). Po zapisie stan produktu w **Magazyn → Stany** jest ujemny, a produkt ma czerwone oznaczenie. Zwykle znaczy to, że dostawy nie wpisano do magazynu albo pomylono jednostkę. Sprawdź wizytę i dostawy, potem przyjmij brakującą dostawę albo popraw stan w **Inwentaryzacja**. Przy poprawianiu rozliczenia program dolicza do stanu materiał wpisany wcześniej w tej wizycie.
 
 1. Wybierz właściwą wizytę → **Popraw**. Sprawdź osobę, typ usługi, kwoty, zużycie i sprzedaż. Wpisz konkretny powód, np. „120 zł przyjęto kartą, omyłkowo wpisano gotówkę”.
 2. Zapisz i sprawdź historię, kasę oraz, jeśli zmieniono ilości, ruchy produktów. Sama zmiana płatności, notatki lub usługi bez zmiany ilości nie pobiera ponownie zapasu.
@@ -371,7 +396,7 @@ Objaśnienie numerów na zrzucie:
 
 ### Stany i karta produktu
 
-**Gdzie:** **Magazyn → Stany**. Czerwone oznaczenie stanu to produkt poniżej minimum.
+**Gdzie:** **Magazyn → Stany**. Czerwone oznaczenie stanu to produkt poniżej minimum (także ze stanem ujemnym po zużyciu ponad stan).
 
 ![Magazyn – stany](zrzuty/l-magazyn-stany.png)
 
@@ -462,7 +487,19 @@ FIFO oznacza rozchód z najstarszej dostępnej partii. Jeśli zostało 20 ml po 
 
 ### Zamówienie i hurtownie
 
-W **Magazyn → Do zamówienia** widać wszystkie produkty poza czasowo nieużywanymi. Kolor paska i plakietki pokazuje stan: czerwony – brak na stanie, pomarańczowy – poniżej minimum, żółty – równo z minimum, zielony – powyżej minimum. Domyślnie zaznaczone są tylko produkty poniżej minimum (czerwone i pomarańczowe). Możesz zaznaczyć inne produkty, odznaczyć niepotrzebne i zmienić liczbę opakowań. Tekst zamówienia obejmuje tylko zaznaczone pozycje. Użyj **Kopiuj** lub **Pobierz**, sprawdź tekst i przekaż zamówienie hurtowni. Samo skopiowanie nie wysyła zamówienia. Hurtownię dodaj przez nazwę i opcjonalny NIP. Dostawcy z KSeF dopisują się automatycznie.
+**Magazyn → Do zamówienia** pokazuje w sekcji **Produkty do zamówienia** wszystkie produkty oprócz czasowo nieużywanych. Kolorowa plakietka przy nazwie opisuje stan:
+
+- **Brak na stanie** (czerwona) – stan 0 albo ujemny,
+- **Poniżej minimum** (pomarańczowa),
+- **Równo z minimum** (żółta),
+- **Powyżej minimum** (zielona),
+- **Bez minimum** (zielona) – produkt ma minimum 0.
+
+1. Sprawdź zaznaczenia. Program sam zaznacza produkty poniżej minimum i proponuje liczbę opakowań, która uzupełni stan do minimum. Produkt bez minimum nie jest zaznaczony, nawet gdy go brak.
+2. Zaznacz inne produkty, które chcesz zamówić, i zmień liczbę opakowań w polu **op.** (od 1 do 9999).
+3. Tekst w sekcji **Tekst zamówienia** zmienia się od razu. Użyj **Kopiuj** albo **Pobierz**. Pobrany plik zawiera tylko zaznaczone produkty.
+4. Przekaż zamówienie hurtowni. Samo skopiowanie nie wysyła zamówienia.
+5. Gdy towar przyjdzie, kliknij **+** w wierszu produktu. Otworzy się **Dostawa** z wybranym produktem. Hurtownię dodaj przez nazwę i opcjonalny NIP. Dostawcy z KSeF dopisują się automatycznie.
 
 ![Do zamówienia](zrzuty/l-zamowienie.png)
 
@@ -470,11 +507,12 @@ W **Magazyn → Do zamówienia** widać wszystkie produkty poza czasowo nieużyw
 
 Objaśnienie numerów na zrzucie:
 
-- **1** – kolor stanu: brak, poniżej minimum, równo z minimum, powyżej minimum
-- **2** – zaznaczenie – produkt trafia do zamówienia
-- **3** – liczba opakowań do zamówienia
-- **4** – tekst zamówienia z zaznaczonych produktów
-- **5** – „Kopiuj” / „Pobierz” – do wysłania hurtowni
+- **1** – kolor i plakietka stanu: czerwony – brak na stanie, pomarańczowy – poniżej minimum, żółty – równo z minimum, zielony – powyżej minimum (albo „Bez minimum”)
+- **2** – zaznaczenie – produkt trafia do zamówienia; poniżej minimum zaznaczone od razu
+- **3** – liczba opakowań – program proponuje tyle, ile brakuje do minimum, a dla pozostałych 1; możesz ją zmienić (tu Lakier: zaznaczony ręcznie, 2 op.)
+- **4** – „+” – przyjęcie dostawy tego produktu
+- **5** – tekst zamówienia – tylko zaznaczone produkty
+- **6** – „Kopiuj” albo „Pobierz” (plik tekstowy z zaznaczonymi produktami)
 
 <!-- koniec objaśnień -->
 
@@ -790,7 +828,7 @@ Objaśnienie numerów na zrzucie:
 
 ## Klienci i RODO
 
-- **Dokumenty:** w **Ustawienia salonu** uzupełnij administratora danych, adres, NIP i kontakt. W **RODO i dane klientów** pobierz klauzulę i formularz zgód. Spersonalizowany formularz jest dostępny na karcie klienta.
+- **Dokumenty:** w **Ustawienia salonu** uzupełnij administratora danych, adres, NIP i kontakt. W **RODO i dane klientów** (tryb administratora) pobierz pustą klauzulę i pusty formularz zgód. Formularz zgód z danymi klientki jest na jej karcie (**Formularz zgód do podpisu (PDF)**) i mogą go pobrać wszyscy, także fryzjerki.
 - **Zgody:** odnotuj decyzję i sposób jej wyrażenia. Informacje zdrowotne wpisuj wyłącznie w przeznaczonej sekcji po wyraźnej zgodzie. Jej wycofanie usuwa zapisane informacje zdrowotne.
 - **Eksport:** zweryfikuj tożsamość i wybierz **Pobierz dane klienta**. ZIP obejmuje PDF, CSV, JSON i zdjęcia. Przekaż go bezpiecznie właściwej osobie.
 - **Anonimizacja:** przed wpisaniem **USUŃ** sprawdź osobę i przyszłe terminy. Usunięcie danych kasuje zdjęcia, odwołuje przyszłe rezerwacje i zostawia anonimowe rozliczenia. Przy zbiorczym usuwaniu nieaktywnych sprawdź każdą zaznaczoną osobę.
@@ -849,6 +887,10 @@ Objaśnienie numerów na zrzucie:
 
 **Gdzie:** **Więcej → Bezpieczeństwo i dostęp** (tryb administratora). Tu ustawisz limit bezczynności administratora, zmienisz hasło, utworzysz nowy kod odzyskiwania, odblokujesz profile, wybierzesz sposób udostępniania programu i sprawdzisz certyfikat salonu. W **Bezpieczeństwo i dostęp** sprawdzaj dziennik logowań oraz blokady. Odblokuj profil po ustaleniu, kto próbował się zalogować.
 
+- **Blokady PIN-u:** 5 błędnych prób na jednym urządzeniu blokuje profil na tym urządzeniu na 15 minut. 30 błędnych prób w ciągu 15 minut ze wszystkich urządzeń razem blokuje profil wszędzie, także dla poprawnego PIN-u. W obu przypadkach program pokazuje „Zbyt wiele błędnych prób. Spróbuj ponownie za 15 minut.” **Odblokuj** zdejmuje blokadę od razu.
+- **Zmiana PIN-u** (**Kadra i cennik → Zmień PIN**): program pokazuje „Zmieniono PIN. Na innych urządzeniach trzeba zalogować się ponownie.” Osoba loguje się wszędzie nowym PIN-em.
+- **Zmiana hasła administratora:** program pokazuje „Zmieniono hasło administratora. Tryb administratora na innych urządzeniach został wyłączony.”
+
 Tak wygląda telefon fryzjerki po pięciu błędnych PIN-ach:
 
 ![Zablokowany profil](zrzuty/t-logowanie-blokada.png)
@@ -857,7 +899,7 @@ Tak wygląda telefon fryzjerki po pięciu błędnych PIN-ach:
 
 Objaśnienie numerów na zrzucie:
 
-- **1** – po 5 błędnych PIN-ach profil jest zablokowany na 15 minut (także po 30 błędnych PIN-ach z różnych urządzeń)
+- **1** – po 5 błędnych PIN-ach profil jest zablokowany na 15 minut
 
 <!-- koniec objaśnień -->
 
@@ -924,6 +966,8 @@ Kopie, certyfikaty i odzyskiwanie hasła opisuje szczegółowo instrukcja instal
 
 **Gdzie:** **Więcej → Kopie zapasowe**. Ustaw folder (np. dysk USB), częstotliwość, godzinę i liczbę kopii, wybierz **Zapisz harmonogram**, a potem **Zrób kopię teraz**. Przywracanie wymaga wpisania **PRZYWRÓĆ** (opis w instrukcji instalacji). Po przywróceniu program sprawdza bazę, kończy wszystkie sesje i otwiera ekran logowania. Każda osoba loguje się ponownie.
 
+Plik kopii może mieć najwyżej 500 MB. Przed przywróceniem program sprawdza też rozmiar bazy i zdjęć w archiwum oraz wolne miejsce na dysku. Gdy coś się nie zgadza, pokazuje komunikat, np. „Plik kopii jest za duży (maksymalnie 500 MB). Nie zmieniono danych.”, i zostawia obecne dane bez zmian. Szczegóły w instrukcji instalacji.
+
 ![Kopie zapasowe](zrzuty/l-kopie.png)
 
 **Rys. 52. Kopie zapasowe**
@@ -942,7 +986,7 @@ Objaśnienie numerów na zrzucie:
 
 ## Pomoc i kod odzyskiwania
 
-**Pomoc** w menu Więcej zawiera skrót najważniejszych zasad. W **Bezpieczeństwo i dostęp** przycisk **Utwórz nowy kod i kartkę PDF** tworzy nowy kod odzyskiwania hasła administratora. Nowy kod unieważnia poprzedni. Wydrukuj go i przechowuj poza komputerem.
+**Pomoc** w menu Więcej zawiera skrót najważniejszych zasad. W **Bezpieczeństwo i dostęp** przycisk **Utwórz nowy kod i kartkę PDF** tworzy nowy kod odzyskiwania hasła administratora. Nowy kod unieważnia poprzedni. Na ekranie z kodem kliknij **Pobierz kartkę PDF do wydruku** od razu: kartkę można pobrać tylko raz i tylko przez 30 minut od utworzenia kodu. Później program pokaże „Kartkę z kodem można pobrać tylko raz, zaraz po jego utworzeniu.” Wtedy przepisz kod z ekranu albo utwórz nowy. Wydrukuj go i przechowuj poza komputerem.
 
 ![Pomoc w programie](zrzuty/l-pomoc.png)
 
