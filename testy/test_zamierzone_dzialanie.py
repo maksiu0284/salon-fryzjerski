@@ -692,6 +692,21 @@ def test_D6_proba10_restart_wylogowuje_wszystkich(conn, salon, app):
         assert nowy.get("/kalendarz").headers["location"] == "/logowanie"
 
 
+def test_D1_pin_dokladnie_6_cyfr_i_logowanie_nowym_pinem(app, conn, salon):
+    from salon.logika import pracownicy
+    from salon.logika.pracownicy import BladDanych
+    for zly in ("12345", "1234567", "12a456", "", " 12345"):
+        with pytest.raises(BladDanych):
+            pracownicy.zmien_pin(conn, salon["anna"]["id"], zly, "test")
+    pracownicy.zmien_pin(conn, salon["anna"]["id"], "000000", "test")
+    k = klient(app)
+    r = k.post("/logowanie", data={"profil": str(salon["anna"]["id"]), "pin": "00000"})
+    assert "/kalendarz" not in r.headers.get("location", "")
+    zaloguj(k, salon["anna"]["id"], "000000")
+    assert k.get("/kalendarz").status_code == 200
+    assert k.get("/finanse").status_code != 200                # PIN fryzjerki nie otwiera ekranów z hasłem
+
+
 def test_D8_haslo_12_znakow_i_dwa_rodzaje(conn, salon):
     from salon.logika import dostep
     from salon.logika.pracownicy import BladDanych
@@ -850,6 +865,24 @@ def test_M3_czasowo_nieuzywany_nadal_przy_wizycie_i_w_dostawie(conn, role, salon
     assert "Farba 6.0" in role["A"].get("/rozlicz?nowa=1").text
     assert "Farba 6.0" in role["ADM"].get("/magazyn?k=dostawa").text
     assert "Farba 6.0" not in role["ADM"].get("/magazyn/zamowienie.txt").text
+
+
+def test_M4_ilosc_do_minimum_w_pelnych_opakowaniach_i_granica(conn, salon):
+    from salon.logika import magazyn
+    pid = magazyn.zapisz_produkt(conn, {"nazwa": "Maska 250 ml", "jednostka": "ml", "pojemnosc": 250, "min_stan": 500,
+                                        "cena_opakowania": 30, "czasowo_nieuzywany": "0"}, "test")
+    def propozycja():
+        return {p["id"]: p["opakowan"] for p in magazyn.do_zamowienia(conn)}.get(pid)
+    assert propozycja() == 2                                    # 0 → 500: dwa opakowania po 250
+    _dostawa(conn, pid, 1)
+    assert propozycja() == 2                                    # brak 499 → nadal 2 pełne opakowania
+    _dostawa(conn, pid, 249)
+    assert propozycja() == 1                                    # brak 250 → jedno
+    _dostawa(conn, pid, 249.5)
+    assert propozycja() == 1                                    # brak 0,5 → jedno pełne opakowanie
+    _dostawa(conn, pid, 0.5)
+    assert propozycja() is None                                 # równo z minimum – bez domyślnego zamówienia
+    assert not {p["id"]: p for p in magazyn.pozycje_zamowienia(conn)}[pid]["domyslnie"]
 
 
 def test_M5_M6_stany_bez_cen_zakupu_dla_fryzjerki_i_pinu(conn, role, salon):
