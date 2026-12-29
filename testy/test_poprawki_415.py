@@ -331,3 +331,41 @@ def test_podpowiedz_szukania_od_dwoch_znakow(app, conn, salon):
     wyniki = lambda q: k.get("/szukaj?q=" + q, headers={"HX-Request": "true"}).text.split('id="wyniki"')[1]
     assert "111 111 111" not in wyniki("J")
     assert "111 111 111" in wyniki("Ja")
+
+
+def test_zdjecie_o_ogromnej_rozdzielczosci_odrzucone(salon):
+    from PIL import Image
+    from salon.logika.zdjecia import BladZdjecia, zapisz_zdjecie
+    bufor = io.BytesIO()
+    Image.new("1", (8000, 7000)).save(bufor, "PNG")
+    with pytest.raises(BladZdjecia, match="rozdzielczość"):
+        zapisz_zdjecie(bufor.getvalue(), dzisiaj().isoformat(), 1, "po")
+
+
+def test_zadanie_z_origin_null_odrzucone(app):
+    k = klient(app)
+    r = k.post("/logowanie", data={"profil": "1", "pin": "000000"}, headers={"Origin": "null"})
+    assert r.status_code == 403
+
+
+def test_zablokowany_profil_nie_liczy_skrotu(conn, salon, monkeypatch):
+    from salon.logika import dostep
+    for _ in range(5):
+        dostep.zaloguj_pinem(conn, salon["anna"]["id"], "000000", "192.168.1.70")
+    liczone = []
+    monkeypatch.setattr(dostep, "sprawdz_sekret", lambda *a: liczone.append(1) or False)
+    p, komunikat = dostep.zaloguj_pinem(conn, salon["anna"]["id"], "222222", "192.168.1.70")
+    assert p is None and "Zbyt wiele" in komunikat and not liczone
+
+
+def test_nowy_katalog_i_pliki_tylko_dla_wlasciciela(tmp_path, monkeypatch):
+    import os
+    import stat
+    if os.name == "nt":
+        pytest.skip("uprawnienia POSIX")
+    from salon.konfiguracja import katalog_danych
+    stary = tmp_path / "stary"
+    stary.mkdir(mode=0o755)
+    stary.chmod(0o755)
+    monkeypatch.setenv("SALON_DANE", str(stary))
+    assert stat.S_IMODE(katalog_danych().stat().st_mode) == 0o700

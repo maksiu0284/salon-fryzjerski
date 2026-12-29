@@ -28,6 +28,8 @@ class StraznikZrodla(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         if request.method in METODY_ZAPISU:
             zrodlo = request.headers.get("origin") or request.headers.get("referer")
+            if zrodlo == "null":
+                return PlainTextResponse("Żądanie z obcej strony zostało zablokowane.", status_code=403)
             if zrodlo:
                 host = urlsplit(zrodlo).netloc
                 if host and host != request.headers.get("host"):

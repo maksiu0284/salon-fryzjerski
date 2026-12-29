@@ -5,7 +5,7 @@
 <h1>{{ miesiac|miesiac }}</h1>
 <a class="btn" href="/miesiac/{{ miesiac }}/pdf" target="_blank">{{ ikona('dol', 18) }} PDF</a>
 <a class="btn tylko-laptop" href="/miesiac/{{ miesiac }}/csv">CSV</a>
-<a class="btn" href="/miesiac/{{ miesiac }}/wersje">Archiwum JSON</a>
+<a class="btn" href="/miesiac/{{ miesiac }}/wersje" aria-label="Archiwum JSON"><span class="tylko-laptop">Archiwum&nbsp;</span>JSON</a>
 {% endblock %}
 {% block tresc %}
 {% set s = r['Salon'] %}

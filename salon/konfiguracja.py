@@ -11,6 +11,12 @@ def katalog_danych() -> Path:
     katalog = Path(sciezka).expanduser() if sciezka else Path.home() / "SalonFryzjerski"
     if not katalog.exists():
         katalog.mkdir(mode=0o700, parents=True, exist_ok=True)  # nowy salon: dane tylko dla tego konta
+    elif os.name != "nt":
+        try:
+            if katalog.stat().st_mode & 0o077:
+                katalog.chmod(0o700)  # dane z wcześniejszych wersji: tylko dla tego konta
+        except OSError:
+            pass
     return katalog
 
 

@@ -79,10 +79,12 @@ def zapisz_logowanie(conn, profil: str, adres: str, wynik: str) -> None:
                  (teraz_tekst(), profil, adres or "", wynik))
 
 
-def _sprawdz(conn, profil: str, adres: str, poprawny: bool) -> tuple[bool, str]:
+def _sprawdz(conn, profil: str, adres: str, sprawdz) -> tuple[bool, str]:
+    """`sprawdz` liczy skrót sekretu dopiero, gdy profil nie jest zablokowany."""
     if zablokowane(conn, profil, adres):
         zapisz_logowanie(conn, profil, adres, WYNIK_BLOKADA)
         return False, f"Zbyt wiele błędnych prób. Spróbuj ponownie za {OKNO_BLOKADY_MIN} minut."
+    poprawny = bool(sprawdz())
     zapisz_logowanie(conn, profil, adres, WYNIK_OK if poprawny else WYNIK_BLAD)
     if poprawny:
         return True, ""
@@ -96,7 +98,7 @@ def zaloguj_pinem(conn, pracownik_id: int, pin: str, adres: str) -> tuple[dict |
     p = wiersz(conn, "SELECT * FROM pracownicy WHERE id = ? AND aktywny = 1", (int(pracownik_id),))
     if not p:
         return None, "Nie znaleziono profilu."
-    ok, komunikat = _sprawdz(conn, p["nazwa"], adres, sprawdz_sekret(pin, p["pin"]))
+    ok, komunikat = _sprawdz(conn, p["nazwa"], adres, lambda: sprawdz_sekret(pin, p["pin"]))
     if ok and p["pin"] and not p["pin"].startswith("pbkdf2_sha256$"):
         p["pin"] = hash_sekretu(pin)
         conn.execute("UPDATE pracownicy SET pin = ? WHERE id = ?", (p["pin"], p["id"]))
@@ -104,7 +106,7 @@ def zaloguj_pinem(conn, pracownik_id: int, pin: str, adres: str) -> tuple[dict |
 
 
 def sprawdz_haslo_admina(conn, haslo: str, adres: str) -> tuple[bool, str]:
-    return _sprawdz(conn, PROFIL_ADMINA, adres, sprawdz_sekret(haslo, ustawienie(conn, "haslo_admina", "")))
+    return _sprawdz(conn, PROFIL_ADMINA, adres, lambda: sprawdz_sekret(haslo, ustawienie(conn, "haslo_admina", "")))
 
 
 def zmien_haslo_admina(conn, stare: str, nowe: str, nowe2: str, kto: str) -> None:
@@ -128,8 +130,8 @@ def odzyskaj_haslo(conn, kod: str, nowe: str, nowe2: str, adres: str, pin: str =
     pin = (pin or "").strip()
     if pin and not czy_poprawny_pin(pin):
         raise BladDanych("PIN musi mieć dokładnie 6 cyfr.")
-    poprawny = sprawdz_sekret(oczysc_kod(kod), ustawienie(conn, "kod_odzyskiwania", ""))
-    ok, komunikat = _sprawdz(conn, PROFIL_ODZYSKIWANIA, adres, poprawny)
+    ok, komunikat = _sprawdz(conn, PROFIL_ODZYSKIWANIA, adres,
+                             lambda: sprawdz_sekret(oczysc_kod(kod), ustawienie(conn, "kod_odzyskiwania", "")))
     if not ok:
         return None, komunikat.replace("PIN lub hasło", "kod odzyskiwania")
     _ustaw_haslo(conn, nowe, nowe2, PROFIL_ODZYSKIWANIA)
