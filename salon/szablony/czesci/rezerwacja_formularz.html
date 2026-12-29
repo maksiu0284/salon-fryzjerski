@@ -38,6 +38,7 @@
   <input class="pole" id="r-tel" type="tel" name="telefon" inputmode="tel" autocomplete="off" value="{{ dane.telefon|telefon if dane.telefon else '' }}"
          hx-get="/klienci/podpowiedz" hx-trigger="input changed delay:350ms" hx-target="#podpowiedzi-klienta">
   <div id="podpowiedzi-klienta" data-podpowiedzi-klienta></div>
+  <div data-ostatnia-wizyta aria-live="polite"></div>
   <div class="siatka2">
     <div><label class="etykieta" for="r-imie">Imię</label><input class="pole" id="r-imie" name="imie" autocomplete="off" value="{{ dane.imie or '' }}"
       hx-get="/klienci/podpowiedz" hx-trigger="input changed delay:350ms" hx-target="#podpowiedzi-klienta-imie" hx-include="closest form" hx-vals='{"po_nazwisku": "1"}'></div>

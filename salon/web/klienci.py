@@ -114,6 +114,16 @@ async def zapisz_nowego(request: Request, conn=Depends(baza)):
     return przekieruj(f"/klient/{kid}")
 
 
+@trasy.get("/klienci/ostatnia-wizyta")
+async def ostatnia_wizyta(request: Request, conn=Depends(baza)):
+    """Ostatnia wizyta i zdjęcia stałego klienta przy nowej rezerwacji (R12, K7)."""
+    uzytkownik = wymagaj(request, conn)
+    telefon = re.sub(r"\D", "", request.query_params.get("telefon") or "")[-9:]
+    w = klienci.ostatnia_wizyta(conn, telefon) if len(telefon) == 9 else None
+    z = klienci.ostatnie_zdjecia(conn, telefon) if w else None
+    return fragment(request, "czesci/ostatnia_wizyta.html", conn, {"w": w, "z": z, "uzytkownik": uzytkownik})
+
+
 @trasy.get("/klienci/podpowiedz")
 async def podpowiedz(request: Request, conn=Depends(baza)):
     uzytkownik = wymagaj(request, conn)

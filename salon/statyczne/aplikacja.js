@@ -663,6 +663,25 @@
     });
     if (czas) czas.addEventListener("input", () => (recznyCzas = !!czas.value));
     $$("[data-kolizje]", form).forEach((p) => p.addEventListener("change", () => sprawdzKolizje(form)));
+    const ostatnia = $("[data-ostatnia-wizyta]", form);
+    const tel = form.elements.telefon;
+    let ostatniNumer = null;
+    const pokazOstatnia = () => {
+      const numer = String(tel.value || "").replace(/\D/g, "").slice(-9);
+      if (numer === ostatniNumer) return;
+      ostatniNumer = numer;
+      if (numer.length !== 9) { ostatnia.innerHTML = ""; return; }
+      fetch(`/klienci/ostatnia-wizyta?telefon=${numer}`, { headers: { "HX-Request": "true" }, credentials: "same-origin" })
+        .then((r) => (r.ok ? r.text() : ""))
+        .then((html) => { if (ostatniNumer === numer) ostatnia.innerHTML = html; })
+        .catch(() => {});
+    };
+    if (ostatnia && tel) {
+      tel.addEventListener("input", pokazOstatnia);
+      tel.addEventListener("change", pokazOstatnia);
+      form.addEventListener("click", (e) => { if (e.target.closest("[data-klient]")) setTimeout(pokazOstatnia, 0); });
+      pokazOstatnia();
+    }
     przelicz();
     sprawdzKolizje(form);
   }
