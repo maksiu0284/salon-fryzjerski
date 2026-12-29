@@ -312,3 +312,22 @@ def test_sciezka_zastrzezona_windows():
     from salon.instalacja import zastrzezona
     assert zastrzezona("CON") and zastrzezona("nul.txt") and zastrzezona("COM1")
     assert not zastrzezona("zdjecia") and not zastrzezona("salon4.db")
+
+
+def test_szablony_bez_wyrazen_htmx_wymagajacych_eval():
+    """Polityka treści nie pozwala na eval: htmx nie może dostać filtrów zdarzeń ani wartości js:."""
+    import re
+    from pathlib import Path
+    for plik in (Path(__file__).resolve().parents[1] / "salon" / "szablony").rglob("*.html"):
+        tresc = plik.read_text(encoding="utf-8")
+        assert not re.search(r'hx-trigger="[^"]*\[', tresc), plik.name
+        assert "js:" not in tresc and "hx-on" not in tresc, plik.name
+
+
+def test_podpowiedz_szukania_od_dwoch_znakow(app, conn, salon):
+    _rezerwacja(conn, salon["anna"]["id"])
+    k = klient(app)
+    zaloguj(k, salon["wl"]["id"], "111111")
+    wyniki = lambda q: k.get("/szukaj?q=" + q, headers={"HX-Request": "true"}).text.split('id="wyniki"')[1]
+    assert "111 111 111" not in wyniki("J")
+    assert "111 111 111" in wyniki("Ja")

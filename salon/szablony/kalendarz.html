@@ -53,7 +53,7 @@
   {% if dzien != dzis %}<a class="btn" href="/kalendarz?d={{ dzis.isoformat() }}">Dziś</a>{% endif %}
   <div class="lszuk-box">
     <form class="wybor lszuk" action="/szukaj" method="get" role="search">{{ ikona('szukaj', 20) }}<input type="search" name="q" autocomplete="off" placeholder="Szukaj: telefon, imię lub nazwisko" aria-label="Szukaj wizyt"
-      hx-get="/szukaj" hx-trigger="input[target.value.trim().length > 1] changed delay:350ms" hx-target="#lszuk-wyniki" hx-select="#wyniki" hx-swap="innerHTML"></form>
+      hx-get="/szukaj" hx-trigger="input changed delay:350ms" hx-target="#lszuk-wyniki" hx-select="#wyniki" hx-swap="innerHTML"></form>
     <div id="lszuk-wyniki" class="lszuk-wyniki" aria-live="polite"></div>
   </div>
   <button type="button" class="btn akcent" hx-get="/rezerwacja/nowa?d={{ iso }}" hx-target="#arkusz-tresc">{{ ikona('plus', 20, 2.5) }} Nowa rezerwacja</button>

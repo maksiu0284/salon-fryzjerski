@@ -29,6 +29,8 @@ def _warunek_frazy(fraza: str, prefiks: str = "") -> tuple[str, list]:
 async def szukaj(request: Request, conn=Depends(baza)):
     uzytkownik = wymagaj(request, conn)
     fraza = (request.query_params.get("q") or "").strip()
+    if request.headers.get("HX-Request") and len(fraza) < 2:
+        fraza = ""  # podpowiedzi w kalendarzu od dwóch znaków
     filtr = request.query_params.get("filtr") or "zaplanowane"
     if filtr not in dict(FILTRY):
         filtr = "zaplanowane"

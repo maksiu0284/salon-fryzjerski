@@ -23,6 +23,8 @@ permissions:
   contents: read
 jobs:
   kontrola:
+    # Próba PR tylko dla gałęzi z tego repozytorium.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     outputs:
       tag: ${{ steps.wersja.outputs.tag }}
