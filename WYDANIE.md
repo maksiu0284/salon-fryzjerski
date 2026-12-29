@@ -1,11 +1,11 @@
-# Salon Fryzjerski 4.1.4
+# Salon Fryzjerski 4.1.5
 
-Naprawiono blokadę pliku salon4.db przy odtwarzaniu ZIP w Windows. Program zamyka połączenia także po błędzie, kontroluje integralność po odtworzeniu i odróżnia niepełne przywrócenie od problemu z usuwaniem plików tymczasowych.
+Wydanie poprawkowe bezpieczeństwa. Zmiana PIN-u lub hasła administratora kończy sesje tego profilu na innych urządzeniach. Kod odzyskiwania jest wydawany jednorazowo, a logowanie ma dodatkowy limit prób dla profilu. Rozliczenie dotyczy tylko zaplanowanej rezerwacji własnej albo, dla właścicielki, każdej. Program ogranicza wielkość żądań i przed przywróceniem kopii ZIP sprawdza rozmiary plików i wolne miejsce. Pliki CSV są bezpieczne przy otwieraniu w arkuszu, a kwoty mają dwa miejsca po przecinku. Zdjęcia przyjmowane są jako JPG, PNG i WEBP.
 
-Pobierz jeden plik dla komputera recepcji: Setup.exe (Windows x64), DEB (Ubuntu/Mint amd64) lub AppImage (Linux x86_64). Te same pliki obsługują nowy salon i aktualizację.
+Instalatory zbudowano z Pythonem 3.15 i aktualnymi bibliotekami o sprawdzonych sumach. Bez zmian zasad naliczania wynagrodzeń, prowizji, kosztów i wyceny magazynu.
 
-Przed aktualizacją zatrzymaj stary serwer i wykonaj oddzielną kopię całego katalogu danych. Jeśli brakuje danych, nie twórz pustego salonu. Migracja z 3.x jest osobną procedurą.
+Pobierz jeden plik dla komputera recepcji: Setup.exe (Windows x64), DEB (Ubuntu/Mint amd64) lub AppImage (Linux x86_64). Te same pliki obsługują nowy salon i aktualizację z 4.0.0–4.1.4.
 
-Po restarcie ponownie wpisz PIN i, jeśli potrzebujesz, hasło administratora. Nowy kreator pozwala ograniczyć dostęp do komputera lub udostępnić salon telefonom. Zmieniono zatrzymywanie serwera, dodano diagnostykę, potwierdzenie bazy po reinstalacji i limit bezczynności administratora. Bez zmian zasad naliczania wynagrodzeń i rozliczeń.
+Przed aktualizacją zatrzymaj stary serwer i wykonaj oddzielną kopię całego katalogu danych. Po aktualizacji każda osoba ponownie wpisuje PIN.
 
-[Instrukcja instalacji i aktualizacji](https://github.com/maksiu0284/salon-fryzjerski/blob/v4.1.4/instrukcje/Instalacja.md)
+[Instrukcja instalacji i aktualizacji](https://github.com/maksiu0284/salon-fryzjerski/blob/v4.1.5/instrukcje/Instalacja.md)

@@ -1,4 +1,4 @@
-WERSJA = "4.1.4"
+WERSJA = "4.1.5"
 NAZWA_PROGRAMU = "Salon Fryzjerski"
 AUTOR = "Maksymilian Staszewski"
 EMAIL_AUTORA = "maksymilianstaszewski@gmail.com"

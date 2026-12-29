@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Request
 from ..konfiguracja import RODZAJE_USLUGI
 from ..logika import pracownicy as kadra
 from ..logika.pracownicy import BladDanych
-from .wspolne import baza, formularz, komunikat, liczba_calkowita, przekieruj, strona, wymagaj
+from .wspolne import baza, formularz, komunikat, liczba_calkowita, odswiez_odcisk, przekieruj, strona, wymagaj
 
 trasy = APIRouter()
 ZAKLADKI = [("zespol", "Zespół"), ("cennik", "Cennik usług")]
@@ -37,7 +37,9 @@ async def pracownik(request: Request, conn=Depends(baza)):
             komunikat(request, kadra.usun_pracownika(conn, pid, kto))
         elif f.get("akcja") == "pin":
             kadra.zmien_pin(conn, pid, f.get("pin", ""), kto)
-            komunikat(request, "Zmieniono PIN.")
+            if pid == uzytkownik["id"]:
+                odswiez_odcisk(request, conn)
+            komunikat(request, "Zmieniono PIN. Na innych urządzeniach trzeba zalogować się ponownie.")
         else:
             p = kadra.pracownik(conn, pid)
             if not p:

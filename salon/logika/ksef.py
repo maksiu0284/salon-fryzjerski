@@ -109,6 +109,26 @@ def _liczba(element, nazwa: str) -> float:
         raise BladFaktury(f"Nieprawidłowa liczba w polu XML {nazwa}.") from None
 
 
+class _Deklaracja(Exception):
+    pass
+
+
+def _bez_deklaracji(dane: bytes):
+    """Odrzuca DOCTYPE i encje niezależnie od kodowania pliku, potem zwykłe wczytanie."""
+    from xml.parsers import expat
+
+    def odrzuc(*_):
+        raise _Deklaracja()
+    kontrola = expat.ParserCreate()
+    kontrola.StartDoctypeDeclHandler = odrzuc
+    kontrola.EntityDeclHandler = odrzuc
+    try:
+        kontrola.Parse(dane, True)
+    except expat.ExpatError as blad:
+        raise ET.ParseError(str(blad)) from None
+    return ET.fromstring(dane)
+
+
 def czytaj_fakture(dane: bytes, nazwa_pliku: str = "") -> Faktura:
     if not dane:
         raise BladFaktury("Plik jest pusty.")
@@ -117,7 +137,9 @@ def czytaj_fakture(dane: bytes, nazwa_pliku: str = "") -> Faktura:
     if b"<!DOCTYPE" in dane[:2048].upper() or b"<!ENTITY" in dane.upper():
         raise BladFaktury("Plik zawiera niedozwolone deklaracje XML.")
     try:
-        korzen = ET.fromstring(dane)
+        korzen = _bez_deklaracji(dane)
+    except _Deklaracja:
+        raise BladFaktury("Plik zawiera niedozwolone deklaracje XML.") from None
     except ET.ParseError as blad:
         raise BladFaktury(f"To nie jest poprawny plik XML ({blad}).") from None
     if _lokalna(korzen.tag) != "Faktura":

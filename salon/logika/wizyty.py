@@ -238,6 +238,12 @@ def zapisz_wizyte(conn, dane: dict, uzytkownik: dict) -> tuple[int, list[str]]:
                 raise BladWizyty("Nie znaleziono rezerwacji.")
             if rez["wizyta_id"] or wartosc(conn,"SELECT id FROM wizyty WHERE rezerwacja_id=?", (rez["id"],)):
                 raise BladWizyty("Ta rezerwacja została już rozliczona.")
+            if rez["status"] != STATUS_ZAPLANOWANA:
+                raise BladWizyty("Ta rezerwacja jest odwołana lub oznaczona jako nieobecność. Przywróć ją w kalendarzu "
+                                 "albo rozlicz wizytę bez rezerwacji.")
+            if not uzytkownik.get("czy_wlasciciel") and int(rez["pracownik_id"]) != int(uzytkownik["id"]):
+                raise BladWizyty("To rezerwacja innej fryzjerki. Przenieś ją na siebie w kalendarzu albo poproś "
+                                 "właścicielkę o rozliczenie.")
         klient_id = None if d["anonimowy"] else zapisz_klienta(conn, d["telefon"], d["imie"], d["nazwisko"], kto)
         kursor = conn.execute(
             "INSERT INTO wizyty (id, data, godzina, czas_min, pracownik_id, klient_id, anonimowy, imie, nazwisko, telefon, "

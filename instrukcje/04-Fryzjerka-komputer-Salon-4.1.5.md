@@ -1,4 +1,4 @@
-# Salon Fryzjerski 4.1.4 | Instrukcja fryzjerki – komputer w recepcji
+# Salon Fryzjerski 4.1.5 | Instrukcja fryzjerki – komputer w recepcji
 
 **Praca fryzjerki w przeglądarce na komputerze salonu · 19.12.2026 · wydanie ze zrzutami ekranu**
 
@@ -50,7 +50,7 @@ Objaśnienie numerów na zrzucie:
 
 **Po ponownym uruchomieniu programu** (aktualizacja, restart komputera recepcji) wszystkie profile są wylogowane. Wybierz wtedy swój kafelek i wpisz PIN jeszcze raz. To normalne i nie oznacza utraty danych.
 
-**Uwagi:** po pięciu błędnych próbach profil blokuje się na 15 minut. Poczekaj albo poproś właścicielkę o odblokowanie. Link **Nie pamiętam hasła administratora** i sekcja **Podłącz telefon** są dla właścicielki. Nie loguj się na cudzym profilu i nie podawaj nikomu PIN-u. Przy wpisywaniu PIN-u zasłoń klawiaturę.
+**Uwagi:** po pięciu błędnych próbach profil blokuje się na 15 minut. Po 30 błędnych PIN-ach w ciągu 15 minut, także z różnych urządzeń, profil blokuje się do odblokowania przez właścicielkę albo do upływu 15 minut. Poczekaj albo poproś właścicielkę o odblokowanie. Po zmianie PIN-u przez właścicielkę wpisz nowy PIN na każdym urządzeniu. Link **Nie pamiętam hasła administratora** i sekcja **Podłącz telefon** są dla właścicielki. Nie loguj się na cudzym profilu i nie podawaj nikomu PIN-u. Przy wpisywaniu PIN-u zasłoń klawiaturę.
 
 ## Wylogowanie
 
@@ -680,7 +680,7 @@ Objaśnienie numerów na zrzucie:
 
 **Gdzie:** menu **Więcej**.
 
-Tu znajdziesz: swój profil z przyciskiem **Wyloguj**, **Wygląd** (Jasny / Ciemny / Auto), **Magazyn**, **Pomoc i instrukcje** oraz **O programie** (wersja 4.1.4).
+Tu znajdziesz: swój profil z przyciskiem **Wyloguj**, **Wygląd** (Jasny / Ciemny / Auto), **Magazyn**, **Pomoc i instrukcje** oraz **O programie** (wersja 4.1.5).
 
 ![Więcej – widok fryzjerki](zrzuty/r-wiecej.png)
 

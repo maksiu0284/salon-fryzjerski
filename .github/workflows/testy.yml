@@ -9,11 +9,26 @@ permissions:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.15 jak w instalatorach (biblioteki z sumami), 3.12 jak przy uruchomieniu z kodu na Ubuntu 24.04.
+        python: ['3.15.3', '3.12']
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: '3.12'
-      - run: python -m pip install -r wymagania.txt pytest httpx
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Biblioteki
+        run: |
+          python -m pip install pytest httpx
+          if [ "${{ matrix.python }}" = "3.15.3" ]; then
+            python -m pip install --require-hashes --no-deps --force-reinstall --only-binary=:all: -r pakowanie/linux/requirements-linux-x86_64.lock
+            python -m pip check
+          else
+            python -m pip install -r wymagania.txt
+          fi
       - run: python -m pytest -q
       - run: python -m compileall -q salon

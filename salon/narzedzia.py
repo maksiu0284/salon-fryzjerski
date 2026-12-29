@@ -291,3 +291,15 @@ def link_sms(telefon, imie, data_wizyty, godzina, nazwa_salonu, typ_systemu) -> 
 
 def bezpieczna_nazwa_pliku(tekst: str) -> str:
     return "".join(z if z.isalnum() or z in "-_" else "_" for z in str(tekst or "plik"))
+
+
+_LICZBA_CSV = re.compile(r"-?\d+(?:[.,]\d+)?")
+
+
+def komorka_csv(wartosc):
+    """Tekst zaczynający się od =, +, -, @, tabulatora lub CR arkusz uznałby za formułę – dostaje apostrof."""
+    if not isinstance(wartosc, str) or not wartosc or wartosc[0] not in "=+-@\t\r":
+        return wartosc
+    if _LICZBA_CSV.fullmatch(wartosc):
+        return wartosc
+    return "'" + wartosc

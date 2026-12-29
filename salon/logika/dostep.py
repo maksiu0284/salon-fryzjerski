@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 from ..baza import transakcja, ustawienie, wartosc, wiersz, zapisz_historie, zapisz_ustawienie
 from ..konfiguracja import (
-    LIMIT_PROB_LOGOWANIA, LIMIT_PROB_Z_ADRESU, OKNO_BLOKADY_MIN, PROFIL_ADMINA, PROFIL_ODZYSKIWANIA,
+    LIMIT_PROB_LOGOWANIA, LIMIT_PROB_PROFILU, LIMIT_PROB_Z_ADRESU, OKNO_BLOKADY_MIN, PROFIL_ADMINA, PROFIL_ODZYSKIWANIA,
 )
 from ..narzedzia import (
     czy_poprawny_pin, hash_sekretu, nowy_kod_odzyskiwania, ocena_hasla, oczysc_kod, sprawdz_sekret, teraz,
@@ -59,8 +59,19 @@ def _proby(conn, profil: str | None, adres: str) -> int:
         (profil, adres, WYNIK_BLAD, granica, profil), 0))
 
 
+def _proby_profilu(conn, profil: str) -> int:
+    """Błędne próby dla profilu ze wszystkich adresów. Zeruje je tylko odblokowanie, nie udane logowanie."""
+    granica = (teraz() - timedelta(minutes=OKNO_BLOKADY_MIN)).strftime("%Y-%m-%d %H:%M:%S")
+    return int(wartosc(
+        conn,
+        "SELECT COUNT(*) FROM logowania WHERE profil = ? AND wynik = ? AND czas >= ? AND id > COALESCE("
+        "(SELECT MAX(id) FROM logowania WHERE profil = ? AND wynik = 'Odblokowano'), 0)",
+        (profil, WYNIK_BLAD, granica, profil), 0))
+
+
 def zablokowane(conn, profil: str, adres: str) -> bool:
-    return _proby(conn, profil, adres) >= LIMIT_PROB_LOGOWANIA or _proby(conn, None, adres) >= LIMIT_PROB_Z_ADRESU
+    return (_proby(conn, profil, adres) >= LIMIT_PROB_LOGOWANIA or _proby(conn, None, adres) >= LIMIT_PROB_Z_ADRESU
+            or _proby_profilu(conn, profil) >= LIMIT_PROB_PROFILU)
 
 
 def zapisz_logowanie(conn, profil: str, adres: str, wynik: str) -> None:
@@ -87,7 +98,8 @@ def zaloguj_pinem(conn, pracownik_id: int, pin: str, adres: str) -> tuple[dict |
         return None, "Nie znaleziono profilu."
     ok, komunikat = _sprawdz(conn, p["nazwa"], adres, sprawdz_sekret(pin, p["pin"]))
     if ok and p["pin"] and not p["pin"].startswith("pbkdf2_sha256$"):
-        conn.execute("UPDATE pracownicy SET pin = ? WHERE id = ?", (hash_sekretu(pin), p["id"]))
+        p["pin"] = hash_sekretu(pin)
+        conn.execute("UPDATE pracownicy SET pin = ? WHERE id = ?", (p["pin"], p["id"]))
     return (p if ok else None), komunikat
 
 

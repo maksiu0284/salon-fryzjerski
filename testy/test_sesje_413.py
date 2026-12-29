@@ -47,7 +47,7 @@ def test_limit(klient):
 
 @pytest.mark.parametrize("tryb", ["lokalny","https","serwer"])
 def test_kreator(conn, tryb):
-    c = TestClient(utworz_aplikacje())
+    c = TestClient(utworz_aplikacje(), base_url="http://localhost")
     assert c.get("/gotowosc").status_code == 503
     c.post("/kreator", data=dict(sposob=tryb, nazwa_salonu="Test", imie="Test", pin="111111",
                                 haslo="Bardzo-dobre-haslo1", haslo2="Bardzo-dobre-haslo1"))

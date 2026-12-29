@@ -1,4 +1,4 @@
-# Salon Fryzjerski 4.1.4 | Instalacja i administracja
+# Salon Fryzjerski 4.1.5 | Instalacja i administracja
 
 **Windows 10/11 x64 oraz Ubuntu/Linux Mint x64 · gotowe instalatory, okno serwera, telefony, aktualizacja i odzyskiwanie · 19.12.2026 · wydanie ze zrzutami ekranu**
 
@@ -6,15 +6,16 @@ Instrukcja jest przeznaczona dla osoby, która instaluje program w salonie (inst
 
 Jak czytać zrzuty: czerwone ramki i strzałki z numerami pokazują, gdzie jest funkcja albo co wpisać. Objaśnienie numerów znajdziesz pod każdym zrzutem. Dane są przykładowe (salon „Salon Ilona”, właścicielka Ilona Zawadzka, komputer recepcji z adresem 192.168.1.20). Zrzuty okna serwera wykonano w systemie Linux. W Windows okno ma te same napisy i przyciski, różni się tylko wyglądem ramki okna i ścieżkami. Ekrany programu w przeglądarce wyglądają tak samo w obu systemach.
 
-## Co nowego w 4.1.2–4.1.4
+## Co nowego w 4.1.2–4.1.5
 
-- **4.1.2 – gotowe instalatory i okno serwera.** Windows: `SalonFryzjerski-4.1.4-Windows-x64-Setup.exe` (instalacja na zwykłym koncie, bez Pythona). Ubuntu/Mint: pakiet `SalonFryzjerski-4.1.4-Linux-amd64.deb`. Inne dystrybucje: AppImage. Program po uruchomieniu pokazuje okno serwera zamiast konsoli. Okno pokazuje znalezioną bazę i pyta o potwierdzenie. Pozwala też włączyć autostart, otworzyć program i wyświetlić kody QR dla telefonów. Zatrzymanie serwera wykonuje przycisk **Zatrzymaj i zamknij program**.
-- **4.1.2 – bezpieczniejsza aktualizacja.** Przy każdej zmianie wersji program robi pełną kopię katalogu danych (z kluczami i certyfikatami) w `kopie/aktualizacje/<wersja>-<identyfikator>`. Bazy z wersji spoza zakresu 4.0.0–4.1.4 są odrzucane. Nowy salon i odtworzenie z ZIP w oknie serwera działają tylko w pustym folderze. Drugi serwer na tych samych danych nie wystartuje („Salon już działa. Zatrzymaj poprzednią wersję.”).
+- **4.1.2 – gotowe instalatory i okno serwera.** Windows: `SalonFryzjerski-4.1.5-Windows-x64-Setup.exe` (instalacja na zwykłym koncie, bez Pythona). Ubuntu/Mint: pakiet `SalonFryzjerski-4.1.5-Linux-amd64.deb`. Inne dystrybucje: AppImage. Program po uruchomieniu pokazuje okno serwera zamiast konsoli. Okno pokazuje znalezioną bazę i pyta o potwierdzenie. Pozwala też włączyć autostart, otworzyć program i wyświetlić kody QR dla telefonów. Zatrzymanie serwera wykonuje przycisk **Zatrzymaj i zamknij program**.
+- **4.1.2 – bezpieczniejsza aktualizacja.** Przy każdej zmianie wersji program robi pełną kopię katalogu danych (z kluczami i certyfikatami) w `kopie/aktualizacje/<wersja>-<identyfikator>`. Bazy z wersji spoza zakresu 4.0.0–4.1.5 są odrzucane. Nowy salon i odtworzenie z ZIP w oknie serwera działają tylko w pustym folderze. Drugi serwer na tych samych danych nie wystartuje („Salon już działa. Zatrzymaj poprzednią wersję.”).
 - **4.1.2 – sprawdzanie nowej wersji.** Opcjonalne, raz na dobę, w **Więcej → Aktualizacje programu** (tryb administratora). Program niczego nie instaluje sam.
 - **4.1.3 – sesje i limity.** Ponowne uruchomienie serwera wylogowuje wszystkie urządzenia. Tryb administratora wyłącza się po 5 minutach bezczynności (1–30 min, ustawienie w **Bezpieczeństwo i dostęp**) i najpóźniej po 30 minutach od wpisania hasła. Profil wylogowuje się po 15 minutach bezczynności (Ustawienia salonu). Nowe przyciski: **Blokuj** (wylogowanie) i **Zakończ** (koniec trybu administratora).
 - **4.1.3 – wybór dostępu w kreatorze.** Do wyboru: „Tylko na tym komputerze”, „Komputer i telefony” albo „Zaawansowane”. Po kreatorze program czeka na gotowość serwera HTTPS i sam otwiera logowanie. Gdy HTTPS nie da się uruchomić, start zostaje zatrzymany. Program nie przełącza się już na niezaszyfrowane HTTP.
 - **4.1.3 – ponowna instalacja.** Po ponownej instalacji EXE lub DEB okno serwera jeszcze raz pokazuje podsumowanie bazy do potwierdzenia.
 - **4.1.4 – przywracanie kopii ZIP.** Naprawiono blokadę pliku `salon4.db` przy przywracaniu w Windows (błąd WinError 32). Po przywróceniu program sprawdza spójność bazy i kończy wszystkie sesje. Odróżnia też niepełne przywrócenie od problemu z usunięciem plików tymczasowych.
+- **4.1.5 – poprawki bezpieczeństwa i aktualne składniki.** Zmiana PIN-u lub hasła kończy sesje na innych urządzeniach. Kod odzyskiwania jest wydawany jednorazowo. Logowanie ma dodatkowy limit prób dla profilu. Program odrzuca zbyt duże żądania, a przed przywróceniem ZIP sprawdza rozmiary plików i wolne miejsce. Kreator nowego salonu otwiera się tylko pod adresem tego komputera (`localhost` lub `127.0.0.1`). Nowy katalog danych w Linuksie jest dostępny tylko dla użytkownika. Instalatory zbudowano z Pythonem 3.15 i aktualnymi bibliotekami.
 
 Publikacja wydań na GitHubie jest wewnętrzną procedurą autora programu. Osoba instalująca program w salonie jej nie wykonuje. Pobiera tylko gotowe pliki wydania.
 
@@ -24,7 +25,7 @@ Program działa na jednym komputerze w salonie (serwer). Telefony i inne kompute
 
 | Element | Windows 10/11 x64 | Ubuntu / Linux Mint x64 |
 |---|---|---|
-| Plik instalacyjny | `SalonFryzjerski-4.1.4-Windows-x64-Setup.exe` | `SalonFryzjerski-4.1.4-Linux-amd64.deb` (inne dystrybucje: `SalonFryzjerski-4.1.4-x86_64.AppImage`) |
+| Plik instalacyjny | `SalonFryzjerski-4.1.5-Windows-x64-Setup.exe` | `SalonFryzjerski-4.1.5-Linux-amd64.deb` (inne dystrybucje: `SalonFryzjerski-4.1.5-x86_64.AppImage`) |
 | Miejsce programu | `%LOCALAPPDATA%\Programs\SalonFryzjerski\Salon.exe` | `/opt/salon-fryzjerski`, polecenie `salon-fryzjerski` |
 | Katalog danych (domyślnie) | `%USERPROFILE%\SalonFryzjerski`, np. `C:\Users\Recepcja\SalonFryzjerski` | `~/SalonFryzjerski`, np. `/home/recepcja/SalonFryzjerski` |
 | Zapamiętany folder, dziennik | `%USERPROFILE%\.salon-fryzjerski-4` i `%USERPROFILE%\.salon-fryzjerski-4.log` | `~/.salon-fryzjerski-4` i `~/.salon-fryzjerski-4.log` |
@@ -34,16 +35,16 @@ Program działa na jednym komputerze w salonie (serwer). Telefony i inne kompute
 
 Katalog danych zawiera bazę `salon4.db`, zdjęcia (`zdjecia`), kopie (`kopie`), certyfikaty (`certyfikaty`) oraz pliki `serwer.json` i `klucz_sesji.bin`. Zawsze kopiuj cały katalog, nie sam plik bazy. Odinstalowanie programu nie usuwa katalogu danych.
 
-### Sumy kontrolne wydania 4.1.4
+### Sumy kontrolne wydania 4.1.5
 
-Pobieraj pliki tylko ze strony wydania [Salon Fryzjerski v4.1.4 na GitHubie](https://github.com/maksiu0284/salon-fryzjerski/releases/tag/v4.1.4). Przed instalacją porównaj sumę SHA-256 z tabelą (pełny ciąg 64 znaków).
+Pobieraj pliki tylko ze strony wydania [Salon Fryzjerski v4.1.5 na GitHubie](https://github.com/maksiu0284/salon-fryzjerski/releases/tag/v4.1.5). Przed instalacją porównaj sumę SHA-256 z tabelą (pełny ciąg 64 znaków).
 
 | Plik | SHA-256 |
 |---|---|
-| `SalonFryzjerski-4.1.4-Windows-x64-Setup.exe` | `e8d967cdcb8d9f68bc758e09ce62a05143256685e543bd841a3596f636e65336` |
-| `SalonFryzjerski-4.1.4-Linux-amd64.deb` | `4c1d08d8a56b15d26cca39e08ed1a7b19938b325e91f48e3ce6c4ef93ff56bb4` |
-| `SalonFryzjerski-4.1.4-x86_64.AppImage` | `8176007e9154e03b8ddb938f172a1776294a4104347f308c5887988b756145e5` |
-| `salon-fryzjerski-4.1.4-zrodla.zip` | `7a0e9ae8fffe7f8295ff36b3e5a74506ecb2032d135b85e6c2b5a96a6d60faee` |
+| `SalonFryzjerski-4.1.5-Windows-x64-Setup.exe` | `SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI` |
+| `SalonFryzjerski-4.1.5-Linux-amd64.deb` | `SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI` |
+| `SalonFryzjerski-4.1.5-x86_64.AppImage` | `SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI` |
+| `salon-fryzjerski-4.1.5-zrodla.zip` | `SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI` |
 
 Jeżeli suma się różni, nie uruchamiaj pliku. Pobierz go ponownie ze strony wydania.
 
@@ -149,7 +150,7 @@ Objaśnienie numerów na zrzucie:
 <!-- koniec objaśnień -->
 
 - **Aktualizuj z kopią zapasową** – pojawia się, gdy baza pochodzi ze starszej wersji (np. 4.1.1). Program wykona pełną kopię i zaktualizuje bazę.
-- **Uruchom salon** – pojawia się, gdy baza ma już wersję 4.1.4.
+- **Uruchom salon** – pojawia się, gdy baza ma już wersję 4.1.5.
 - **Nowy salon w innym pustym folderze** – osobny salon. Nie usuwa bieżącej bazy.
 
 Po potwierdzeniu okno pokazuje „Przygotowanie danych” z komunikatem „Trwa kontrola danych i uruchamianie serwera. Nie wyłączaj komputera.” (w wąskim oknie koniec zdania bywa ucięty):
@@ -234,12 +235,12 @@ Instalator działa na zwykłym koncie użytkownika, bez uprawnień administrator
 
 ### Windows: pobranie i sprawdzenie sumy
 
-Pobierz `SalonFryzjerski-4.1.4-Windows-x64-Setup.exe` ze strony wydania do folderu Pobrane i sprawdź sumę:
+Pobierz `SalonFryzjerski-4.1.5-Windows-x64-Setup.exe` ze strony wydania do folderu Pobrane i sprawdź sumę:
 
 ```powershell
 cd "$env:USERPROFILE\Downloads"
-$oczekiwana = "e8d967cdcb8d9f68bc758e09ce62a05143256685e543bd841a3596f636e65336"
-$suma = (Get-FileHash .\SalonFryzjerski-4.1.4-Windows-x64-Setup.exe -Algorithm SHA256).Hash
+$oczekiwana = "SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI"
+$suma = (Get-FileHash .\SalonFryzjerski-4.1.5-Windows-x64-Setup.exe -Algorithm SHA256).Hash
 if ($suma -eq $oczekiwana) { "Suma zgodna" } else { "STOP: suma się różni: $suma" }
 ```
 
@@ -247,7 +248,7 @@ Kontynuuj tylko po komunikacie **Suma zgodna**.
 
 ### Windows: instalacja
 
-1. Uruchom dwukrotnym kliknięciem `SalonFryzjerski-4.1.4-Windows-x64-Setup.exe` (bez „Uruchom jako administrator”).
+1. Uruchom dwukrotnym kliknięciem `SalonFryzjerski-4.1.5-Windows-x64-Setup.exe` (bez „Uruchom jako administrator”).
 2. Instalator nie ma komercyjnego podpisu cyfrowego, więc Windows może pokazać okno **System Windows ochronił Twój komputer** (SmartScreen). Po sprawdzeniu sumy kliknij **Więcej informacji**, a potem **Uruchom mimo to**.
 3. W kreatorze instalacji (po polsku) zaznacz **Utwórz skrót na pulpicie** (zalecane). Opcję **Uruchamiaj po zalogowaniu do systemu** możesz zaznaczyć od razu albo później w oknie serwera (to ten sam autostart).
 4. Program instaluje się w `%LOCALAPPDATA%\Programs\SalonFryzjerski`. W menu Start pojawią się **Salon Fryzjerski** i **Odinstaluj Salon Fryzjerski**.
@@ -353,7 +354,7 @@ if ((Test-Path "$DANE\salon4.db") -and -not (Test-Path $KOPIA)) {
 
 Kontynuuj tylko po komunikacie **Kopia zgodna**. Zapisz wyświetloną ścieżkę. Skopiuj ten folder również na dysk USB lub inny nośnik poza komputerem. Nie usuwaj plików `salon4.db-wal` ani `salon4.db-shm`, jeżeli istnieją.
 
-4. Sprawdź sumę i zainstaluj 4.1.4 (rozdziały „pobranie i sprawdzenie sumy” oraz „instalacja”).
+4. Sprawdź sumę i zainstaluj 4.1.5 (rozdziały „pobranie i sprawdzenie sumy” oraz „instalacja”).
 5. W oknie serwera sprawdź ścieżkę i podsumowanie bazy: nazwę salonu, wersję (np. 4.1.1), liczbę klientów i wizyt, ostatnią wizytę. Jeśli widać „Nie znaleziono bazy”, nie klikaj **Nowy salon**. Użyj **Wskaż inny folder danych** i wskaż folder z `salon4.db`.
 6. Kliknij **Aktualizuj z kopią zapasową**. Program zapisze pełną kopię w `kopie\aktualizacje` katalogu danych i uruchomi serwer. Ta kopia zawiera poufne dane i klucze. Nie wysyłaj jej nikomu. Certyfikat salonu zostaje w katalogu `certyfikaty`, więc telefony zwykle nie wymagają ponownej konfiguracji.
 7. Przy przejściu z 4.0.1 zaloguj się jako właścicielka, włącz tryb administratora i przejdź kreator uzgodnienia (rozdział „Kreator uzgodnienia po aktualizacji z 4.0.1”). Z 4.1.0 i 4.1.1 nie powtarza się zakończonego uzgodnienia. Porównaj ostatnią rezerwację, utarg, pensje i stany magazynu.
@@ -380,7 +381,7 @@ Obie sumy `salon4.db` muszą być równe. Kopiowanie katalogu przy działającym
 ### Windows: przywracanie
 
 - **Kopia ZIP z programu:** przywracasz w aplikacji (**Kopie zapasowe → Przywróć z kopii**) albo do nowego, pustego folderu w oknie serwera (**Przywróć salon z kopii ZIP**). Szczegóły w rozdziale „Kopie i odzyskiwanie”.
-- **Pełny katalog po nieudanej aktualizacji:** zatrzymaj serwer 4.1.4. Zmień nazwę bieżącego katalogu (zachowaj go do analizy) i skopiuj kopię na jego miejsce:
+- **Pełny katalog po nieudanej aktualizacji:** zatrzymaj serwer 4.1.5. Zmień nazwę bieżącego katalogu (zachowaj go do analizy) i skopiuj kopię na jego miejsce:
 
 ```powershell
 $KOPIA = "$env:USERPROFILE\Salon-kopia-20261219-180000"
@@ -419,11 +420,11 @@ Przejdź do folderu z pobranym plikiem, sprawdź sumę i zainstaluj pakiet razem
 
 ```bash
 cd ~/Pobrane 2>/dev/null || cd ~/Downloads
-echo "4c1d08d8a56b15d26cca39e08ed1a7b19938b325e91f48e3ce6c4ef93ff56bb4  SalonFryzjerski-4.1.4-Linux-amd64.deb" | sha256sum -c -
-sudo apt install ./SalonFryzjerski-4.1.4-Linux-amd64.deb libnss3-tools
+echo "SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI  SalonFryzjerski-4.1.5-Linux-amd64.deb" | sha256sum -c -
+sudo apt install ./SalonFryzjerski-4.1.5-Linux-amd64.deb libnss3-tools
 ```
 
-Kontynuuj tylko, gdy `sha256sum` wypisze `SalonFryzjerski-4.1.4-Linux-amd64.deb: OK`. Zapis `./` przed nazwą pliku jest wymagany. Plik DEB można też otworzyć dwukrotnym kliknięciem w instalatorze pakietów. Pakiet instaluje program w `/opt/salon-fryzjerski`, polecenie `salon-fryzjerski` i pozycję **Salon Fryzjerski** w menu aplikacji (kategoria Biuro).
+Kontynuuj tylko, gdy `sha256sum` wypisze `SalonFryzjerski-4.1.5-Linux-amd64.deb: OK`. Zapis `./` przed nazwą pliku jest wymagany. Plik DEB można też otworzyć dwukrotnym kliknięciem w instalatorze pakietów. Pakiet instaluje program w `/opt/salon-fryzjerski`, polecenie `salon-fryzjerski` i pozycję **Salon Fryzjerski** w menu aplikacji (kategoria Biuro).
 
 Uruchom program z menu aplikacji: **Salon Fryzjerski**. Nie uruchamiaj go przez sudo. Pojawi się okno serwera (rozdział „Okno serwera”). W terminalu to samo daje polecenie:
 
@@ -511,17 +512,17 @@ Katalog `~/SalonFryzjerski` i pliki `~/.salon-fryzjerski-4*` zostają.
 AppImage jest przenośny i działa na innych dystrybucjach Linux x86_64 (glibc 2.28 lub nowszy). Przenieś plik w stałe miejsce, sprawdź sumę i nadaj prawo uruchamiania:
 
 ```bash
-mkdir -p ~/Programy && mv ~/Pobrane/SalonFryzjerski-4.1.4-x86_64.AppImage ~/Programy/
+mkdir -p ~/Programy && mv ~/Pobrane/SalonFryzjerski-4.1.5-x86_64.AppImage ~/Programy/
 cd ~/Programy
-echo "8176007e9154e03b8ddb938f172a1776294a4104347f308c5887988b756145e5  SalonFryzjerski-4.1.4-x86_64.AppImage" | sha256sum -c -
-chmod +x SalonFryzjerski-4.1.4-x86_64.AppImage
-./SalonFryzjerski-4.1.4-x86_64.AppImage
+echo "SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI  SalonFryzjerski-4.1.5-x86_64.AppImage" | sha256sum -c -
+chmod +x SalonFryzjerski-4.1.5-x86_64.AppImage
+./SalonFryzjerski-4.1.5-x86_64.AppImage
 ```
 
 Bez FUSE (komunikat o `libfuse.so.2`) uruchom tak:
 
 ```bash
-./SalonFryzjerski-4.1.4-x86_64.AppImage --appimage-extract-and-run --okno
+./SalonFryzjerski-4.1.5-x86_64.AppImage --appimage-extract-and-run --okno
 ```
 
 Albo doinstaluj FUSE 2: `sudo apt install libfuse2` (Ubuntu 24.04: `libfuse2t64`). Ścieżka do AppImage nie może zawierać znaków specjalnych (cudzysłów, `$`, `%`, odwrotny ukośnik). Po przeniesieniu lub zmianie nazwy pliku odśwież w oknie serwera autostart (odznacz i zaznacz) oraz skrót na pulpicie. Okno zapyta wtedy ponownie o potwierdzenie bazy. Przed usunięciem AppImage wyłącz autostart.
@@ -611,7 +612,7 @@ Objaśnienie numerów na zrzucie:
 
 Jeśli po około 2,5 minuty serwer nie jest gotowy, ekran pokazuje komunikat o błędzie i link „Otwórz logowanie po potwierdzeniu gotowości w oknie serwera”. Sprawdź wtedy okno serwera (czy widać „Serwer działa”) i otwórz program przyciskiem **Otwórz program**. Jeżeli przeglądarka nie ufa certyfikatowi, sprawdź jego instalację i uruchom przeglądarkę ponownie. Nie omijaj ostrzeżeń.
 
-6. Zaloguj się PIN-em właścicielki, sprawdź **Więcej → O programie** (wersja 4.1.4) i nazwę salonu. Skonfiguruj zespół, cennik, grafik, magazyn i kopie. Kolejność opisuje podręcznik właścicielki.
+6. Zaloguj się PIN-em właścicielki, sprawdź **Więcej → O programie** (wersja 4.1.5) i nazwę salonu. Skonfiguruj zespół, cennik, grafik, magazyn i kopie. Kolejność opisuje podręcznik właścicielki.
 
 ![Logowanie na komputerze w salonie](zrzuty/l-logowanie.png)
 
@@ -824,7 +825,7 @@ Ustawienie hasła bez kodu (po zatrzymaniu serwera i wykonaniu pełnej kopii kat
 salon-fryzjerski --nowe-haslo
 ```
 
-Przy AppImage: `./SalonFryzjerski-4.1.4-x86_64.AppImage --nowe-haslo`. Przy danych w innym folderze dodaj na początku `SALON_DANE="/ścieżka/do/danych"`.
+Przy AppImage: `./SalonFryzjerski-4.1.5-x86_64.AppImage --nowe-haslo`. Przy danych w innym folderze dodaj na początku `SALON_DANE="/ścieżka/do/danych"`.
 
 Windows: zainstalowany `Salon.exe` jest programem okienkowym bez konsoli, więc nie zapyta o hasło. Użyj wariantu ze źródeł z dodatku „Uruchomienie ze źródeł” (polecenie `--nowe-haslo` na końcu dodatku).
 
@@ -834,7 +835,7 @@ Windows: zainstalowany `Salon.exe` jest programem okienkowym bez konsoli, więc 
 |---|---|
 | Pusty salon po uruchomieniu | Zatrzymaj serwer. Nie kończ nowego kreatora. Sprawdź konto systemowe, folder w oknie serwera, SALON_DANE i plik salon4.db. |
 | „Salon już działa. Zatrzymaj poprzednią wersję.” / „Port … niedostępny” | Działa już inny serwer (stara wersja, drugi autostart). Linux: `ss -ltnp | grep 8501`. Windows: patrz „Windows: diagnostyka”. Nie uruchamiaj drugiego procesu na tej samej bazie. |
-| „Nieobsługiwana wersja programu: …” | Baza pochodzi z wersji spoza zakresu 4.0.0–4.1.4 (np. nowszej). Nie zmieniaj jej. Użyj właściwego programu albo kopii. |
+| „Nieobsługiwana wersja programu: …” | Baza pochodzi z wersji spoza zakresu 4.0.0–4.1.5 (np. nowszej). Nie zmieniaj jej. Użyj właściwego programu albo kopii. |
 | Po restarcie wszyscy wylogowani | Tak działa program od 4.1.3. Każda osoba wpisuje PIN, właścicielka także hasło administratora. |
 | Tryb administratora „sam się wyłącza” | Limit bezczynności (domyślnie 5 min, Bezpieczeństwo i dostęp) i maks. 30 min od wpisania hasła. |
 | Telefon nie łączy się, komputer działa | Sprawdź tryb udostępniania (HTTPS), adres QR, sieć gościnną, izolację urządzeń, uśpienie i zaporę. Dostęp ogranicz do zaufanej sieci lokalnej. Nie przekierowuj portów na internet. |
@@ -845,11 +846,11 @@ Windows: zainstalowany `Salon.exe` jest programem okienkowym bez konsoli, więc 
 | Brak dostępu do rozliczeń | Sprawdź profil, tryb administratora i niezakończone uzgodnienie danych. |
 | Błąd powtarza się | W **Ustawienia salonu → Zgłoś błąd** pobierz plik zgłoszenia. Sprawdź jego zawartość, dopisz kroki i oczekiwany wynik. Dołącz **Diagnostyka** z okna serwera. Nie dołączaj bazy, kodu odzyskiwania ani faktur klientów. |
 
-**Odbiór przed otwarciem:** sprawdź wersję 4.1.4 (**Więcej → O programie** i **Diagnostyka** w oknie serwera), nazwę salonu, ostatnie terminy, zgodność kasy i magazynu, logowanie na telefonie, autostart po ponownym uruchomieniu komputera oraz datę kopii. Sprawdź też, że po restarcie serwera telefony wymagają ponownego PIN-u. Na bazie testowej sprawdź dodatkowo rezerwację, jednokrotne rozliczenie, płatność dzieloną, ruch materiału i raport. Nie zapisuj fikcyjnych obrotów w bazie produkcyjnej.
+**Odbiór przed otwarciem:** sprawdź wersję 4.1.5 (**Więcej → O programie** i **Diagnostyka** w oknie serwera), nazwę salonu, ostatnie terminy, zgodność kasy i magazynu, logowanie na telefonie, autostart po ponownym uruchomieniu komputera oraz datę kopii. Sprawdź też, że po restarcie serwera telefony wymagają ponownego PIN-u. Na bazie testowej sprawdź dodatkowo rezerwację, jednokrotne rozliczenie, płatność dzieloną, ruch materiału i raport. Nie zapisuj fikcyjnych obrotów w bazie produkcyjnej.
 
 ## Dodatek: uruchomienie ze źródeł (serwis)
 
-Tylko dla serwisu, gdy instalator nie wystarcza (np. `--nowe-haslo` w Windows, diagnostyka). To nie jest drugi serwer. Zatrzymaj najpierw zainstalowany program. Potrzebny jest Python 3.12 x64 (Windows: instalator ze strony [python.org](https://www.python.org/downloads/windows/) z zaznaczonym „Add python.exe to PATH”). Rozpakuj `salon-fryzjerski-4.1.4-zrodla.zip` (suma w tabeli) poza katalog danych, np. do `C:\Serwis\salon-fryzjerski-4.1.4`.
+Tylko dla serwisu, gdy instalator nie wystarcza (np. `--nowe-haslo` w Windows, diagnostyka). To nie jest drugi serwer. Zatrzymaj najpierw zainstalowany program. Potrzebny jest Python 3.12 x64 (Windows: instalator ze strony [python.org](https://www.python.org/downloads/windows/) z zaznaczonym „Add python.exe to PATH”). Rozpakuj `salon-fryzjerski-4.1.5-zrodla.zip` (suma w tabeli) poza katalog danych, np. do `C:\Serwis\salon-fryzjerski-4.1.5`.
 
 Windows (PowerShell, w folderze z plikiem `uruchom_salon.py`):
 

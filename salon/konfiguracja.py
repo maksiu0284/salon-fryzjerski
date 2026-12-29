@@ -9,7 +9,8 @@ KATALOG_STATYCZNY = KATALOG_PROGRAMU / "statyczne"
 def katalog_danych() -> Path:
     sciezka = os.environ.get("SALON_DANE")
     katalog = Path(sciezka).expanduser() if sciezka else Path.home() / "SalonFryzjerski"
-    katalog.mkdir(parents=True, exist_ok=True)
+    if not katalog.exists():
+        katalog.mkdir(mode=0o700, parents=True, exist_ok=True)  # nowy salon: dane tylko dla tego konta
     return katalog
 
 
@@ -45,6 +46,7 @@ PORT_CERTYFIKATU = 8502
 MIN_DLUGOSC_HASLA = 12
 LIMIT_PROB_LOGOWANIA = 5
 LIMIT_PROB_Z_ADRESU = 20
+LIMIT_PROB_PROFILU = 30  # łącznie ze wszystkich adresów w oknie blokady
 OKNO_BLOKADY_MIN = 15
 ALFABET_KODU = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 DLUGOSC_PIN = 6

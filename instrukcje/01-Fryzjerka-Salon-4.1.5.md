@@ -1,4 +1,4 @@
-# Salon Fryzjerski 4.1.4 | Instrukcja fryzjerki
+# Salon Fryzjerski 4.1.5 | Instrukcja fryzjerki
 
 **Telefon i stanowisko w salonie · 19.12.2026 · wydanie ze zrzutami ekranu**
 
@@ -52,7 +52,7 @@ Objaśnienie numerów na zrzucie:
 
 <!-- koniec objaśnień -->
 
-**Uwagi:** po pięciu błędnych próbach profil blokuje się na 15 minut. Poczekaj albo poproś właścicielkę o odblokowanie (Bezpieczeństwo i dostęp). Nie pracuj na cudzym profilu.
+**Uwagi:** po pięciu błędnych próbach profil blokuje się na 15 minut. Po 30 błędnych PIN-ach w ciągu 15 minut, także z różnych urządzeń, profil blokuje się do odblokowania przez właścicielkę albo do upływu 15 minut. Poczekaj albo poproś właścicielkę o odblokowanie (Bezpieczeństwo i dostęp). Po zmianie PIN-u przez właścicielkę wpisz nowy PIN na każdym urządzeniu. Nie pracuj na cudzym profilu.
 
 **Ponowne logowanie:** program wylogowuje profil po okresie bezczynności (domyślnie 15 minut bez dotykania ekranu; czas ustawia właścicielka). Samo otwarcie strony bez dotykania nie przedłuża pracy. Po ponownym uruchomieniu programu na komputerze recepcji (np. po aktualizacji lub restarcie komputera) wszystkie profile są wylogowane. Wtedy znowu wybierz swój profil i wpisz PIN. To normalne i nie oznacza utraty danych.
 

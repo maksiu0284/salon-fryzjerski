@@ -12,7 +12,7 @@ from ..logika import bledy, dostep, kopie
 from ..logika.kopie import DNI_TYGODNIA_KOPII
 from ..logika.pracownicy import BladDanych
 from ..narzedzia import liczba, poprawna_godzina
-from .wspolne import baza, formularz, komunikat, przekieruj, strona, wymagaj_admina
+from .wspolne import baza, formularz, komunikat, odswiez_odcisk, przekieruj, strona, wymagaj_admina, zachowaj_kod
 
 trasy = APIRouter()
 MIESIAC = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -134,7 +134,8 @@ async def zmien_haslo(request: Request, conn=Depends(baza)):
     f = await formularz(request)
     try:
         dostep.zmien_haslo_admina(conn, f.get("stare", ""), f.get("nowe", ""), f.get("nowe2", ""), uzytkownik["nazwa"])
-        komunikat(request, "Zmieniono hasło administratora.")
+        odswiez_odcisk(request, conn)
+        komunikat(request, "Zmieniono hasło administratora. Tryb administratora na innych urządzeniach został wyłączony.")
     except BladDanych as blad:
         komunikat(request, str(blad), "blad")
     return przekieruj("/bezpieczenstwo")
@@ -144,7 +145,7 @@ async def zmien_haslo(request: Request, conn=Depends(baza)):
 async def nowy_kod(request: Request, conn=Depends(baza)):
     uzytkownik = wymagaj_admina(request, conn)
     kod = dostep.nowy_kod(conn, uzytkownik["nazwa"])
-    request.session["kod_do_wydruku"] = kod
+    zachowaj_kod(request, kod)
     return strona(request, "kod_odzyskiwania.html", conn, {"kod": kod, "dalej": "/bezpieczenstwo"})
 
 
@@ -277,6 +278,10 @@ async def kopia_przywroc(request: Request, conn=Depends(baza)):
         tresc = await plik.read(MAKS_WIELKOSC_PLIKU * 20 + 1)
     finally:
         await plik.close()
+    if len(tresc) > MAKS_WIELKOSC_PLIKU * 20:
+        komunikat(request, f"Plik kopii jest za duży (maksymalnie {MAKS_WIELKOSC_PLIKU * 20 // 1024 // 1024} MB). "
+                           "Nie zmieniono danych.", "blad")
+        return przekieruj("/kopie")
 
     def zablokuj():
         request.app.state.sesje.clear()

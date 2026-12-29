@@ -1,4 +1,4 @@
-# Salon Fryzjerski 4.1.4 | instalacja i aktualizacja
+# Salon Fryzjerski 4.1.5 | instalacja i aktualizacja
 
 Uruchamiaj program ze zwykłego konta użytkownika komputera. Na telefonie nie instaluj serwera.
 Nie uruchamiaj dwóch wersji programu na tych samych danych.
@@ -15,7 +15,7 @@ Nie uruchamiaj dwóch wersji programu na tych samych danych.
 ## Instalacja na komputerze
 
 - Windows 10/11 x64: uruchom Setup.exe jako zwykły użytkownik, wybierz opcjonalny skrót i otwórz program. Pakiet nie ma podpisu komercyjnego. Sprawdź pochodzenie i sumę SHA256.
-- Ubuntu lub Mint x64: otwórz plik DEB w instalatorze lub w jego katalogu wykonaj `sudo apt install ./SalonFryzjerski-4.1.4-Linux-amd64.deb`. Uruchom z menu, bez sudo.
+- Ubuntu lub Mint x64: otwórz plik DEB w instalatorze lub w jego katalogu wykonaj `sudo apt install ./SalonFryzjerski-4.1.5-Linux-amd64.deb`. Uruchom z menu, bez sudo.
 - Linux x86_64: zamiast DEB możesz wybrać AppImage. Przenieś plik w stałe miejsce, nadaj prawo uruchamiania, a potem uruchom. Bez FUSE dodaj `--appimage-extract-and-run --okno`. Po zmianie nazwy lub położenia odśwież autostart i skrót.
 
 ## Pierwszy salon i codzienna obsługa

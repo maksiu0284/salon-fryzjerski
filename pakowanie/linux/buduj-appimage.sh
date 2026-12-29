@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Budowanie bez modyfikowania kodu biznesowego; użyj relokowalnego Python 3.12 x86_64.
+# Budowanie bez modyfikowania kodu biznesowego; użyj relokowalnego Pythona (domyślnie 3.15) x86_64.
 set -euo pipefail
 tryb="${1:-oba}"
 case "$tryb" in oba|appimage|deb) ;; *) echo "Użyj oba, appimage lub deb"; exit 2;; esac
@@ -15,13 +15,15 @@ SOURCE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WORK="${SALON_BUILD_DIR:-/tmp/salon-appimage-build}"
 V=$(cd "$SOURCE"; python3 -c 'from salon import WERSJA; print(WERSJA)')
 OUT="${SALON_BUILD_OUT:-$SOURCE/../wydanie-$V}"
-: "${PYTHON_PORTABLE:?Podaj katalog relokowalnego Python 3.12 jako PYTHON_PORTABLE}"
-PY="$PYTHON_PORTABLE/bin/python3.12"
+: "${PYTHON_PORTABLE:?Podaj katalog relokowalnego Pythona jako PYTHON_PORTABLE}"
+PYV="${PYTHON_WERSJA:-3.15}"
+PYN="${PYV/./}"
+PY="$PYTHON_PORTABLE/bin/python$PYV"
 REQ="$SOURCE/pakowanie/linux/requirements-linux-x86_64.lock"
 test "$(uname -m)" = x86_64
 desktop-file-validate "$SOURCE/pakowanie/linux/salon.desktop"
 "$PY" -m pip --version
-"$PY" -c 'import sys; assert sys.version_info[:2] == (3,12)'
+"$PY" -c "import sys; assert sys.version_info[:2] == tuple(map(int, '$PYV'.split('.')))"
 mkdir -p "$WORK/tools" "$WORK/wheels" "$OUT"
 APPDIR="$WORK/Salon.AppDir"
 if [[ "$tryb" != deb ]]; then
@@ -42,7 +44,7 @@ dd if="$TOOL" of="$WORK/tools/runtime-x86_64" bs=1 count="$OFFSET" status=none
 if ! compgen -G "$WORK/wheels/*.whl" >/dev/null; then
     "$PY" -m pip download --dest "$WORK/wheels" --only-binary=:all: \
       --platform manylinux_2_28_x86_64 --platform manylinux2014_x86_64 \
-      --python-version 312 --implementation cp --abi cp312 -r "$REQ"
+      --python-version "$PYN" --implementation cp --abi "cp$PYN" --abi abi3 --abi none -r "$REQ"
 fi
 # Usuwa tylko katalog roboczy tego skryptu, nigdy SALON_DANE ani katalog salonu.
 test "$APPDIR" != / && test "$APPDIR" != "$HOME"
@@ -50,13 +52,13 @@ rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/python" "$APPDIR/usr/app" "$APPDIR/usr/share/doc/salon"
 rsync -a "$PYTHON_PORTABLE/" "$APPDIR/usr/python/" \
   --exclude=__pycache__ --exclude=site-packages --exclude=include --exclude='*.a'
-SITE="$APPDIR/usr/python/lib/python3.12/site-packages"
+SITE="$APPDIR/usr/python/lib/python$PYV/site-packages"
 mkdir -p "$SITE"
 "$PY" -m pip install --no-index --find-links "$WORK/wheels" --only-binary=:all: \
   --no-compile --target "$SITE" -r "$REQ"
 rsync -a "$SOURCE/salon/" "$APPDIR/usr/app/salon/" --exclude=__pycache__ --exclude='*.pyc'
 cp "$SOURCE/uruchom_salon.py" "$APPDIR/usr/app/"
-cp "$SOURCE/pakowanie/linux/AppRun" "$APPDIR/AppRun"
+sed "s/@PYTHON@/python$PYV/" "$SOURCE/pakowanie/linux/AppRun" > "$APPDIR/AppRun"
 chmod +x "$APPDIR/AppRun"
 cp "$SOURCE/pakowanie/linux/salon.desktop" "$APPDIR/salon.desktop"
 cp "$SOURCE/salon/statyczne/ikony/ikona-512.png" "$APPDIR/salon.png"
@@ -65,7 +67,7 @@ for doc in LICENSE.txt README.md instrukcje/Instalacja.md WYCOFANE-4.0.1.md; do
     cp "$SOURCE/$doc" "$APPDIR/usr/share/doc/salon/"
 done
 # Licencje i metadata zależności pozostają w site-packages, licencja Pythona w standardowej bibliotece.
-PYTHONHOME="$APPDIR/usr/python" "$APPDIR/usr/python/bin/python3.12" -s -B -c \
+PYTHONHOME="$APPDIR/usr/python" "$APPDIR/usr/python/bin/python$PYV" -s -B -c \
  'import importlib.metadata as m; print("\n".join(sorted(d.metadata["Name"]+"=="+d.version for d in m.distributions())))' \
  > "$APPDIR/usr/share/doc/salon/ZALEZNOSCI.txt"
 (cd "$WORK/wheels"; sha256sum *.whl) > "$APPDIR/usr/share/doc/salon/WHEELS-SHA256.txt"
