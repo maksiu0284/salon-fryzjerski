@@ -1,4 +1,4 @@
-# Salon Fryzjerski 4.1.1 | Instrukcja fryzjerki
+# Salon Fryzjerski 4.1.4 | Instrukcja fryzjerki
 
 **Telefon i stanowisko w salonie · 19.12.2026 · wydanie ze zrzutami ekranu**
 
@@ -54,11 +54,13 @@ Objaśnienie numerów na zrzucie:
 
 **Uwagi:** po pięciu błędnych próbach profil blokuje się na 15 minut. Poczekaj albo poproś właścicielkę o odblokowanie (Bezpieczeństwo i dostęp). Nie pracuj na cudzym profilu.
 
+**Ponowne logowanie:** program wylogowuje profil po okresie bezczynności (domyślnie 15 minut bez dotykania ekranu; czas ustawia właścicielka). Samo otwarcie strony bez dotykania nie przedłuża pracy. Po ponownym uruchomieniu programu na komputerze recepcji (np. po aktualizacji lub restarcie komputera) wszystkie profile są wylogowane. Wtedy znowu wybierz swój profil i wpisz PIN. To normalne i nie oznacza utraty danych.
+
 ## Kalendarz
 
 **Cel:** plan dnia, wolne okienka i kolizje.
 
-**Gdzie:** dolne menu **Kalendarz**.
+**Gdzie:** dolne menu **Kalendarz** (dolne menu: Kalendarz, Rozlicz, Klienci, Więcej, Blokuj).
 
 - **Mój dzień:** pokazuje Twój plan. Strzałkami zmienisz dzień, a przyciskiem **Dziś** wrócisz do aktualnej daty.
 - **Cały salon:** pozwala porównać terminy kilku osób. Na komputerze sprawdź nagłówek kolumny przed wybraniem godziny.
@@ -76,7 +78,7 @@ Objaśnienie numerów na zrzucie:
 - **4** – karta wizyty – dotknij, aby zobaczyć szczegóły
 - **5** – „Nowa wizyta” – zapis klientki
 - **6** – szukanie wizyt i klientów
-- **7** – dolne menu: Kalendarz, Rozlicz, Klienci, Więcej
+- **7** – dolne menu: Kalendarz, Rozlicz, Klienci, Więcej, Blokuj
 
 <!-- koniec objaśnień -->
 
@@ -245,7 +247,7 @@ Objaśnienie numerów na zrzucie:
 Objaśnienie numerów na zrzucie:
 
 - **1** – czas wyliczony z usług (można zmienić)
-- **2** – telefon klientki, np. 512 908 334
+- **2** – telefon klientki, np. 111 111 127
 - **3** – imię
 - **4** – nazwisko
 - **5** – notatka widoczna przy wizycie
@@ -544,14 +546,14 @@ Objaśnienie numerów na zrzucie:
 Objaśnienie numerów na zrzucie:
 
 - **1** – szukana fraza: telefon, imię lub nazwisko
-- **2** – filtry: zaplanowane, rozliczone, wszystkie
+- **2** – filtry: Zaplanowane, Wszystkie, Nieobecności
 - **3** – „+ Umów” – kolejna wizyta tej klientki
 
 <!-- koniec objaśnień -->
 
 ## Więcej, Magazyn i Pomoc
 
-**Więcej** zawiera Magazyn (podgląd stanów), Pomoc, wybór wyglądu (Jasny / Ciemny / Auto) i **Wyloguj**. Fryzjerka widzi stany magazynu, ale nie przyjmuje dostaw.
+**Więcej** zawiera Magazyn (podgląd stanów), Pomoc, wybór wyglądu (Jasny / Ciemny / Auto) i **Wyloguj**. Fryzjerka widzi stany magazynu, ale nie przyjmuje dostaw. Piąta pozycja dolnego menu, **Blokuj**, wylogowuje z każdego ekranu jednym dotknięciem. Użyj jej, gdy odkładasz wspólny telefon.
 
 ![Więcej](zrzuty/t-wiecej.png)
 
@@ -563,6 +565,7 @@ Objaśnienie numerów na zrzucie:
 - **2** – Pomoc i instrukcje
 - **3** – wygląd: Jasny / Ciemny / Auto
 - **4** – „Wyloguj” – zawsze po skończonej pracy na wspólnym telefonie
+- **5** – „Blokuj” w dolnym menu – szybkie wylogowanie z każdego ekranu
 
 <!-- koniec objaśnień -->
 
@@ -580,4 +583,4 @@ Objaśnienie numerów na zrzucie:
 
 1. Przejrzyj **Do rozliczenia dzisiaj**. Wyjaśnij każdą pozostałą pozycję: wizyta, odwołanie, przeniesienie lub nieobecność.
 2. Zgłoś pomyłki, braki i niepotwierdzone płatności. Łączne sumy płatności sprawdza właścicielka w trybie administratora.
-3. Wybierz **Więcej → Wyloguj**. Na wspólnym urządzeniu sprawdź, czy ponownie widać wybór profilu.
+3. Wybierz **Blokuj** w dolnym menu albo **Więcej → Wyloguj**. Na wspólnym urządzeniu sprawdź, czy ponownie widać wybór profilu.

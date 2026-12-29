@@ -1,4 +1,4 @@
-# Salon Fryzjerski 4.1.1 | Instrukcja fryzjerki – komputer w recepcji
+# Salon Fryzjerski 4.1.4 | Instrukcja fryzjerki – komputer w recepcji
 
 **Praca fryzjerki w przeglądarce na komputerze salonu · 19.12.2026 · wydanie ze zrzutami ekranu**
 
@@ -6,7 +6,7 @@ Ta instrukcja opisuje te same czynności co instrukcja telefonowa, ale w widoku 
 
 Jak czytać zrzuty: czerwone ramki i strzałki z numerami pokazują, gdzie jest funkcja albo co wpisać. Pod każdym zrzutem znajdziesz objaśnienie numerów. Na zrzutach formularza **Rozlicz wizytę** program sam numeruje sekcje (zielone kółka 1–6), dlatego oznaczenia są tam literami A, B, C. Wszystkie dane są przykładowe: salon „Salon Ilona”, zalogowana fryzjerka Anna Kowalska (PIN 222222), dzień 19.12.2026, godzina 14:20. Zrzuty wykonano w oknie przeglądarki 1440×900 punktów. Przy innym rozmiarze okna układ może się nieco różnić.
 
-**Najważniejsze na wspólnym komputerze:** po skończonej pracy zawsze kliknij **Wyloguj**. Program wylogowuje sam dopiero po okresie bezczynności, a bez tego następna osoba pracowałaby na Twoim profilu.
+**Najważniejsze na wspólnym komputerze:** po skończonej pracy zawsze kliknij **Blokuj** (w menu po lewej) albo **Wyloguj**. Program wylogowuje sam dopiero po okresie bezczynności, a bez tego następna osoba pracowałaby na Twoim profilu.
 
 ## Spis funkcji
 
@@ -48,16 +48,18 @@ Objaśnienie numerów na zrzucie:
 
 <!-- koniec objaśnień -->
 
+**Po ponownym uruchomieniu programu** (aktualizacja, restart komputera recepcji) wszystkie profile są wylogowane. Wybierz wtedy swój kafelek i wpisz PIN jeszcze raz. To normalne i nie oznacza utraty danych.
+
 **Uwagi:** po pięciu błędnych próbach profil blokuje się na 15 minut. Poczekaj albo poproś właścicielkę o odblokowanie. Link **Nie pamiętam hasła administratora** i sekcja **Podłącz telefon** są dla właścicielki. Nie loguj się na cudzym profilu i nie podawaj nikomu PIN-u. Przy wpisywaniu PIN-u zasłoń klawiaturę.
 
 ## Wylogowanie
 
 **Cel:** zamknięcie swojego profilu na wspólnym komputerze.
 
-**Gdzie:** lewy dolny róg menu (**Fryzjerka · Wyloguj**) albo **Więcej → Wyloguj**.
+**Gdzie:** przycisk **Blokuj** nad Twoim profilem w menu po lewej, lewy dolny róg menu (**Fryzjerka · Wyloguj**) albo **Więcej → Wyloguj**.
 
 1. Zapisz otwarty formularz (rezerwację, rozliczenie, dane klientki). Wylogowanie nie zapisuje niedokończonych zmian.
-2. Kliknij **Wyloguj**.
+2. Kliknij **Blokuj** albo **Wyloguj** (oba przyciski wylogowują profil).
 3. Sprawdź, czy znów widać ekran **Kto się loguje?**.
 
 ![Po wylogowaniu](zrzuty/r-wylogowano.png)
@@ -70,7 +72,7 @@ Objaśnienie numerów na zrzucie:
 
 <!-- koniec objaśnień -->
 
-**Uwagi:** program sam wylogowuje po okresie bezczynności (domyślnie 15 minut, czas ustawia właścicielka) i pokazuje komunikat „Wylogowano po okresie bezczynności.”. Nie polegaj na tym: przez te minuty każdy przy recepcji pracuje na Twoim profilu, a gdy właścicielka wyłączy automatyczne wylogowanie, profil może pozostać zalogowany nawet 14 dni. Samo zamknięcie karty przeglądarki nie wylogowuje.
+**Uwagi:** program sam wylogowuje po okresie bezczynności (domyślnie 15 minut, czas ustawia właścicielka) i pokazuje komunikat „Wylogowano po okresie bezczynności.”. Bezczynność liczy się od ostatniego kliknięcia lub wpisania czegoś w programie. Samo otwarte okno nie przedłuża pracy. Nie polegaj na tym: przez te minuty każdy przy recepcji pracuje na Twoim profilu, a gdy właścicielka wyłączy automatyczne wylogowanie, profil pozostaje zalogowany do zamknięcia przeglądarki albo do ponownego uruchomienia programu. Samo zamknięcie karty przeglądarki nie wylogowuje.
 
 ## Menu boczne
 
@@ -92,10 +94,11 @@ Objaśnienie numerów na zrzucie:
 - **6** – Więcej – wygląd, Pomoc, O programie, Wyloguj
 - **7** – kto jest zalogowany i rola „Fryzjerka”
 - **8** – „Wyloguj” – zawsze, gdy odchodzisz od komputera
+- **9** – „Blokuj” – wylogowanie i blokada dostępu jednym kliknięciem
 
 <!-- koniec objaśnień -->
 
-Fryzjerka widzi w menu: **Kalendarz**, **Rozlicz wizytę**, **Klienci**, **Szukaj wizyt**, **Magazyn** i **Więcej**. Na dole jest Twój profil i **Wyloguj**. Aktualnie otwarta część jest podświetlona.
+Fryzjerka widzi w menu: **Kalendarz**, **Rozlicz wizytę**, **Klienci**, **Szukaj wizyt**, **Magazyn** i **Więcej**. Na dole jest przycisk **Blokuj** (szybkie wylogowanie), a pod nim Twój profil i **Wyloguj**. Aktualnie otwarta część jest podświetlona.
 
 ## Kalendarz
 
@@ -284,7 +287,7 @@ Objaśnienie numerów na zrzucie:
 
 <!-- koniec objaśnień -->
 
-4. Dla nowej klientki wpisz imię i nazwisko (np. Liliana Sowa, 513 220 471) i krótką notatkę organizacyjną.
+4. Dla nowej klientki wpisz imię i nazwisko (np. Liliana Sowa, 111 111 130) i krótką notatkę organizacyjną.
 5. Kliknij **Zapisz** i sprawdź wpis w kalendarzu.
 
 ![Nowa rezerwacja na komputerze](zrzuty/r-nowa-rezerwacja.png)
@@ -298,7 +301,7 @@ Objaśnienie numerów na zrzucie:
 - **3** – fryzjerka – Ty
 - **4** – usługi – wpisz początek nazwy i wybierz z listy
 - **5** – czas wyliczony z usług (można zmienić)
-- **6** – telefon, np. 513 220 471
+- **6** – telefon, np. 111 111 130
 - **7** – imię, obok nazwisko (Liliana Sowa)
 - **8** – notatka widoczna przy wizycie
 - **9** – „Zapisz”
@@ -677,7 +680,7 @@ Objaśnienie numerów na zrzucie:
 
 **Gdzie:** menu **Więcej**.
 
-Tu znajdziesz: swój profil z przyciskiem **Wyloguj**, **Wygląd** (Jasny / Ciemny / Auto), **Magazyn**, **Pomoc i instrukcje** oraz **O programie** (wersja 4.1.1).
+Tu znajdziesz: swój profil z przyciskiem **Wyloguj**, **Wygląd** (Jasny / Ciemny / Auto), **Magazyn**, **Pomoc i instrukcje** oraz **O programie** (wersja 4.1.4).
 
 ![Więcej – widok fryzjerki](zrzuty/r-wiecej.png)
 
@@ -718,4 +721,4 @@ Objaśnienie numerów na zrzucie:
 
 1. Otwórz **Rozlicz wizytę** i przejrzyj **Do rozliczenia dzisiaj**. Wyjaśnij każdą pozycję: rozliczenie, odwołanie, przeniesienie lub nieobecność.
 2. Zgłoś właścicielce pomyłki, braki w magazynie i niepotwierdzone płatności.
-3. Kliknij **Wyloguj** i sprawdź, czy widać ekran **Kto się loguje?**. Nie zostawiaj zalogowanego komputera w recepcji.
+3. Kliknij **Blokuj** albo **Wyloguj** i sprawdź, czy widać ekran **Kto się loguje?**. Nie zostawiaj zalogowanego komputera w recepcji.

@@ -1,0 +1,31 @@
+name: Kontrola zależności (pip-audit)
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pip-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pip-audit
+      - name: Linux (AppImage i DEB)
+        run: python -m pip_audit --strict -r pakowanie/linux/requirements-linux-x86_64.lock --progress-spinner off
+      - name: Windows i uruchomienie z kodu
+        if: always()
+        run: |
+          if [ -f pakowanie/windows/requirements-windows-x64.lock ]; then
+            python -m pip_audit --strict --no-deps --disable-pip -r pakowanie/windows/requirements-windows-x64.lock --progress-spinner off
+          else
+            python -m pip_audit --strict -r wymagania.txt --progress-spinner off
+          fi
