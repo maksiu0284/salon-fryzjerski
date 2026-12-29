@@ -29,6 +29,8 @@ def _warunek_frazy(fraza: str, prefiks: str = "") -> tuple[str, list]:
 async def szukaj(request: Request, conn=Depends(baza)):
     uzytkownik = wymagaj(request, conn)
     fraza = (request.query_params.get("q") or "").strip()
+    if request.headers.get("HX-Request") and len(fraza) < 2:
+        fraza = ""  # podpowiedzi w kalendarzu od dwóch znaków
     filtr = request.query_params.get("filtr") or "zaplanowane"
     if filtr not in dict(FILTRY):
         filtr = "zaplanowane"
@@ -110,6 +112,16 @@ async def zapisz_nowego(request: Request, conn=Depends(baza)):
         klienci.ustaw_zgode(conn, kid, rodzaj, True, uzytkownik["nazwa"], sposob)
     komunikat(request, "Dodano klienta.")
     return przekieruj(f"/klient/{kid}")
+
+
+@trasy.get("/klienci/ostatnia-wizyta")
+async def ostatnia_wizyta(request: Request, conn=Depends(baza)):
+    """Ostatnia wizyta i zdjęcia stałego klienta przy nowej rezerwacji (R12, K7)."""
+    uzytkownik = wymagaj(request, conn)
+    telefon = re.sub(r"\D", "", request.query_params.get("telefon") or "")[-9:]
+    w = klienci.ostatnia_wizyta(conn, telefon) if len(telefon) == 9 else None
+    z = klienci.ostatnie_zdjecia(conn, telefon) if w else None
+    return fragment(request, "czesci/ostatnia_wizyta.html", conn, {"w": w, "z": z, "uzytkownik": uzytkownik})
 
 
 @trasy.get("/klienci/podpowiedz")

@@ -51,6 +51,41 @@ def kolizje(conn, pracownik_id, data, godzina, czas_min, pomin_id=None) -> list[
     return wynik
 
 
+def godziny_salonu(conn, data) -> dict:
+    """Godziny otwarcia salonu w danym dniu: z grafiku pracujących osób, a bez grafiku z Ustawień."""
+    from datetime import date
+    from .rozliczenia import godzina_zamkniecia_salonu
+    iso = data_iso(data)
+    ust = ustawienia(conn)
+    od_ust = poprawna_godzina(ust.get("godzina_otwarcia")) or "09:00"
+    if not iso:
+        return {"od": od_ust, "do": poprawna_godzina(ust.get("godzina_zamkniecia")) or "18:00", "wolne": False}
+    zamkniecie = godzina_zamkniecia_salonu(conn, date.fromisoformat(iso))
+    if zamkniecie is None:
+        return {"od": None, "do": None, "wolne": True}
+    pracujacy = [g for g in wiersze(conn, "SELECT g.* FROM grafik g JOIN pracownicy p ON p.id = g.pracownik_id "
+                                          "WHERE g.data = ? AND p.aktywny = 1", (iso,))
+                 if not g["wolne"] and g["do"]]
+    starty = [minuty(g["od"]) for g in pracujacy if minuty(g["od"]) is not None]
+    otwarcie = godzina_z_minut(min(starty)) if pracujacy and starty else od_ust
+    return {"od": otwarcie, "do": zamkniecie, "wolne": False}
+
+
+def poza_godzinami(conn, data, godzina, czas_min) -> str:
+    """Ostrzeżenie R15: wizyta przed otwarciem, po zamknięciu albo w dniu wolnym dla wszystkich. Nie blokuje zapisu."""
+    poczatek = minuty(godzina)
+    if poczatek is None or not data_iso(data):
+        return ""
+    g = godziny_salonu(conn, data)
+    if g["wolne"]:
+        return "Wizyta wypada w dniu, gdy według grafiku wszyscy mają wolne. Możesz ją mimo to zapisać."
+    koniec = poczatek + max(0, int(liczba(czas_min)))
+    otwarcie, zamkniecie = minuty(g["od"]), minuty(g["do"])
+    if (otwarcie is not None and poczatek < otwarcie) or (zamkniecie is not None and koniec > zamkniecie):
+        return f"Wizyta wykracza poza godziny salonu ({g['od']}–{g['do']}). Możesz ją mimo to zapisać."
+    return ""
+
+
 def _sprawdz(conn, dane: dict) -> dict:
     data = data_iso(dane.get("data"))
     godzina = poprawna_godzina(dane.get("godzina"))

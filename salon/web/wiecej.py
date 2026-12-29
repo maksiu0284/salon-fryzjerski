@@ -13,7 +13,7 @@ import time
 from ..logika import pdf as dokumenty, rozliczenia, wizyty, wynagrodzenia
 from ..logika.pracownicy import lista_pracownikow
 from ..logika.zdjecia import sciezka_zdjecia
-from ..narzedzia import dzisiaj, nazwa_miesiaca, poprzedni_miesiac, zakres_miesiaca
+from ..narzedzia import dzisiaj, komorka_csv, nazwa_miesiaca, poprzedni_miesiac, zakres_miesiaca
 from .wspolne import baza, formularz, komunikat, pdf, pobranie, przekieruj, strona, wymagaj
 
 trasy = APIRouter()
@@ -124,30 +124,40 @@ async def raport_csv(miesiac: str, request: Request, conn=Depends(baza)):
     return pobranie(csv_raportu(raport), f"podsumowanie_{miesiac}.csv", "text/csv; charset=utf-8")
 
 
+def _kwota_csv(v) -> str:
+    return f"{v:.2f}".replace(".", ",") if isinstance(v, float) else str(v).replace(".", ",")
+
+
 def csv_raportu(r: dict) -> bytes:
     bufor = io.StringIO()
-    zapis = csv.writer(bufor, delimiter=";")
+    surowy = csv.writer(bufor, delimiter=";")
+
+    class _Zapis:
+        @staticmethod
+        def writerow(wiersz):
+            surowy.writerow([komorka_csv(x) for x in wiersz])
+    zapis = _Zapis()
     zapis.writerow(["Podsumowanie", r["Nazwa miesiąca"]])
     zapis.writerow(["Model rozliczeń", r["Tryb VAT"]])
     zapis.writerow(["Prowizja od sprzedaży", r["Metoda prowizji od sprzedaży"]])
     zapis.writerow([])
     zapis.writerow(["Salon", "Wartość"])
     for k, v in r["Salon"].items():
-        zapis.writerow([k, str(v).replace(".", ",")])
+        zapis.writerow([k, _kwota_csv(v)])
     zapis.writerow([])
     zapis.writerow(["Płatności", "Kwota"])
     for k, v in r["Płatności"].items():
-        zapis.writerow([k, str(v).replace(".", ",")])
+        zapis.writerow([k, _kwota_csv(v)])
     zapis.writerow([])
     kolumny = ["Fryzjer", "Liczba wizyt", "Łączny obrót", "Podstawa", "Prowizja razem", "Dodatki", "Potrącenia",
                "Należna pensja", "Zaliczki", "Wypłacono", "Pozostało do wypłaty"]
     zapis.writerow(kolumny)
     for p in r["Pracownicy"]:
-        zapis.writerow([str(p.get(k, "")).replace(".", ",") if k != "Fryzjer" else p[k] for k in kolumny])
+        zapis.writerow([_kwota_csv(p.get(k, "")) if k != "Fryzjer" else p[k] for k in kolumny])
     zapis.writerow([])
     zapis.writerow(["Data", "Kategoria", "Opis", "Kwota"])
     for k in r["Pozycje kosztów"]:
-        zapis.writerow([k["Data"], k["Kategoria"], k["Opis"], str(k["Kwota"]).replace(".", ",")])
+        zapis.writerow([k["Data"], k["Kategoria"], k["Opis"], _kwota_csv(k["Kwota"])])
     return ("\ufeff" + bufor.getvalue()).encode("utf-8")
 
 

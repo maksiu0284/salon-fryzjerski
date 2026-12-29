@@ -283,6 +283,7 @@ def _polacz(sciezka: Path | None = None) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 15000")
+    conn.execute("PRAGMA secure_delete = ON")  # usunięte i zmienione dane (np. po anonimizacji) nie zostają w pliku
     conn.create_function("bez_ogonkow", 1, bez_ogonkow, deterministic=True)
     return conn
 

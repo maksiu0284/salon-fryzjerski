@@ -9,7 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from .. import WERSJA
 from ..baza import polaczenie, przygotuj_baze
-from ..konfiguracja import KATALOG_STATYCZNY
+from ..konfiguracja import KATALOG_STATYCZNY, MAKS_WIELKOSC_PLIKU
 from ..logika.bledy import zapisz_blad
 from ..logika.rozliczenia import automatyczne_zamkniecie_zaleglych
 from ..narzedzia import dzisiaj
@@ -17,12 +17,19 @@ from . import admin, finanse, grafik, kadra, kalendarz, klienci, logowanie, maga
 from .wspolne import Przekierowanie
 
 METODY_ZAPISU = {"POST", "PUT", "PATCH", "DELETE"}
+# Skrypty i style w szablonach są częściowo wbudowane, dlatego 'unsafe-inline'. Polityka blokuje obce źródła,
+# osadzanie w ramkach, wysyłanie formularzy na inne strony i połączenia z innymi serwerami.
+POLITYKA_TRESCI = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+                   "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; "
+                   "base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 
 
 class StraznikZrodla(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         if request.method in METODY_ZAPISU:
             zrodlo = request.headers.get("origin") or request.headers.get("referer")
+            if zrodlo == "null":
+                return PlainTextResponse("Żądanie z obcej strony zostało zablokowane.", status_code=403)
             if zrodlo:
                 host = urlsplit(zrodlo).netloc
                 if host and host != request.headers.get("host"):
@@ -31,16 +38,81 @@ class StraznikZrodla(BaseHTTPMiddleware):
         odpowiedz.headers.setdefault("X-Content-Type-Options", "nosniff")
         odpowiedz.headers.setdefault("X-Frame-Options", "DENY")
         odpowiedz.headers.setdefault("Referrer-Policy", "same-origin")
+        odpowiedz.headers.setdefault("Content-Security-Policy", POLITYKA_TRESCI)
         if request.url.path.startswith(("/zdjecie/",)) or request.method == "GET" and not request.url.path.startswith(
                 ("/statyczne/", "/sw.js", "/manifest")):
             odpowiedz.headers.setdefault("Cache-Control", "no-store")
         return odpowiedz
 
 
+MB = 1024 * 1024
+BEZ_LOGOWANIA = ("/logowanie", "/odzyskiwanie", "/kreator", "/wyloguj", "/tryb-administratora", "/sesja/")
+
+
+def limit_zadania(sciezka: str) -> int:
+    if sciezka == "/kopie/przywroc":
+        return MAKS_WIELKOSC_PLIKU * 20 + MB
+    if sciezka == "/rozlicz" or sciezka.startswith("/wizyta/"):
+        return 2 * MAKS_WIELKOSC_PLIKU + 2 * MB
+    if sciezka == "/magazyn/ksef":
+        return 6 * MB
+    if sciezka.startswith(BEZ_LOGOWANIA):
+        return 64 * 1024
+    return 4 * MB
+
+
+class ZbytDuzeZadanie(Exception):
+    pass
+
+
+class LimitWielkosci:
+    """Odrzuca zbyt duże żądania, zanim zostaną zapisane na dysku."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] not in METODY_ZAPISU:
+            return await self.app(scope, receive, send)
+        limit = limit_zadania(scope["path"])
+        dlugosc = dict(scope["headers"]).get(b"content-length")
+        if dlugosc is not None:
+            try:
+                za_duze = int(dlugosc) > limit
+            except ValueError:
+                za_duze = True
+            if za_duze:
+                return await PlainTextResponse("Przesłany plik jest za duży.", status_code=413)(scope, receive, send)
+        odebrano = 0
+        rozpoczeto = False
+
+        async def odbierz():
+            nonlocal odebrano
+            wiadomosc = await receive()
+            if wiadomosc["type"] == "http.request":
+                odebrano += len(wiadomosc.get("body", b""))
+                if odebrano > limit:
+                    raise ZbytDuzeZadanie()
+            return wiadomosc
+
+        async def wyslij(wiadomosc):
+            nonlocal rozpoczeto
+            rozpoczeto = rozpoczeto or wiadomosc["type"] == "http.response.start"
+            await send(wiadomosc)
+
+        try:
+            await self.app(scope, odbierz, wyslij)
+        except ZbytDuzeZadanie:
+            if not rozpoczeto:
+                await PlainTextResponse("Przesłany plik jest za duży.", status_code=413)(scope, receive, send)
+
+
 class ZapisBledow(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         try:
             return await call_next(request)
+        except ZbytDuzeZadanie:
+            raise
         except Exception as wyjatek:
             zapisz_blad(request.method, request.url.path, wyjatek)
             raise
@@ -64,7 +136,9 @@ def utworz_aplikacje(https: bool = False) -> FastAPI:
     app.add_middleware(ZamykanieMiesiecy)
     app.add_middleware(ZapisBledow)
     app.add_middleware(StraznikZrodla)
+    app.add_middleware(LimitWielkosci)
     app.state.sesje = {}
+    app.state.kody_do_wydruku = {}
     app.state.gotowy = False
     app.add_middleware(SessionMiddleware, secret_key=secrets.token_urlsafe(48), session_cookie="salon_sesja",
                        max_age=None, same_site="strict", https_only=https)

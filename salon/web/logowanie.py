@@ -8,7 +8,7 @@ from ..baza import ustawienia
 from ..logika import dostep, pdf as dokumenty
 from ..logika.pracownicy import BladDanych, lista_pracownikow
 from .wspolne import (
-    wymagaj_pinu_wlascicielki,
+    wymagaj_pinu_wlascicielki, skrot_sekretu, zachowaj_kod, odbierz_kod,
     adres_klienta, baza, biezacy, formularz, komunikat, pdf, przekieruj, strona, wyloguj, wymagaj, zaloguj,
 )
 
@@ -56,8 +56,17 @@ async def wyloguj_sie(request: Request):
     return przekieruj("/logowanie")
 
 
+def _adres_tego_komputera(request: Request) -> bool:
+    """Kreator działa tylko pod adresem localhost/127.0.0.1, także gdy obca strona podszywa się pod nazwę hosta."""
+    host = (request.headers.get("host") or "").lower()
+    host = host[1:].split("]")[0] if host.startswith("[") else host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+    return host in ("localhost", "127.0.0.1", "::1")
+
+
 @trasy.get("/kreator")
 async def kreator(request: Request, conn=Depends(baza)):
+    if not _adres_tego_komputera(request):
+        return Response("Kreator otwórz na komputerze salonu pod adresem http://localhost.", status_code=400)
     if dostep.czy_skonfigurowany(conn):
         return przekieruj("/logowanie")
     return strona(request, "kreator.html", conn, {"dane": {}})
@@ -65,6 +74,8 @@ async def kreator(request: Request, conn=Depends(baza)):
 
 @trasy.post("/kreator")
 async def kreator_zapisz(request: Request, conn=Depends(baza)):
+    if not _adres_tego_komputera(request):
+        return Response("Kreator otwórz na komputerze salonu pod adresem http://localhost.", status_code=400)
     if dostep.czy_skonfigurowany(conn):
         return przekieruj("/logowanie")
     dane = await formularz(request)
@@ -87,7 +98,7 @@ async def kreator_zapisz(request: Request, conn=Depends(baza)):
                              dane.get("haslo", ""), dane.get("haslo2", ""))
     except BladDanych as blad:
         return strona(request, "kreator.html", conn, {"dane": dane, "blad": str(blad)}, 400)
-    request.session["kod_do_wydruku"] = kod
+    zachowaj_kod(request, kod)
     request.session["kreator_zakonczony"] = True
     return strona(request, "kod_odzyskiwania.html", conn, {"kod": kod, "dalej": "/kreator/gotowe"})
 
@@ -134,7 +145,7 @@ async def odzyskiwanie_zapisz(request: Request, conn=Depends(baza)):
     if not kod:
         return strona(request, "odzyskiwanie.html", conn, {"blad": blad}, 400)
     komunikat(request, "Nowe hasło administratora zostało zapisane.")
-    request.session["kod_do_wydruku"] = kod
+    zachowaj_kod(request, kod)
     request.session["kreator_zakonczony"] = True
     return strona(request, "kod_odzyskiwania.html", conn, {"kod": kod, "dalej": "/kreator/gotowe"})
 
@@ -163,7 +174,9 @@ async def tryb_administratora(request: Request, conn=Depends(baza)):
     if not ok:
         komunikat(request, blad, "blad")
         return przekieruj(f"/administrator?powrot={quote(powrot)}" if powrot != "/wiecej" else powrot)
-    request.app.state.sesje[request.session["sid"]]["admin_do"] = int(time.time()) + CZAS_TRYBU_ADMINA
+    stan = request.app.state.sesje[request.session["sid"]]
+    stan["admin_do"] = int(time.time()) + CZAS_TRYBU_ADMINA
+    stan["haslo"] = skrot_sekretu(ustawienia(conn).get("haslo_admina"))
     komunikat(request, f"Tryb administratora włączony na maksymalnie 30 minut ({uzytkownik['nazwa']}).")
     return przekieruj(powrot)
 
@@ -185,7 +198,7 @@ async def stan_sesji(request: Request, conn=Depends(baza)):
 
 @trasy.get("/kod-odzyskiwania.pdf")
 async def kod_pdf(request: Request, conn=Depends(baza)):
-    kod = request.session.pop("kod_do_wydruku", None)
+    kod = odbierz_kod(request)
     if not kod:
         komunikat(request, "Kartkę z kodem można pobrać tylko raz, zaraz po jego utworzeniu.", "info")
         return przekieruj("/logowanie")

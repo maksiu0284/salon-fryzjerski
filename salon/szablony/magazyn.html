@@ -74,22 +74,28 @@
 </div>
 
 {% elif k == 'zamowienie' %}
-<div class="siatka-laptop">
-<section class="sekcja"><h2>{{ ikona('uwaga', 20) }} Poniżej minimum</h2>
+<form method="get" action="/magazyn/zamowienie.txt" class="siatka-laptop" data-zamowienie data-pobranie>
+<input type="hidden" name="wybor" value="1">
+<section class="sekcja"><h2>{{ ikona('uwaga', 20) }} Produkty do zamówienia</h2>
+  <p class="male-litery wyciszone">Zaznaczone są produkty poniżej minimum. Możesz dodać inne i zmienić liczbę opakowań.</p>
   {% for p in pozycje %}
-  <a class="poz" href="/magazyn?k=dostawa&p={{ p.id }}"><span class="n">{{ p.nazwa }}<small>stan {{ p.stan|ilosc }} / minimum {{ p.min_stan|ilosc }} {{ p.jednostka }}</small></span><span class="c">{{ p.opakowan }} op.</span></a>
-  {% else %}<p class="pusto">Wszystkie produkty są powyżej minimum.</p>{% endfor %}
+  <div class="zam-wiersz stan-{{ p.kolor }}" data-zam-wiersz data-nr="{{ p.nr }}" data-nazwa="{{ p.nazwa }}" data-po="{{ p.po }}">
+    <label class="zam-wybor"><input type="checkbox" name="p" value="{{ p.id }}"{{ ' checked' if p.domyslnie else '' }} aria-label="Zamów {{ p.nazwa }}" data-zam-zaznacz>
+      <span class="zam-n">{{ p.nazwa }}<small><span class="znacznik zam-stan"><span class="kropka-stanu" aria-hidden="true"></span>{{ p.opis_stanu }}</span>
+        stan {{ p.stan|ilosc }}{% if p.min_stan %} / minimum {{ p.min_stan|ilosc }}{% endif %} {{ p.jednostka }}</small></span></label>
+    <span class="zam-akcje"><span class="zam-ilosc"><input class="pole male" type="number" name="op_{{ p.id }}" min="1" max="9999" step="1" inputmode="numeric" value="{{ p.opakowan }}" aria-label="Liczba opakowań {{ p.nazwa }}" data-zam-op> op.</span>
+    <a class="ikona-btn" href="/magazyn?k=dostawa&p={{ p.id }}" aria-label="Przyjmij dostawę {{ p.nazwa }}" title="Przyjmij dostawę">{{ ikona('plus', 18, 2.5) }}</a></span>
+  </div>
+  {% else %}<p class="pusto">Brak aktywnych produktów.</p>{% endfor %}
 </section>
-{% if tekst %}
 <section class="sekcja"><h2>Tekst zamówienia</h2>
-  <textarea class="pole kod-tekst" id="tekst-zamowienia" rows="10" readonly>{{ tekst }}</textarea>
+  <textarea class="pole kod-tekst" id="tekst-zamowienia" rows="10" readonly data-naglowek="{{ naglowek }}" placeholder="Zaznacz produkty do zamówienia.">{{ tekst }}</textarea>
   <div class="para-przyciskow mt">
     <button type="button" class="btn drugi" data-kopiuj="#tekst-zamowienia">Kopiuj</button>
-    <a class="btn" href="/magazyn/zamowienie.txt">{{ ikona('dol', 18) }} Pobierz</a>
+    <button class="btn">{{ ikona('dol', 18) }} Pobierz</button>
   </div>
 </section>
-{% endif %}
-</div>
+</form>
 
 {% elif k == 'hurtownie' %}
 <div class="siatka-laptop">

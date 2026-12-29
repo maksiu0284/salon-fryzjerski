@@ -1,4 +1,4 @@
-"""Uruchom z katalogu głównego repozytorium w Pythonie 3.12 x64 dla Windows."""
+"""Uruchom z katalogu głównego repozytorium w Pythonie 3.15 x64 dla Windows (biblioteki z requirements-windows-x64.lock)."""
 import subprocess
 import sys
 from pathlib import Path

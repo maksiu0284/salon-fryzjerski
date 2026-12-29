@@ -6,7 +6,7 @@ from datetime import date
 
 from ..baza import transakcja, ustawienia, wiersz, wiersze, zapisz_historie
 from ..konfiguracja import STATUS_ODWOLANA, STATUS_ZAPLANOWANA
-from ..narzedzia import dzisiaj, formatuj_telefon, liczba, teraz_tekst
+from ..narzedzia import dzisiaj, formatuj_telefon, komorka_csv, liczba, teraz_tekst
 from .klienci import ZGODY, klient, opis_zgody
 from .zdjecia import sciezka_zdjecia, usun_zdjecie
 
@@ -107,7 +107,7 @@ def _csv(wiersze_csv: list[dict]) -> bytes:
     bufor = io.StringIO()
     zapis = csv.DictWriter(bufor, fieldnames=list(wiersze_csv[0].keys()), delimiter=";")
     zapis.writeheader()
-    zapis.writerows(wiersze_csv)
+    zapis.writerows({k: komorka_csv(v) for k, v in w.items()} for w in wiersze_csv)
     return ("\ufeff" + bufor.getvalue()).encode()
 
 

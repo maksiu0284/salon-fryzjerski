@@ -12,4 +12,4 @@ done
 for tk in "$PYTHONHOME"/lib/tk[89].*; do
     if [ -f "$tk/tk.tcl" ]; then export TK_LIBRARY="$tk"; fi
 done
-exec "$HERE/usr/python/bin/python3.12" -s -B "$HERE/usr/app/uruchom_salon.py" "$@"
+exec "$HERE/usr/python/bin/@PYTHON@" -s -B "$HERE/usr/app/uruchom_salon.py" "$@"

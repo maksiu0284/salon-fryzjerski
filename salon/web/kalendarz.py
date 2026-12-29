@@ -64,7 +64,17 @@ def _opis_rezerwacji(conn, r: dict) -> dict:
     r["klient"] = klienci.znajdz_po_telefonie(conn, r["telefon"]) if r["telefon"] else None
     r["poprzednia"] = klienci.ostatnia_wizyta(conn, r["telefon"], r.get("wizyta_id")) if r["telefon"] else None
     r["kolizje"] = rezerwacje.kolizje(conn, r["pracownik_id"], r["data"], r["godzina"], r["czas_min"], r["id"])
+    r["poza_godzinami"] = rezerwacje.poza_godzinami(conn, r["data"], r["godzina"], r["czas_min"])
     return r
+
+
+def _ostrzezenia_po_zapisie(request: Request, conn, r: dict) -> None:
+    kol = rezerwacje.kolizje(conn, r["pracownik_id"], r["data"], r["godzina"], r["czas_min"], r["id"])
+    if kol:
+        komunikat(request, "Uwaga: wizyta koliduje z: " + "; ".join(kol) + ". Zapisano mimo to.", "info")
+    poza = rezerwacje.poza_godzinami(conn, r["data"], r["godzina"], r["czas_min"])
+    if poza:
+        komunikat(request, "Uwaga: " + poza.replace(" Możesz ją mimo to zapisać.", " Zapisano mimo to."), "info")
 
 
 @trasy.get("/kalendarz")
@@ -212,9 +222,7 @@ async def przenies_zapisz(rid: int, request: Request, conn=Depends(baza)):
     komunikat(request, f"Przeniesiono wizytę na {data_slownie(n['data'], n['godzina'])}.")
     if wynik["zmiana_terminu"] and r["sms_wyslany"]:
         komunikat(request, "Zmienił się termin – wyślij klientowi nowe przypomnienie SMS.", "info")
-    kol = rezerwacje.kolizje(conn, n["pracownik_id"], n["data"], n["godzina"], n["czas_min"], rid)
-    if kol:
-        komunikat(request, "Uwaga: wizyta koliduje z: " + "; ".join(kol) + ". Zapisano mimo to.", "info")
+    _ostrzezenia_po_zapisie(request, conn, n)
     return przekieruj(f"/kalendarz?d={n['data']}&r={rid}")
 
 
@@ -248,11 +256,9 @@ async def zapisz_rezerwacje(request: Request, conn=Depends(baza)):
         komunikat(request, str(blad), "blad")
         return przekieruj(f"/kalendarz?d={dane['data'] or ''}")
     r = rezerwacje.pobierz(conn, rid)
-    kol = rezerwacje.kolizje(conn, r["pracownik_id"], r["data"], r["godzina"], r["czas_min"], rid)
     klient = f"{r['imie']} {r['nazwisko']}".strip()
     komunikat(request, f"Zapisano rezerwację: {data_slownie(r['data'], r['godzina'])}" + (f", {klient}" if klient else "") + ".")
-    if kol:
-        komunikat(request, "Uwaga: wizyta koliduje z: " + "; ".join(kol) + ". Zapisano mimo to.", "info")
+    _ostrzezenia_po_zapisie(request, conn, r)
     return przekieruj(f"/kalendarz?d={r['data']}&r={rid}")
 
 
@@ -265,7 +271,9 @@ async def sprawdz_kolizje(request: Request, conn=Depends(baza)):
         czas = sum(int(u["czas_min"]) for u in rezerwacje.uslugi_z_cennika(conn, f.get("uslugi", []))) or 60
     kol = rezerwacje.kolizje(conn, f.get("pracownik_id"), f.get("data"), f.get("godzina"), czas,
                              f.get("rezerwacja_id") or None)
-    return fragment(request, "czesci/kolizje.html", conn, {"kolizje": kol, "uzytkownik": uzytkownik})
+    poza = rezerwacje.poza_godzinami(conn, f.get("data"), f.get("godzina"), czas)
+    return fragment(request, "czesci/kolizje.html", conn, {"kolizje": kol, "poza_godzinami": poza,
+                                                            "uzytkownik": uzytkownik})
 
 
 @trasy.get("/rezerwacja/{rid}")
@@ -309,9 +317,7 @@ async def zapisz_edycje_rezerwacji(rid: int, request: Request, conn=Depends(baza
         komunikat(request, "Zmienił się termin – oznaczenie wysłanego SMS zostało skasowane. Wyślij nowe przypomnienie.",
                   "info")
     r = rezerwacje.pobierz(conn, rid)
-    kol = rezerwacje.kolizje(conn, r["pracownik_id"], r["data"], r["godzina"], r["czas_min"], rid)
-    if kol:
-        komunikat(request, "Uwaga: wizyta koliduje z: " + "; ".join(kol) + ". Zapisano mimo to.", "info")
+    _ostrzezenia_po_zapisie(request, conn, r)
     return przekieruj(f"/kalendarz?d={r['data']}&r={rid}")
 
 

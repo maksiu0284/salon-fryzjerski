@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import time
@@ -75,6 +76,45 @@ def komunikat(request: Request, tresc: str, rodzaj: str = "ok") -> None:
     request.session["komunikaty"] = lista[-4:]
 
 
+def skrot_sekretu(wartosc) -> str:
+    """Odcisk zapisanego PIN-u lub hasła. Zmiana sekretu kończy sesje otwarte wcześniej."""
+    return hashlib.sha256(str(wartosc or "").encode("utf-8")).hexdigest()
+
+
+def odswiez_odcisk(request: Request, conn) -> None:
+    """Zmieniająca własny PIN lub hasło nie traci bieżącej sesji."""
+    stan = request.app.state.sesje.get(request.session.get("sid"))
+    if not stan:
+        return
+    pin = wiersz(conn, "SELECT pin FROM pracownicy WHERE id = ?", (int(stan["uid"]),))
+    stan["pin"] = skrot_sekretu(pin["pin"] if pin else "")
+    if "admin_do" in stan:
+        stan["haslo"] = skrot_sekretu(ustawienia(conn).get("haslo_admina"))
+
+
+CZAS_KARTKI_Z_KODEM = 30 * 60
+
+
+def zachowaj_kod(request: Request, kod: str) -> None:
+    """Kod do jednorazowego wydruku zostaje w pamięci programu. Ciasteczko zawiera tylko losowy numer."""
+    kody = request.app.state.kody_do_wydruku
+    teraz = time.time()
+    for numer, (_, czas) in list(kody.items()):
+        if teraz - czas > CZAS_KARTKI_Z_KODEM:
+            kody.pop(numer, None)
+    numer = secrets.token_urlsafe(24)
+    kody[numer] = (kod, teraz)
+    request.session["kod_do_wydruku"] = numer
+
+
+def odbierz_kod(request: Request) -> str | None:
+    kody = request.app.state.kody_do_wydruku
+    wpis = kody.pop(request.session.pop("kod_do_wydruku", None) or "", None)
+    if not wpis or time.time() - wpis[1] > CZAS_KARTKI_Z_KODEM:
+        return None
+    return wpis[0]
+
+
 def zaloguj(request: Request, pracownik: dict) -> None:
     wyloguj(request)
     sid = secrets.token_urlsafe(32)
@@ -84,7 +124,7 @@ def zaloguj(request: Request, pracownik: dict) -> None:
     for stary, stan in list(sesje.items()):
         if teraz - stan["aktywnosc"] > 86400:
             sesje.pop(stary, None)
-    sesje[sid] = dict(uid=int(pracownik["id"]), aktywnosc=teraz)
+    sesje[sid] = dict(uid=int(pracownik["id"]), aktywnosc=teraz, pin=skrot_sekretu(pracownik.get("pin")))
 
 
 def wyloguj(request: Request) -> None:
@@ -101,10 +141,12 @@ def biezacy(request: Request, conn) -> dict | None:
         return None
     uid = stan["uid"]
     p = wiersz(conn, "SELECT * FROM pracownicy WHERE id = ? AND aktywny = 1", (int(uid),))
-    if not p:
+    if not p or stan.get("pin") != skrot_sekretu(p["pin"]):
         wyloguj(request)
         return None
     u = ustawienia(conn)
+    if "admin_do" in stan and stan.get("haslo") != skrot_sekretu(u.get("haslo_admina")):
+        stan.pop("admin_do", None)
     limit = int(liczba(u.get("auto_wylogowanie_min"), 15))
     teraz = int(time.time())
     if limit > 0 and teraz - stan["aktywnosc"] >= limit * 60:

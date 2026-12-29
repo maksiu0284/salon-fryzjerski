@@ -195,6 +195,7 @@
       else pokazPodsumowanie(form);
       return;
     }
+    if (form.hasAttribute("data-pobranie")) return;
     $$("[data-pole-godziny] input", form).forEach(normalizujGodzine);
     const przycisk = nadawca && nadawca.matches("button:not([type=button])") ? nadawca : form.querySelector("button:not([type=button])");
     if (przycisk) {
@@ -662,6 +663,25 @@
     });
     if (czas) czas.addEventListener("input", () => (recznyCzas = !!czas.value));
     $$("[data-kolizje]", form).forEach((p) => p.addEventListener("change", () => sprawdzKolizje(form)));
+    const ostatnia = $("[data-ostatnia-wizyta]", form);
+    const tel = form.elements.telefon;
+    let ostatniNumer = null;
+    const pokazOstatnia = () => {
+      const numer = String(tel.value || "").replace(/\D/g, "").slice(-9);
+      if (numer === ostatniNumer) return;
+      ostatniNumer = numer;
+      if (numer.length !== 9) { ostatnia.innerHTML = ""; return; }
+      fetch(`/klienci/ostatnia-wizyta?telefon=${numer}`, { headers: { "HX-Request": "true" }, credentials: "same-origin" })
+        .then((r) => (r.ok ? r.text() : ""))
+        .then((html) => { if (ostatniNumer === numer) ostatnia.innerHTML = html; })
+        .catch(() => {});
+    };
+    if (ostatnia && tel) {
+      tel.addEventListener("input", pokazOstatnia);
+      tel.addEventListener("change", pokazOstatnia);
+      form.addEventListener("click", (e) => { if (e.target.closest("[data-klient]")) setTimeout(pokazOstatnia, 0); });
+      pokazOstatnia();
+    }
     przelicz();
     sprawdzKolizje(form);
   }
@@ -707,6 +727,7 @@
         p.hidden = $$(`[data-pozycja=${p.dataset.pusto}]`, form).length > 0;
       });
       form.dataset.razem = razem.toFixed(2);
+      pokazOstrzezeniaStanu(form);
     };
     form.addEventListener("input", przelicz);
     form.addEventListener("change", (e) => {
@@ -755,6 +776,50 @@
     przelicz();
   }
 
+  function ilosc(w) {
+    return String(Math.round(w * 1e6) / 1e6).replace(".", ",");
+  }
+
+  function ostrzezeniaStanu(form) {
+    const produkty = new Map();
+    $$("[data-pozycja=material], [data-pozycja=sprzedaz]", form).forEach((w) => {
+      const id = $("input[type=hidden]", w).value;
+      const pole = $("input[name='mat_ilosc[]'], input[name='spr_ilosc[]']", w);
+      const il = liczba(pole && pole.value);
+      if (!id || il <= 0) return;
+      const p = produkty.get(id) || { nazwa: $("[data-nazwa]", w).textContent, jedn: w.dataset.jednostka || "",
+        dostepne: liczba(w.dataset.dostepne), wpisano: 0 };
+      p.wpisano += il;
+      produkty.set(id, p);
+    });
+    const wynik = [];
+    produkty.forEach((p) => {
+      if (p.wpisano > p.dostepne + 1e-6) {
+        const j = p.jedn ? ` ${p.jedn}` : "";
+        wynik.push(`${p.nazwa}: na stanie ${ilosc(p.dostepne)}${j}, wpisano ${ilosc(p.wpisano)}${j}. Możesz zapisać, stan będzie ujemny.`);
+      }
+    });
+    return wynik;
+  }
+
+  function wypiszOstrzezenia(cel, lista) {
+    cel.innerHTML = "";
+    for (const t of lista) {
+      const d = document.createElement("div");
+      d.className = "ostrz";
+      d.dataset.ponadStan = "";
+      const s = document.createElement("span");
+      s.textContent = t;
+      d.appendChild(s);
+      cel.appendChild(d);
+    }
+  }
+
+  function pokazOstrzezeniaStanu(form) {
+    const cel = $("[data-ostrzezenia-stanu]", form);
+    if (cel) wypiszOstrzezenia(cel, ostrzezeniaStanu(form));
+  }
+
   function dodajPozycje(form, b, przelicz) {
     const rodzaj = b.dataset.dodaj;
     const lista = $(`[data-lista=${rodzaj}]`, form);
@@ -780,6 +845,8 @@
       const jedn = $("[data-jedn]", wzor);
       if (jedn) jedn.textContent = b.dataset.jedn;
       $("[data-stan]", wzor).textContent = b.dataset.stan;
+      wzor.dataset.dostepne = b.dataset.dostepne || b.dataset.stan;
+      wzor.dataset.jednostka = b.dataset.jedn || "";
       const box = $(".krokowy", wzor);
       if (rodzaj === "material") {
         const sztuki = ["szt.", "szt", "op."].includes(b.dataset.jedn);
@@ -822,6 +889,12 @@
       const d = document.createElement("p");
       d.className = "male-litery mt";
       d.textContent = "Materiały: " + mat.join(", ");
+      cel.appendChild(d);
+    }
+    const ponad = ostrzezeniaStanu(form);
+    if (ponad.length) {
+      const d = document.createElement("div");
+      wypiszOstrzezenia(d, ponad);
       cel.appendChild(d);
     }
     const r = document.createElement("div");
@@ -1007,7 +1080,26 @@
     odswiezLicznik();
   }
 
+  function przygotujZamowienie(form) {
+    const pole = $("#tekst-zamowienia", form);
+    const odswiez = () => {
+      const wiersze = $$("[data-zam-wiersz]", form)
+        .filter((w) => $("[data-zam-zaznacz]", w).checked)
+        .map((w) => ({ nr: parseInt(w.dataset.nr, 10), nazwa: w.dataset.nazwa, po: w.dataset.po,
+          op: parseInt($("[data-zam-op]", w).value, 10) || 0 }))
+        .filter((w) => w.op >= 1)
+        .sort((a, b) => a.nr - b.nr);
+      pole.value = wiersze.length
+        ? [pole.dataset.naglowek, ""].concat(wiersze.map((w, i) => `${i + 1}. ${w.nazwa} – ${w.op} op. ${w.po}`)).join("\n")
+        : "";
+    };
+    form.addEventListener("change", odswiez);
+    form.addEventListener("input", odswiez);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    const z = $("[data-zamowienie]");
+    if (z) przygotujZamowienie(z);
     const g = $("[data-grafik]");
     if (g) przygotujGrafik(g);
   });

@@ -1,0 +1,11 @@
+{% if w %}
+<div class="wizyta-mini">
+  <div class="data">{{ w.data[8:10] }}.{{ w.data[5:7] }}<small>{{ w.data[:4] }}</small></div>
+  <div class="t">Ostatnia wizyta: {{ w.uslugi|map(attribute='nazwa')|join(' + ') or '—' }}
+    <small>{{ w.pracownik|bez_przypisku }}{% if w.materialy %} · {% for m in w.materialy %}{{ m.nazwa }} {{ m.ilosc|ilosc }}{{ ', ' if not loop.last else '' }}{% endfor %}{% endif %}{% if w.uwagi %} · {{ w.uwagi }}{% endif %}</small></div>
+</div>
+{% if z %}
+{% if z.id != w.id %}<p class="male-litery wyciszone mt">Zdjęcia z wizyty {{ z.data[8:10] }}.{{ z.data[5:7] }}.{{ z.data[:4] }}</p>{% endif %}
+<div class="miniatury">{% for rodzaj in ('przed', 'po') if z['foto_' ~ rodzaj] %}<img src="/zdjecie/{{ z.id }}/{{ rodzaj }}" alt="Zdjęcie {{ rodzaj }} z poprzedniej wizyty" loading="lazy">{% endfor %}</div>
+{% endif %}
+{% endif %}

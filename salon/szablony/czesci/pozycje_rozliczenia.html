@@ -13,7 +13,7 @@
 {% endmacro %}
 
 {% macro wiersz_materialu(m) %}
-<div class="usluga-wiersz" data-pozycja="material">
+<div class="usluga-wiersz" data-pozycja="material" data-dostepne="{{ m.dostepne if m.dostepne is defined else m.stan }}" data-jednostka="{{ m.jednostka }}">
   <input type="hidden" name="mat_id[]" value="{{ m.produkt_id }}">
   <div class="nazwa"><span data-nazwa>{{ m.nazwa }}</span><small><span data-jedn>{{ m.jednostka }}</span> · stan <span data-stan>{{ m.stan|ilosc }}</span></small></div>
   <div class="krokowy" data-krok="{{ 1 if m.jednostka in ('szt.', 'szt', 'op.') else 5 }}">
@@ -26,7 +26,7 @@
 {% endmacro %}
 
 {% macro wiersz_sprzedazy(s) %}
-<div class="usluga-wiersz zawijany" data-pozycja="sprzedaz">
+<div class="usluga-wiersz zawijany" data-pozycja="sprzedaz" data-dostepne="{{ s.dostepne if s.dostepne is defined else s.stan }}" data-jednostka="{{ s.jednostka }}">
   <input type="hidden" name="spr_id[]" value="{{ s.produkt_id }}">
   <div class="nazwa"><span data-nazwa>{{ s.nazwa }}</span><small>stan <span data-stan>{{ s.stan|ilosc }}</span> {{ s.jednostka }}</small></div>
   <div class="krokowy" data-krok="1">

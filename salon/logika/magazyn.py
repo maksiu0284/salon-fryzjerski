@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from ..baza import transakcja, wartosc, wiersz, wiersze, zapisz_historie
 from ..konfiguracja import JEDNOSTKI
-from ..narzedzia import dzisiaj, kwota, liczba, teraz_tekst
+from ..narzedzia import dzisiaj, ilosc_tekst, kwota, liczba, teraz_tekst
 
 DOKLADNOSC = 1e-9
 
@@ -154,6 +154,41 @@ def wydaj(conn, produkt_id: int, ilosc: float, typ: str, wizyta_id: int | None =
     return wynik
 
 
+def zuzycie_wizyty(conn, wizyta_id) -> dict[int, float]:
+    """Ilości, które rozliczona wizyta już pobrała z magazynu (bez cofniętych ruchów)."""
+    if not wizyta_id:
+        return {}
+    return {int(r["produkt_id"]): -liczba(r["ilosc"]) for r in wiersze(
+        conn, "SELECT produkt_id, SUM(ilosc) AS ilosc FROM ruchy_magazynu WHERE wizyta_id = ? AND cofniety = 0 "
+              "AND ilosc < 0 GROUP BY produkt_id", (int(wizyta_id),))}
+
+
+def ostrzezenia_stanu(conn, materialy, sprzedaz, wizyta_id=None) -> list[str]:
+    """Ostrzeżenia o zużyciu ponad stan (M8). Nie blokują zapisu i nie zmieniają FIFO ani kosztów.
+
+    Ten sam produkt z materiałów i sprzedaży jest sumowany. Przy poprawianiu wizyty do stanu doliczane jest to,
+    co ta wizyta już pobrała, więc ostrzeżenie nie jest fałszywe.
+    """
+    wpisano: dict[int, float] = {}
+    for poz in list(materialy or []) + list(sprzedaz or []):
+        ilosc = liczba(poz.get("ilosc"))
+        if poz.get("produkt_id") and ilosc > 0:
+            pid = int(liczba(poz["produkt_id"]))
+            wpisano[pid] = wpisano.get(pid, 0.0) + ilosc
+    juz = zuzycie_wizyty(conn, wizyta_id)
+    wynik = []
+    for pid, suma in wpisano.items():
+        p = wiersz(conn, "SELECT nazwa, jednostka FROM produkty WHERE id = ?", (pid,))
+        if not p:
+            continue
+        dostepne = round(stan(conn, pid) + juz.get(pid, 0.0), 6)
+        if suma > dostepne + 1e-6:
+            j = f" {p['jednostka']}" if p["jednostka"] else ""
+            wynik.append(f"{p['nazwa']}: na stanie {ilosc_tekst(dostepne)}{j}, wpisano {ilosc_tekst(round(suma, 6))}{j}. "
+                         "Możesz zapisać, stan będzie ujemny.")
+    return wynik
+
+
 def cofnij_wydania_wizyty(conn, wizyta_id: int, uzytkownik: str = "") -> int:
     licznik = 0
     with transakcja(conn):
@@ -301,11 +336,73 @@ def do_zamowienia(conn) -> list[dict]:
     return wynik
 
 
-def tekst_zamowienia(conn, nazwa_salonu: str) -> str:
-    pozycje = do_zamowienia(conn)
+KOLORY_STANU = {
+    "czerwony": (0, "Brak na stanie"),
+    "pomaranczowy": (1, "Poniżej minimum"),
+    "zolty": (2, "Równo z minimum"),
+    "zielony": (3, "Powyżej minimum"),
+}
+
+
+def kolor_stanu(p: dict) -> str:
+    """M9: czerwony przy zerze lub stanie ujemnym (pierwszeństwo), dalej względem minimum."""
+    stan_p, minimum = round(liczba(p["stan"]), 6), round(liczba(p["min_stan"]), 6)
+    if stan_p <= 0:
+        return "czerwony"
+    if stan_p < minimum:
+        return "pomaranczowy"
+    if stan_p == minimum and minimum > 0:
+        return "zolty"
+    return "zielony"
+
+
+def _opakowan_do_minimum(p: dict) -> int:
+    brak = liczba(p["min_stan"]) - p["stan"]
+    pojemnosc = liczba(p["pojemnosc"], 1.0) or 1.0
+    return max(1, int(-(-brak // pojemnosc)))
+
+
+def pozycje_zamowienia(conn) -> list[dict]:
+    """Wszystkie aktywne produkty oprócz czasowo nieużywanych, od czerwonych do zielonych.
+
+    Domyślnie zaznaczone są tylko produkty poniżej ustawionego minimum (jak w do_zamowienia), z liczbą opakowań
+    uzupełniającą do minimum. Dla pozostałych proponowane jest 1 opakowanie.
+    """
+    wynik = []
+    for nr, p in enumerate(lista_produktow(conn)):
+        if p["czasowo_nieuzywany"]:
+            continue
+        p["nr"] = nr
+        p["kolor"] = kolor_stanu(p)
+        p["opis_stanu"] = KOLORY_STANU[p["kolor"]][1]
+        if p["kolor"] == "zielony" and liczba(p["min_stan"]) <= 0:
+            p["opis_stanu"] = "Bez minimum"
+        p["domyslnie"] = liczba(p["min_stan"]) > 0 and p["stan"] < liczba(p["min_stan"])
+        p["opakowan"] = _opakowan_do_minimum(p) if p["domyslnie"] else 1
+        p["po"] = f"(po {p['pojemnosc']:g} {p['jednostka']})"
+        wynik.append(p)
+    wynik.sort(key=lambda p: (KOLORY_STANU[p["kolor"]][0], p["nr"]))
+    return wynik
+
+
+def naglowek_zamowienia(nazwa_salonu: str) -> str:
+    return f"Zamówienie – {nazwa_salonu}, {dzisiaj().strftime('%d.%m.%Y')}"
+
+
+def tekst_zamowienia(conn, nazwa_salonu: str, wybor: dict | None = None) -> str:
+    """Tekst zamówienia. Bez wyboru jak dotąd: produkty poniżej minimum. Z wyborem: tylko zaznaczone,
+    z wpisanymi liczbami opakowań, w kolejności nazw."""
+    if wybor is None:
+        pozycje = do_zamowienia(conn)
+    else:
+        pozycje = []
+        for p in sorted(pozycje_zamowienia(conn), key=lambda p: p["nr"]):
+            if p["id"] in wybor and int(wybor[p["id"]]) >= 1:
+                p["opakowan"] = int(wybor[p["id"]])
+                pozycje.append(p)
     if not pozycje:
         return ""
-    linie = [f"Zamówienie – {nazwa_salonu}, {dzisiaj().strftime('%d.%m.%Y')}", ""]
+    linie = [naglowek_zamowienia(nazwa_salonu), ""]
     for i, p in enumerate(pozycje, 1):
         linie.append(f"{i}. {p['nazwa']} – {p['opakowan']} op. (po {p['pojemnosc']:g} {p['jednostka']})")
     return "\n".join(linie)

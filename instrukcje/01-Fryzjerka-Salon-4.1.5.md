@@ -1,4 +1,4 @@
-# Salon Fryzjerski 4.1.4 | Instrukcja fryzjerki
+# Salon Fryzjerski 4.1.5 | Instrukcja fryzjerki
 
 **Telefon i stanowisko w salonie · 19.12.2026 · wydanie ze zrzutami ekranu**
 
@@ -52,7 +52,7 @@ Objaśnienie numerów na zrzucie:
 
 <!-- koniec objaśnień -->
 
-**Uwagi:** po pięciu błędnych próbach profil blokuje się na 15 minut. Poczekaj albo poproś właścicielkę o odblokowanie (Bezpieczeństwo i dostęp). Nie pracuj na cudzym profilu.
+**Uwagi:** po pięciu błędnych próbach profil blokuje się na 15 minut. Po 30 błędnych PIN-ach w ciągu 15 minut, także z różnych urządzeń, profil blokuje się do odblokowania przez właścicielkę albo do upływu 15 minut. Poczekaj albo poproś właścicielkę o odblokowanie (Bezpieczeństwo i dostęp). Po zmianie PIN-u przez właścicielkę wpisz nowy PIN na każdym urządzeniu. Nie pracuj na cudzym profilu.
 
 **Ponowne logowanie:** program wylogowuje profil po okresie bezczynności (domyślnie 15 minut bez dotykania ekranu; czas ustawia właścicielka). Samo otwarcie strony bez dotykania nie przedłuża pracy. Po ponownym uruchomieniu programu na komputerze recepcji (np. po aktualizacji lub restarcie komputera) wszystkie profile są wylogowane. Wtedy znowu wybierz swój profil i wpisz PIN. To normalne i nie oznacza utraty danych.
 
@@ -266,7 +266,34 @@ Objaśnienie numerów na zrzucie:
 
 <!-- koniec objaśnień -->
 
-**Uwagi:** ostrzeżenie o kolizji nie blokuje zapisu. To Ty decydujesz, czy obie wizyty da się obsłużyć.
+Po wpisaniu telefonu znanej klientki pod polem telefonu pojawia się jej ostatnia wizyta: data, usługa, fryzjerka i notatka, a obok miniatury zdjęć z tej wizyty. Dotknij miniatury, aby ją powiększyć. Zdjęcia widać tylko wtedy, gdy klientka zgodziła się na zdjęcia.
+
+![Nowa wizyta – ostatnia wizyta klientki](zrzuty/t-nowa-ostatnia-wizyta.png)
+
+**Rys. 14a. Nowa wizyta – ostatnia wizyta klientki**
+
+Objaśnienie numerów na zrzucie:
+
+- **1** – telefon znanej klientki, np. 111 111 112
+- **2** – ostatnia wizyta: data, usługa, fryzjerka, notatka
+- **3** – zdjęcia z ostatniej wizyty – dotknij, aby powiększyć
+
+<!-- koniec objaśnień -->
+
+Gdy wizyta zaczyna się przed otwarciem salonu, kończy po zamknięciu albo wypada w dzień wolny, pod formularzem pojawia się żółte ostrzeżenie z godzinami salonu w tym dniu. Ostrzeżenie nie blokuje zapisu – po zapisaniu program przypomni o nim jeszcze raz.
+
+![Ostrzeżenie o wizycie poza godzinami salonu](zrzuty/t-rezerwacja-poza-godzinami.png)
+
+**Rys. 14b. Ostrzeżenie o wizycie poza godzinami salonu**
+
+Objaśnienie numerów na zrzucie:
+
+- **1** – godzina przed otwarciem salonu, np. 07:00
+- **2** – ostrzeżenie z godzinami salonu – zmień godzinę albo zapisz świadomie
+
+<!-- koniec objaśnień -->
+
+**Uwagi:** ostrzeżenia o kolizji i o godzinach salonu nie blokują zapisu. To Ty decydujesz, czy wizytę da się obsłużyć.
 
 ## Rozlicz wizytę przy kasie
 
@@ -324,6 +351,19 @@ Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
 
 - **A** – dodany materiał z bieżącym stanem magazynu
 - **B** – ilość: przyciski − / + albo wpisz liczbę (g, ml, szt.)
+
+<!-- koniec objaśnień -->
+
+Jeśli wpiszesz więcej materiału, niż jest na stanie, program pokaże ostrzeżenie z nazwą produktu, stanem i wpisaną ilością, np. „Farba kremowa 6.0 60 g: na stanie 20 g, wpisano 60 g”. To samo ostrzeżenie widać w oknie potwierdzenia. Możesz zapisać – stan magazynu będzie ujemny, a właścicielka zobaczy go w magazynie. Najpierw sprawdź, czy ilość jest wpisana w dobrej jednostce.
+
+![Rozliczenie – zużycie ponad stan](zrzuty/t-rozlicz-ponad-stan.png)
+
+**Rys. 18a. Rozliczenie – zużycie ponad stan**
+
+Objaśnienie oznaczeń (litery, bo program sam numeruje sekcje formularza):
+
+- **A** – ostrzeżenie: produkt, stan na magazynie i wpisana ilość
+- **B** – „Zapisz” zapisuje rozliczenie mimo ujemnego stanu; „Wróć” pozwala poprawić ilość
 
 <!-- koniec objaśnień -->
 

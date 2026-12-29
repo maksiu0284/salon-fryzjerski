@@ -72,14 +72,16 @@ def _dane_z_formularza(f: dict, zdjecia: dict) -> dict:
     }
 
 
-def _uzupelnij_pozycje(conn, dane: dict) -> dict:
+def _uzupelnij_pozycje(conn, dane: dict, wizyta_id=None) -> dict:
     produkty = {p["id"]: p for p in magazyn.lista_produktow(conn, tylko_aktywne=False)}
+    juz = magazyn.zuzycie_wizyty(conn, wizyta_id)
     for lista in ("materialy", "sprzedaz"):
         for poz in dane.get(lista) or []:
             p = produkty.get(int(liczba(poz.get("produkt_id"))))
             poz["nazwa"] = p["nazwa"] if p else poz.get("nazwa", "?")
             poz["jednostka"] = p["jednostka"] if p else "szt."
             poz["stan"] = p["stan"] if p else 0
+            poz["dostepne"] = round(liczba(poz["stan"]) + juz.get(p["id"] if p else 0, 0.0), 6)
             if lista == "sprzedaz" and poz.get("cena") in (None, ""):
                 poz["cena"] = p["cena_sprzedazy"] if p else 0
     return dane
@@ -87,9 +89,13 @@ def _uzupelnij_pozycje(conn, dane: dict) -> dict:
 
 def _kontekst(conn, uzytkownik: dict, dane: dict, wizyta=None, blad: str = "") -> dict:
     produkty = magazyn.lista_produktow(conn)
+    juz = magazyn.zuzycie_wizyty(conn, wizyta["id"] if wizyta else None)
+    for p in produkty:
+        p["dostepne"] = round(p["stan"] + juz.get(p["id"], 0.0), 6)
     k = None if dane.get("anonimowy") else klienci.znajdz_po_telefonie(conn, dane.get("telefon"))
     return {
-        "uzytkownik": uzytkownik, "dane": _uzupelnij_pozycje(conn, dane), "wizyta": wizyta, "blad": blad,
+        "uzytkownik": uzytkownik, "dane": _uzupelnij_pozycje(conn, dane, wizyta["id"] if wizyta else None),
+        "wizyta": wizyta, "blad": blad,
         "zespol": pracownicy.lista_pracownikow(conn), "kategorie": pracownicy.uslugi_wg_kategorii(conn),
         "najczestsze": pracownicy.najczestsze_uslugi(conn, dane.get("pracownik_id") or uzytkownik["id"]),
         "materialy": [p for p in produkty if not p["do_sprzedazy"] or p["pojemnosc"] > 1],

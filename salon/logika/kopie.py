@@ -1,3 +1,4 @@
+import shutil
 import sqlite3
 import tempfile
 import threading
@@ -13,6 +14,9 @@ from ..konfiguracja import CZESTOTLIWOSCI_KOPII, katalog_danych, katalog_kopii, 
 from ..narzedzia import liczba, poprawna_godzina, teraz_tekst
 
 NAZWA_BAZY_W_KOPII = "salon4.db"
+MAKS_PLIK_W_KOPII = 25 * 1024 * 1024        # pojedyncze zdjęcie (program zapisuje je w rozmiarze do 1600 px)
+MAKS_BAZA_W_KOPII = 4 * 1024 ** 3
+MAKS_ROZPAKOWANIE = 8 * 1024 ** 3
 DNI_TYGODNIA_KOPII = ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"]
 _watek = None
 
@@ -114,6 +118,29 @@ def _sprawdz_integralnosc(conn):
         raise ValueError("Kontrola integralności bazy nie powiodła się.")
 
 
+def _sprawdz_rozmiary(archiwum: zipfile.ZipFile, tmp: str) -> None:
+    """Rozmiary po rozpakowaniu i wolne miejsce sprawdzane przed zapisaniem czegokolwiek."""
+    razem = 0
+    for info in archiwum.infolist():
+        if info.filename == NAZWA_BAZY_W_KOPII:
+            if info.file_size > MAKS_BAZA_W_KOPII:
+                raise ValueError("Baza w kopii jest za duża. Nie zastąpiono danych.")
+        elif info.filename.startswith("zdjecia/") and info.file_size > MAKS_PLIK_W_KOPII:
+            raise ValueError(f"Plik {info.filename} w kopii jest za duży. Nie zastąpiono danych.")
+        razem += info.file_size
+    if razem > MAKS_ROZPAKOWANIE:
+        raise ValueError("Kopia po rozpakowaniu jest za duża. Nie zastąpiono danych.")
+    baza = archiwum.getinfo(NAZWA_BAZY_W_KOPII).file_size
+    zapas = 64 * 1024 * 1024
+    try:
+        wolne_tmp = shutil.disk_usage(tmp).free
+        wolne_dane = shutil.disk_usage(katalog_danych()).free
+    except OSError as blad:
+        raise ValueError("Nie można sprawdzić wolnego miejsca na dysku. Nie zastąpiono danych.") from blad
+    if wolne_tmp < baza + zapas or wolne_dane < razem + 2 * plik_bazy().stat().st_size + zapas:
+        raise ValueError("Za mało wolnego miejsca na dysku, aby bezpiecznie przywrócić kopię. Nie zastąpiono danych.")
+
+
 def przywroc_kopie(dane: bytes, kto: str, *, przed_zapisem=None) -> Path:
     try:
         katalog = tempfile.TemporaryDirectory()
@@ -133,7 +160,10 @@ def przywroc_kopie(dane: bytes, kto: str, *, przed_zapisem=None) -> Path:
             nazwy = archiwum.namelist()
             if NAZWA_BAZY_W_KOPII not in nazwy:
                 raise ValueError("W pliku nie ma bazy salonu (salon4.db).")
-            if nazwy.count(NAZWA_BAZY_W_KOPII) != 1 or archiwum.testzip() is not None:
+            if nazwy.count(NAZWA_BAZY_W_KOPII) != 1:
+                raise ValueError("Kopia ZIP jest uszkodzona lub zawiera kilka baz.")
+            _sprawdz_rozmiary(archiwum, tmp)
+            if archiwum.testzip() is not None:
                 raise ValueError("Kopia ZIP jest uszkodzona lub zawiera kilka baz.")
             archiwum.extract(NAZWA_BAZY_W_KOPII, tmp)
             baza_kopii = Path(tmp) / NAZWA_BAZY_W_KOPII
@@ -156,7 +186,8 @@ def przywroc_kopie(dane: bytes, kto: str, *, przed_zapisem=None) -> Path:
                     docelowa = (korzen / nazwa[len("zdjecia/"):]).resolve()
                     if korzen in docelowa.parents:
                         docelowa.parent.mkdir(parents=True, exist_ok=True)
-                        docelowa.write_bytes(archiwum.read(nazwa))
+                        with archiwum.open(nazwa) as zrodlo_zdjecia, docelowa.open("wb") as cel_zdjecia:
+                            shutil.copyfileobj(zrodlo_zdjecia, cel_zdjecia, 1024 * 1024)
         przygotuj_baze()
         with polaczenie() as conn:
             _sprawdz_integralnosc(conn)

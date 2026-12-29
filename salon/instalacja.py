@@ -1,6 +1,7 @@
 """Operacje lokalne. Nigdy nie przywracaj ZIP na istniejący salon."""
 from contextlib import closing, contextmanager
 from pathlib import Path
+import ntpath
 import os
 import re
 import shutil
@@ -17,6 +18,14 @@ def numer(s):
     if not re.fullmatch(r"\d+\.\d+\.\d+", s):
         raise ValueError("Nieznany numer wersji: " + s)
     return tuple(map(int, s.split(".")))
+
+
+def zastrzezona(nazwa: str) -> bool:
+    """Nazwa zastrzeżona w Windows (CON, NUL, COM1…), sprawdzana na każdym systemie."""
+    if hasattr(ntpath, "isreserved"):
+        return ntpath.isreserved(nazwa)
+    from pathlib import PureWindowsPath
+    return PureWindowsPath(nazwa).is_reserved()
 
 
 def pusty(folder):
@@ -114,7 +123,7 @@ def odtworz(plik, folder, sprawdz):
             name = info.filename.rstrip("/")
             parts = name.split("/")
             if any(p in {"", ".", ".."} or "\\" in p or ":" in p or p.rstrip(". ") != p
-                   or Path(p).is_reserved() for p in parts):
+                   or zastrzezona(p) for p in parts):
                 raise ValueError("Nieprawidłowa ścieżka w kopii.")
             if info.is_dir() or name == "klucz_sesji.bin":
                 continue

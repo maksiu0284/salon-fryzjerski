@@ -1,4 +1,5 @@
 import argparse
+import os
 import sqlite3
 import sys
 import threading
@@ -46,6 +47,8 @@ def nowe_haslo_z_konsoli() -> None:
 
 
 def main() -> None:
+    if os.name != "nt":
+        os.umask(0o077)  # nowe pliki salonu (baza, zdjęcia, kopie) tylko dla tego konta
     parser = argparse.ArgumentParser(prog="salon", description=f"{NAZWA_PROGRAMU} {WERSJA}")
     parser.add_argument("--port", type=int, help="port aplikacji (domyślnie z ustawień, 8501)")
     parser.add_argument("--bez-https", action="store_true", help="uruchom bez szyfrowania (rozwiązywanie problemów)")

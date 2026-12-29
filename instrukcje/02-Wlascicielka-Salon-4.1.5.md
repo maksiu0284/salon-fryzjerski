@@ -1,4 +1,4 @@
-# Salon Fryzjerski 4.1.4 | Podręcznik właścicielki
+# Salon Fryzjerski 4.1.5 | Podręcznik właścicielki
 
 **Organizacja salonu, magazyn, KSeF i rozliczenia · 19.12.2026 · wydanie ze zrzutami ekranu**
 
@@ -6,7 +6,7 @@ Wszystkie kwoty robocze wprowadzaj **brutto**. Ręczna dostawa zmienia magazyn, 
 
 Jak czytać zrzuty: czerwone ramki i strzałki z numerami pokazują, gdzie jest funkcja albo co wpisać. Objaśnienie numerów znajdziesz pod każdym zrzutem. Na zrzutach formularza **Rozlicz wizytę** program sam numeruje sekcje (zielone kółka 1–6), dlatego oznaczenia są tam literami A, B, C. Zrzuty pochodzą z komputera w recepcji (okno 1440 × 900) i pokazują przykładowe dane salonu „Salon Ilona” z 19.12.2026. Właścicielka to Ilona Zawadzka, fryzjerki to Anna Kowalska i Magda Wiśniewska. Codzienną pracę z kalendarzem i rozliczaniem wizyt na telefonie opisuje instrukcja fryzjerki.
 
-## Co nowego w 4.1.2–4.1.4
+## Co nowego w 4.1.2–4.1.5
 
 - **Gotowe instalatory (4.1.2):** program instaluje się jak zwykła aplikacja (Windows: plik Setup.exe, Linux: pakiet DEB lub AppImage). Po uruchomieniu otwiera się małe okno serwera z przyciskami **Otwórz program**, **Kopiuj adres programu**, kodem QR dla telefonów, **Diagnostyka** i **Zatrzymaj i zamknij program**. Szczegóły w instrukcji instalacji.
 - **Potwierdzenie bazy (4.1.2):** przy pierwszym uruchomieniu nowej wersji okno pokazuje znalezioną bazę (nazwa salonu, wersja, liczba klientów i wizyt) i pyta, czy jej użyć. Przy zmianie wersji program sam robi pełną kopię przed aktualizacją.
@@ -16,6 +16,9 @@ Jak czytać zrzuty: czerwone ramki i strzałki z numerami pokazują, gdzie jest 
 - **Przycisk Blokuj (4.1.3):** w menu po lewej i w dolnym menu telefonu jest przycisk **Blokuj**. Wylogowuje profil jednym kliknięciem.
 - **Wybór dostępu w kreatorze (4.1.3):** nowy salon zaczyna od pytania „Jak chcesz korzystać z programu?”: tylko ten komputer, komputer i telefony albo wariant zaawansowany. Zmienisz to w **Bezpieczeństwo i dostęp → Udostępnianie**.
 - **Bezpieczniejsze przywracanie kopii (4.1.4):** przywrócenie kopii ZIP sprawdza bazę i kończy wszystkie sesje (każdy loguje się ponownie). Naprawiono blokadę pliku bazy w Windows przy przywracaniu.
+- **Zmiana PIN-u i hasła (4.1.5):** po zmianie PIN-u profil jest wylogowany na pozostałych urządzeniach. Po zmianie hasła administratora lub odzyskaniu dostępu tryb administratora kończy się na innych urządzeniach. Twoje bieżące urządzenie pozostaje zalogowane.
+- **Blokada profilu z wielu urządzeń (4.1.5):** po 30 błędnych PIN-ach w ciągu 15 minut, także z różnych urządzeń, profil blokuje się. Odblokujesz go w **Bezpieczeństwo i dostęp** albo poczekasz 15 minut.
+- **Rozliczenia i pliki (4.1.5):** rezerwację rozlicza jej fryzjerka albo właścicielka; odwołanej i nieobecnej nie można rozliczyć. Zdjęcia przyjmowane są w formatach JPG, PNG i WEBP. W plikach CSV tekst zaczynający się od =, +, - lub @ dostaje na początku apostrof, aby arkusz nie traktował go jak formuły. Kwoty w CSV mają dwa miejsca po przecinku.
 
 ## Spis funkcji
 
@@ -459,7 +462,7 @@ FIFO oznacza rozchód z najstarszej dostępnej partii. Jeśli zostało 20 ml po 
 
 ### Zamówienie i hurtownie
 
-W **Magazyn → Do zamówienia** sprawdź stany poniżej minimum i liczbę opakowań. Użyj **Kopiuj** lub **Pobierz**, sprawdź tekst i przekaż zamówienie hurtowni. Samo skopiowanie nie wysyła zamówienia. Hurtownię dodaj przez nazwę i opcjonalny NIP. Dostawcy z KSeF dopisują się automatycznie.
+W **Magazyn → Do zamówienia** widać wszystkie produkty poza czasowo nieużywanymi. Kolor paska i plakietki pokazuje stan: czerwony – brak na stanie, pomarańczowy – poniżej minimum, żółty – równo z minimum, zielony – powyżej minimum. Domyślnie zaznaczone są tylko produkty poniżej minimum (czerwone i pomarańczowe). Możesz zaznaczyć inne produkty, odznaczyć niepotrzebne i zmienić liczbę opakowań. Tekst zamówienia obejmuje tylko zaznaczone pozycje. Użyj **Kopiuj** lub **Pobierz**, sprawdź tekst i przekaż zamówienie hurtowni. Samo skopiowanie nie wysyła zamówienia. Hurtownię dodaj przez nazwę i opcjonalny NIP. Dostawcy z KSeF dopisują się automatycznie.
 
 ![Do zamówienia](zrzuty/l-zamowienie.png)
 
@@ -467,9 +470,11 @@ W **Magazyn → Do zamówienia** sprawdź stany poniżej minimum i liczbę opako
 
 Objaśnienie numerów na zrzucie:
 
-- **1** – produkty poniżej minimum (bez czasowo nieużywanych)
-- **2** – gotowy tekst zamówienia
-- **3** – „Kopiuj” / „Pobierz” – do wysłania hurtowni
+- **1** – kolor stanu: brak, poniżej minimum, równo z minimum, powyżej minimum
+- **2** – zaznaczenie – produkt trafia do zamówienia
+- **3** – liczba opakowań do zamówienia
+- **4** – tekst zamówienia z zaznaczonych produktów
+- **5** – „Kopiuj” / „Pobierz” – do wysłania hurtowni
 
 <!-- koniec objaśnień -->
 
@@ -852,7 +857,7 @@ Tak wygląda telefon fryzjerki po pięciu błędnych PIN-ach:
 
 Objaśnienie numerów na zrzucie:
 
-- **1** – po 5 błędnych PIN-ach profil jest zablokowany na 15 minut
+- **1** – po 5 błędnych PIN-ach profil jest zablokowany na 15 minut (także po 30 błędnych PIN-ach z różnych urządzeń)
 
 <!-- koniec objaśnień -->
 
