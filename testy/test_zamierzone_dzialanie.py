@@ -119,3 +119,85 @@ def test_R15_ostrzezenie_przy_dodawaniu_edycji_i_przenoszeniu_zapis_dziala(app, 
     assert wartosc(conn, "SELECT godzina FROM rezerwacje WHERE id = ?", (rid,)) == "17:45"
     assert "poza godziny salonu" in komunikaty(a)
     assert rid0
+
+
+# --- M8: zużycie materiału ponad stan -----------------------------------------------------------------------------
+
+def _dostawa(conn, pid, ilosc, cena=0.5):
+    from salon.logika import magazyn
+    magazyn.przyjmij_partie(conn, pid, ilosc, cena / 1.23, cena, 23, uzytkownik="test")
+
+
+def _wizyta(salon, materialy=(), sprzedaz=(), telefon="111111113"):
+    return {"pracownik_id": salon["anna"]["id"], "data": dzisiaj().isoformat(), "godzina": "10:00",
+            "imie": "Ala", "nazwisko": "Testowa", "telefon": telefon,
+            "uslugi": [{"nazwa": "Koloryzacja", "rodzaj": "Damska", "cena": "200", "czas_min": "120"}],
+            "materialy": [{"produkt_id": p, "ilosc": i} for p, i in materialy],
+            "sprzedaz": [{"produkt_id": p, "ilosc": i, "cena": "61.5"} for p, i in sprzedaz],
+            "platnosc": "Gotówka"}
+
+
+def test_M8_granica_rowno_ze_stanem_i_sumowanie(conn, salon):
+    from salon.logika import magazyn
+    _dostawa(conn, salon["farba"], 20)
+    f = salon["farba"]
+    assert magazyn.ostrzezenia_stanu(conn, [{"produkt_id": f, "ilosc": 20}], []) == []
+    assert magazyn.ostrzezenia_stanu(conn, [{"produkt_id": f, "ilosc": 20.5}], []) == [
+        "Farba 6.0: na stanie 20 g, wpisano 20,5 g. Możesz zapisać, stan będzie ujemny."]
+    # Ten sam produkt kilka razy oraz w materiałach i sprzedaży – sumowany.
+    assert "wpisano 25 g" in magazyn.ostrzezenia_stanu(conn, [{"produkt_id": f, "ilosc": 15},
+                                                              {"produkt_id": f, "ilosc": 10}], [])[0]
+    s = salon["szampon"]
+    _dostawa(conn, s, 1, 30)
+    assert "wpisano 2 szt" in magazyn.ostrzezenia_stanu(conn, [{"produkt_id": s, "ilosc": 1}],
+                                                        [{"produkt_id": s, "ilosc": 1}])[0]
+    # Stan zero i ujemny też ostrzega; bez cen zakupu w tekście.
+    assert "zł" not in " ".join(magazyn.ostrzezenia_stanu(conn, [{"produkt_id": s, "ilosc": 5}], []))
+
+
+def test_M8_rozliczenie_ponad_stan_zapisuje_sie_z_ostrzezeniem(app, conn, salon):
+    from salon.logika import magazyn
+    _dostawa(conn, salon["farba"], 20)
+    a = klient(app)
+    zaloguj(a, salon["anna"]["id"], "222222")
+    strona = a.get("/rozlicz?nowa=1").text
+    assert 'data-ostrzezenia-stanu' in strona and 'data-dostepne="20.0"' in strona
+    r = a.post("/rozlicz", data={"pracownik_id": salon["anna"]["id"], "data": dzisiaj().isoformat(), "godzina": "10:00",
+                                 "anonimowy": "1", "uslugi_nazwa[]": "Koloryzacja", "uslugi_rodzaj[]": "Damska",
+                                 "uslugi_cena[]": "200", "uslugi_czas[]": "120", "mat_id[]": str(salon["farba"]),
+                                 "mat_ilosc[]": "60", "platnosc": "Gotówka"})
+    assert r.status_code == 303
+    assert magazyn.stan(conn, salon["farba"]) == -40
+    assert "Farba 6.0: na stanie 20 g, wpisano 60 g. Możesz zapisać, stan będzie ujemny." in komunikaty(a)
+
+
+def test_M8_poprawa_wizyty_dolicza_jej_zuzycie(conn, salon):
+    from salon.logika import magazyn, wizyty
+    _dostawa(conn, salon["farba"], 20)
+    wid, uwagi = wizyty.zapisz_wizyte(conn, _wizyta(salon, [(salon["farba"], 15)]), salon["anna"])
+    assert uwagi == [] and magazyn.stan(conn, salon["farba"]) == 5
+    # Do stanu 5 doliczone 15 zużyte przez tę wizytę – 20 to nie jest ponad stan.
+    assert wizyty.aktualizuj_wizyte(conn, wid, _wizyta(salon, [(salon["farba"], 20)]), salon["anna"]) == []
+    assert magazyn.stan(conn, salon["farba"]) == 0
+    uwagi = wizyty.aktualizuj_wizyte(conn, wid, _wizyta(salon, [(salon["farba"], 21)]), salon["anna"])
+    assert uwagi == ["Farba 6.0: na stanie 20 g, wpisano 21 g. Możesz zapisać, stan będzie ujemny."]
+    assert magazyn.stan(conn, salon["farba"]) == -1
+
+
+def test_M8_stan_zmieniony_w_trakcie_pracy(conn, salon):
+    from salon.logika import wizyty
+    _dostawa(conn, salon["farba"], 20)
+    # Ekran pokazał stan 20; w tym czasie inna wizyta zużyła 10.
+    wizyty.zapisz_wizyte(conn, _wizyta(salon, [(salon["farba"], 10)], telefon="111111114"), salon["anna"])
+    _, uwagi = wizyty.zapisz_wizyte(conn, _wizyta(salon, [(salon["farba"], 15)]), salon["anna"])
+    assert uwagi == ["Farba 6.0: na stanie 10 g, wpisano 15 g. Możesz zapisać, stan będzie ujemny."]
+
+
+def test_M8_edycja_pokazuje_dostepne_z_wlasnym_zuzyciem(app, conn, salon):
+    from salon.logika import wizyty
+    _dostawa(conn, salon["farba"], 20)
+    wid, _ = wizyty.zapisz_wizyte(conn, _wizyta(salon, [(salon["farba"], 15)]), salon["anna"])
+    a = klient(app)
+    zaloguj(a, salon["anna"]["id"], "222222")
+    strona = a.get(f"/wizyta/{wid}/edycja").text
+    assert 'data-pozycja="material" data-dostepne="20.0"' in strona

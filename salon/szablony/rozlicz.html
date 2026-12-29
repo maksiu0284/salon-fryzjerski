@@ -77,7 +77,7 @@
         <input type="search" placeholder="Dodaj materiał – wpisz nazwę" aria-label="Dodaj materiał" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" data-wybieracz-pole>{{ ikona('plus', 20, 2.5) }}</div>
       <div class="lista-podpowiedzi" data-wybieracz-lista hidden role="listbox" aria-label="Materiały">
         {% for p in materialy %}
-        <button type="button" class="poz opcja" role="option" data-opcja data-dodaj="material" data-szukaj="{{ p.nazwa }} {{ p.kategoria or '' }}" data-id="{{ p.id }}" data-nazwa="{{ p.nazwa }}" data-jedn="{{ p.jednostka }}" data-stan="{{ p.stan|ilosc }}">
+        <button type="button" class="poz opcja" role="option" data-opcja data-dodaj="material" data-szukaj="{{ p.nazwa }} {{ p.kategoria or '' }}" data-id="{{ p.id }}" data-nazwa="{{ p.nazwa }}" data-jedn="{{ p.jednostka }}" data-stan="{{ p.stan|ilosc }}" data-dostepne="{{ p.dostepne }}">
           <span class="kwadrat">{{ ikona('plus', 16, 3) }}</span><span class="n">{{ p.nazwa }}<small>stan {{ p.stan|ilosc }} {{ p.jednostka }}</small></span></button>
         {% endfor %}
         <p class="pusto" data-brak hidden>Brak takiego materiału w magazynie.</p>
@@ -95,7 +95,7 @@
         <input type="search" placeholder="Dodaj produkt – wpisz nazwę" aria-label="Dodaj produkt do sprzedaży" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" data-wybieracz-pole>{{ ikona('plus', 20, 2.5) }}</div>
       <div class="lista-podpowiedzi" data-wybieracz-lista hidden role="listbox" aria-label="Produkty">
         {% for p in do_sprzedazy %}
-        <button type="button" class="poz opcja" role="option" data-opcja data-dodaj="sprzedaz" data-szukaj="{{ p.nazwa }}" data-id="{{ p.id }}" data-nazwa="{{ p.nazwa }}" data-jedn="{{ p.jednostka }}" data-stan="{{ p.stan|ilosc }}" data-cena="{{ p.cena_sprzedazy }}">
+        <button type="button" class="poz opcja" role="option" data-opcja data-dodaj="sprzedaz" data-szukaj="{{ p.nazwa }}" data-id="{{ p.id }}" data-nazwa="{{ p.nazwa }}" data-jedn="{{ p.jednostka }}" data-stan="{{ p.stan|ilosc }}" data-dostepne="{{ p.dostepne }}" data-cena="{{ p.cena_sprzedazy }}">
           <span class="kwadrat">{{ ikona('plus', 16, 3) }}</span><span class="n">{{ p.nazwa }}<small>stan {{ p.stan|ilosc }}</small></span><span class="c">{{ p.cena_sprzedazy|zl(false) }}</span></button>
         {% endfor %}
         <p class="pusto" data-brak hidden>Brak takiego produktu do sprzedaży.</p>
@@ -152,6 +152,7 @@
   {% endif %}
   </div>
   </div>
+  <div data-ostrzezenia-stanu aria-live="polite"></div>
   <div class="dolny-pasek">
     <div class="kwota">Do zapłaty<b data-razem-pasek>0 zł</b></div>
     {% if edycja %}<a class="btn" href="/wizyta/{{ wizyta.id }}" style="flex:0 0 110px">Anuluj</a>{% endif %}

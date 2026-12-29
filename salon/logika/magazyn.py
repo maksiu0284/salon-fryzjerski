@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from ..baza import transakcja, wartosc, wiersz, wiersze, zapisz_historie
 from ..konfiguracja import JEDNOSTKI
-from ..narzedzia import dzisiaj, kwota, liczba, teraz_tekst
+from ..narzedzia import dzisiaj, ilosc_tekst, kwota, liczba, teraz_tekst
 
 DOKLADNOSC = 1e-9
 
@@ -151,6 +151,41 @@ def wydaj(conn, produkt_id: int, ilosc: float, typ: str, wizyta_id: int | None =
             wynik.pobrania.append((None, do_pobrania))
     wynik.koszt_netto = round(wynik.koszt_netto, 4)
     wynik.koszt_brutto = round(wynik.koszt_brutto, 4)
+    return wynik
+
+
+def zuzycie_wizyty(conn, wizyta_id) -> dict[int, float]:
+    """Ilości, które rozliczona wizyta już pobrała z magazynu (bez cofniętych ruchów)."""
+    if not wizyta_id:
+        return {}
+    return {int(r["produkt_id"]): -liczba(r["ilosc"]) for r in wiersze(
+        conn, "SELECT produkt_id, SUM(ilosc) AS ilosc FROM ruchy_magazynu WHERE wizyta_id = ? AND cofniety = 0 "
+              "AND ilosc < 0 GROUP BY produkt_id", (int(wizyta_id),))}
+
+
+def ostrzezenia_stanu(conn, materialy, sprzedaz, wizyta_id=None) -> list[str]:
+    """Ostrzeżenia o zużyciu ponad stan (M8). Nie blokują zapisu i nie zmieniają FIFO ani kosztów.
+
+    Ten sam produkt z materiałów i sprzedaży jest sumowany. Przy poprawianiu wizyty do stanu doliczane jest to,
+    co ta wizyta już pobrała, więc ostrzeżenie nie jest fałszywe.
+    """
+    wpisano: dict[int, float] = {}
+    for poz in list(materialy or []) + list(sprzedaz or []):
+        ilosc = liczba(poz.get("ilosc"))
+        if poz.get("produkt_id") and ilosc > 0:
+            pid = int(liczba(poz["produkt_id"]))
+            wpisano[pid] = wpisano.get(pid, 0.0) + ilosc
+    juz = zuzycie_wizyty(conn, wizyta_id)
+    wynik = []
+    for pid, suma in wpisano.items():
+        p = wiersz(conn, "SELECT nazwa, jednostka FROM produkty WHERE id = ?", (pid,))
+        if not p:
+            continue
+        dostepne = round(stan(conn, pid) + juz.get(pid, 0.0), 6)
+        if suma > dostepne + 1e-6:
+            j = f" {p['jednostka']}" if p["jednostka"] else ""
+            wynik.append(f"{p['nazwa']}: na stanie {ilosc_tekst(dostepne)}{j}, wpisano {ilosc_tekst(round(suma, 6))}{j}. "
+                         "Możesz zapisać, stan będzie ujemny.")
     return wynik
 
 

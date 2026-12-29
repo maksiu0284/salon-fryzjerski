@@ -258,6 +258,7 @@ def zapisz_wizyte(conn, dane: dict, uzytkownik: dict) -> tuple[int, list[str]]:
         )
         wid = kursor.lastrowid
         _zapisz_uslugi(conn, wid, d["uslugi"])
+        ponad_stan = magazyn.ostrzezenia_stanu(conn, d["materialy"], d["sprzedaz"])
         k_mat, k_spr = _wydaj_pozycje(conn, wid, d, vat, kto)
         conn.execute("UPDATE wizyty SET koszt_materialow = ?, koszt_sprzedanych = ? WHERE id = ?", (k_mat, k_spr, wid))
         if d["rezerwacja_id"]:
@@ -265,7 +266,7 @@ def zapisz_wizyte(conn, dane: dict, uzytkownik: dict) -> tuple[int, list[str]]:
                 "UPDATE rezerwacje SET status = ?, wizyta_id = ?, zmieniono = ? WHERE id = ?",
                 (STATUS_ROZLICZONA, wid, teraz_tekst(), d["rezerwacja_id"]),
             )
-        uwagi = _obsluz_zdjecia(conn, wid, d, klient_id, dane, kto)
+        uwagi = ponad_stan + _obsluz_zdjecia(conn, wid, d, klient_id, dane, kto)
         zapisz_historie(conn, kto, "wizyta", wid, "Rozliczono wizytę",
                         {"klient": f"{d['imie']} {d['nazwisko']}".strip(), "razem": d["razem"],
                          "platnosc": d["platnosc"]})
@@ -311,6 +312,7 @@ def aktualizuj_wizyte(conn, wizyta_id: int, dane: dict, uzytkownik: dict) -> lis
     kto = uzytkownik["nazwa"]
     vat = platnik_vat(conn, d["data"][:7])
     with transakcja(conn):
+        ponad_stan = magazyn.ostrzezenia_stanu(conn, d["materialy"], d["sprzedaz"], stara["id"])
         def pozycje(lista, klucze):
             return sorted(tuple(x.get(k) for k in klucze) for x in lista)
         zmiana_mag = (pozycje(stara["materialy"],("produkt_id","ilosc")) != pozycje(d["materialy"],("produkt_id","ilosc")) or
@@ -348,7 +350,7 @@ def aktualizuj_wizyte(conn, wizyta_id: int, dane: dict, uzytkownik: dict) -> lis
             if rodzaj in ("przed", "po"):
                 usun_zdjecie(stara[f"foto_{rodzaj}"])
                 conn.execute(f"UPDATE wizyty SET foto_{rodzaj} = NULL WHERE id = ?", (stara["id"],))
-        uwagi = _obsluz_zdjecia(conn, stara["id"], d, klient_id, dane, kto)
+        uwagi = ponad_stan + _obsluz_zdjecia(conn, stara["id"], d, klient_id, dane, kto)
         zapisz_historie(conn, kto, "wizyta", stara["id"], "Poprawiono rozliczenie wizyty",
                         {"przed": stara["razem"], "po": d["razem"], "platnosc_przed": stara["platnosc"],
                          "platnosc_po": d["platnosc"], "powod": (dane.get("powod_zmiany") or "").strip()})

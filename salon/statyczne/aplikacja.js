@@ -707,6 +707,7 @@
         p.hidden = $$(`[data-pozycja=${p.dataset.pusto}]`, form).length > 0;
       });
       form.dataset.razem = razem.toFixed(2);
+      pokazOstrzezeniaStanu(form);
     };
     form.addEventListener("input", przelicz);
     form.addEventListener("change", (e) => {
@@ -755,6 +756,50 @@
     przelicz();
   }
 
+  function ilosc(w) {
+    return String(Math.round(w * 1e6) / 1e6).replace(".", ",");
+  }
+
+  function ostrzezeniaStanu(form) {
+    const produkty = new Map();
+    $$("[data-pozycja=material], [data-pozycja=sprzedaz]", form).forEach((w) => {
+      const id = $("input[type=hidden]", w).value;
+      const pole = $("input[name='mat_ilosc[]'], input[name='spr_ilosc[]']", w);
+      const il = liczba(pole && pole.value);
+      if (!id || il <= 0) return;
+      const p = produkty.get(id) || { nazwa: $("[data-nazwa]", w).textContent, jedn: w.dataset.jednostka || "",
+        dostepne: liczba(w.dataset.dostepne), wpisano: 0 };
+      p.wpisano += il;
+      produkty.set(id, p);
+    });
+    const wynik = [];
+    produkty.forEach((p) => {
+      if (p.wpisano > p.dostepne + 1e-6) {
+        const j = p.jedn ? ` ${p.jedn}` : "";
+        wynik.push(`${p.nazwa}: na stanie ${ilosc(p.dostepne)}${j}, wpisano ${ilosc(p.wpisano)}${j}. Możesz zapisać, stan będzie ujemny.`);
+      }
+    });
+    return wynik;
+  }
+
+  function wypiszOstrzezenia(cel, lista) {
+    cel.innerHTML = "";
+    for (const t of lista) {
+      const d = document.createElement("div");
+      d.className = "ostrz";
+      d.dataset.ponadStan = "";
+      const s = document.createElement("span");
+      s.textContent = t;
+      d.appendChild(s);
+      cel.appendChild(d);
+    }
+  }
+
+  function pokazOstrzezeniaStanu(form) {
+    const cel = $("[data-ostrzezenia-stanu]", form);
+    if (cel) wypiszOstrzezenia(cel, ostrzezeniaStanu(form));
+  }
+
   function dodajPozycje(form, b, przelicz) {
     const rodzaj = b.dataset.dodaj;
     const lista = $(`[data-lista=${rodzaj}]`, form);
@@ -780,6 +825,8 @@
       const jedn = $("[data-jedn]", wzor);
       if (jedn) jedn.textContent = b.dataset.jedn;
       $("[data-stan]", wzor).textContent = b.dataset.stan;
+      wzor.dataset.dostepne = b.dataset.dostepne || b.dataset.stan;
+      wzor.dataset.jednostka = b.dataset.jedn || "";
       const box = $(".krokowy", wzor);
       if (rodzaj === "material") {
         const sztuki = ["szt.", "szt", "op."].includes(b.dataset.jedn);
@@ -822,6 +869,12 @@
       const d = document.createElement("p");
       d.className = "male-litery mt";
       d.textContent = "Materiały: " + mat.join(", ");
+      cel.appendChild(d);
+    }
+    const ponad = ostrzezeniaStanu(form);
+    if (ponad.length) {
+      const d = document.createElement("div");
+      wypiszOstrzezenia(d, ponad);
       cel.appendChild(d);
     }
     const r = document.createElement("div");
