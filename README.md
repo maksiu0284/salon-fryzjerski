@@ -20,7 +20,7 @@ Wszystkie wersje i sumy SHA-256 znajdziesz w [wydaniach](https://github.com/maks
 - [Fryzjerka przy komputerze w recepcji](instrukcje/04-Fryzjerka-komputer-Salon-4.1.5.md)
 - [Skrócona instalacja i aktualizacja](instrukcje/Instalacja.md)
 
-Zrzuty w instrukcjach pokazują wyłącznie fikcyjne dane przykładowe. Wersja 4.1.5 to wydanie poprawkowe bezpieczeństwa: sesje po zmianie PIN-u i hasła, limity logowania i wielkości plików, bezpieczniejsze CSV oraz instalatory z Pythonem 3.15 i aktualnymi bibliotekami. Zachowuje poprawki odtwarzania kopii z 4.1.4, wybór dostępu, blokadę po restarcie i potwierdzenie bazy po reinstalacji.
+Zrzuty w instrukcjach pokazują wyłącznie fikcyjne dane przykładowe. Wersja 4.1.5 to wydanie poprawkowe bezpieczeństwa: sesje po zmianie PIN-u i hasła, limity logowania i wielkości plików, bezpieczniejsze CSV oraz instalatory z Pythonem 3.15 i aktualnymi bibliotekami. Zachowuje poprawki odtwarzania kopii z 4.1.4, wybór dostępu, blokadę po restarcie i potwierdzenie bazy po reinstalacji. Dodaje ostrzeżenia o rezerwacji poza godzinami salonu i o zużyciu ponad stan magazynu, kolory stanów i wybór produktów w zamówieniach oraz podgląd ostatniej wizyty przy nowej rezerwacji.
 
 ![Kalendarz recepcji](instrukcje/zrzuty/r-kalendarz.png)
 

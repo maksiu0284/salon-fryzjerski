@@ -462,7 +462,7 @@ FIFO oznacza rozchód z najstarszej dostępnej partii. Jeśli zostało 20 ml po 
 
 ### Zamówienie i hurtownie
 
-W **Magazyn → Do zamówienia** sprawdź stany poniżej minimum i liczbę opakowań. Użyj **Kopiuj** lub **Pobierz**, sprawdź tekst i przekaż zamówienie hurtowni. Samo skopiowanie nie wysyła zamówienia. Hurtownię dodaj przez nazwę i opcjonalny NIP. Dostawcy z KSeF dopisują się automatycznie.
+W **Magazyn → Do zamówienia** widać wszystkie produkty poza czasowo nieużywanymi. Kolor paska i plakietki pokazuje stan: czerwony – brak na stanie, pomarańczowy – poniżej minimum, żółty – równo z minimum, zielony – powyżej minimum. Domyślnie zaznaczone są tylko produkty poniżej minimum (czerwone i pomarańczowe). Możesz zaznaczyć inne produkty, odznaczyć niepotrzebne i zmienić liczbę opakowań. Tekst zamówienia obejmuje tylko zaznaczone pozycje. Użyj **Kopiuj** lub **Pobierz**, sprawdź tekst i przekaż zamówienie hurtowni. Samo skopiowanie nie wysyła zamówienia. Hurtownię dodaj przez nazwę i opcjonalny NIP. Dostawcy z KSeF dopisują się automatycznie.
 
 ![Do zamówienia](zrzuty/l-zamowienie.png)
 
@@ -470,9 +470,11 @@ W **Magazyn → Do zamówienia** sprawdź stany poniżej minimum i liczbę opako
 
 Objaśnienie numerów na zrzucie:
 
-- **1** – produkty poniżej minimum (bez czasowo nieużywanych)
-- **2** – gotowy tekst zamówienia
-- **3** – „Kopiuj” / „Pobierz” – do wysłania hurtowni
+- **1** – kolor stanu: brak, poniżej minimum, równo z minimum, powyżej minimum
+- **2** – zaznaczenie – produkt trafia do zamówienia
+- **3** – liczba opakowań do zamówienia
+- **4** – tekst zamówienia z zaznaczonych produktów
+- **5** – „Kopiuj” / „Pobierz” – do wysłania hurtowni
 
 <!-- koniec objaśnień -->
 
