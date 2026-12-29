@@ -41,10 +41,10 @@ Pobieraj pliki tylko ze strony wydania [Salon Fryzjerski v4.1.5 na GitHubie](htt
 
 | Plik | SHA-256 |
 |---|---|
-| `SalonFryzjerski-4.1.5-Windows-x64-Setup.exe` | `SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI` |
-| `SalonFryzjerski-4.1.5-Linux-amd64.deb` | `SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI` |
-| `SalonFryzjerski-4.1.5-x86_64.AppImage` | `SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI` |
-| `salon-fryzjerski-4.1.5-zrodla.zip` | `SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI` |
+| `SalonFryzjerski-4.1.5-Windows-x64-Setup.exe` | `8a2aba623605656f79384c5ae5089480682c6a79318c021900f917f36a004d29` |
+| `SalonFryzjerski-4.1.5-Linux-amd64.deb` | `a21337657ce864f40b625339a053289ce30e89a451d91de8c2cc4f91fba3bf46` |
+| `SalonFryzjerski-4.1.5-x86_64.AppImage` | `bb0794206287facdae7d4ab053f36b59b58b16a695707de515b5810cbf11a8d1` |
+| `salon-fryzjerski-4.1.5-zrodla.zip` | `c6444f0560fd25ef612ddf487a5fdf96667c419491a555cb3521b1d9ce11aab1` |
 
 Jeżeli suma się różni, nie uruchamiaj pliku. Pobierz go ponownie ze strony wydania.
 
@@ -239,7 +239,7 @@ Pobierz `SalonFryzjerski-4.1.5-Windows-x64-Setup.exe` ze strony wydania do folde
 
 ```powershell
 cd "$env:USERPROFILE\Downloads"
-$oczekiwana = "SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI"
+$oczekiwana = "8A2ABA623605656F79384C5AE5089480682C6A79318C021900F917F36A004D29"
 $suma = (Get-FileHash .\SalonFryzjerski-4.1.5-Windows-x64-Setup.exe -Algorithm SHA256).Hash
 if ($suma -eq $oczekiwana) { "Suma zgodna" } else { "STOP: suma się różni: $suma" }
 ```
@@ -420,7 +420,7 @@ Przejdź do folderu z pobranym plikiem, sprawdź sumę i zainstaluj pakiet razem
 
 ```bash
 cd ~/Pobrane 2>/dev/null || cd ~/Downloads
-echo "SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI  SalonFryzjerski-4.1.5-Linux-amd64.deb" | sha256sum -c -
+echo "a21337657ce864f40b625339a053289ce30e89a451d91de8c2cc4f91fba3bf46  SalonFryzjerski-4.1.5-Linux-amd64.deb" | sha256sum -c -
 sudo apt install ./SalonFryzjerski-4.1.5-Linux-amd64.deb libnss3-tools
 ```
 
@@ -514,7 +514,7 @@ AppImage jest przenośny i działa na innych dystrybucjach Linux x86_64 (glibc 2
 ```bash
 mkdir -p ~/Programy && mv ~/Pobrane/SalonFryzjerski-4.1.5-x86_64.AppImage ~/Programy/
 cd ~/Programy
-echo "SUMA-DO-UZUPELNIENIA-PRZY-PUBLIKACJI  SalonFryzjerski-4.1.5-x86_64.AppImage" | sha256sum -c -
+echo "bb0794206287facdae7d4ab053f36b59b58b16a695707de515b5810cbf11a8d1  SalonFryzjerski-4.1.5-x86_64.AppImage" | sha256sum -c -
 chmod +x SalonFryzjerski-4.1.5-x86_64.AppImage
 ./SalonFryzjerski-4.1.5-x86_64.AppImage
 ```
