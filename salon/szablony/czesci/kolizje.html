@@ -1,1 +1,2 @@
 {% if kolizje %}<div class="ostrz">{{ ikona('uwaga', 18) }}<span>Ta wizyta koliduje z: {{ kolizje|join('; ') }}. Możesz ją mimo to zapisać.</span></div>{% endif %}
+{% if poza_godzinami %}<div class="ostrz" data-poza-godzinami>{{ ikona('zegar', 18) }}<span>{{ poza_godzinami }}</span></div>{% endif %}

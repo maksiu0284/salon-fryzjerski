@@ -17,6 +17,7 @@
 {% if r.notatki %}<div class="info-wiersz"><span class="ik">{{ ikona('olowek', 20) }}</span><div>{{ r.notatki }}</div></div>{% endif %}
 {% if r.nieobecnosci >= 2 and r.status == 'Zaplanowana' %}<div class="ostrz">{{ ikona('uwaga', 16) }}<span>Ta klientka {{ r.nieobecnosci }} razy nie przyszła na umówioną wizytę.</span></div>{% endif %}
 {% if r.kolizje and r.status == 'Zaplanowana' %}<div class="ostrz">{{ ikona('uwaga', 16) }}<span>Koliduje z: {{ r.kolizje|join('; ') }}</span></div>{% endif %}
+{% if r.poza_godzinami and r.status == 'Zaplanowana' %}<div class="ostrz" data-poza-godzinami>{{ ikona('zegar', 16) }}<span>{{ r.poza_godzinami|replace(' Możesz ją mimo to zapisać.', '') }}</span></div>{% endif %}
 {% if r.poprzednia %}
 <div class="wizyta-mini">
   <div class="data">{{ r.poprzednia.data[8:10] }}.{{ r.poprzednia.data[5:7] }}<small>{{ r.poprzednia.data[:4] }}</small></div>
