@@ -841,9 +841,15 @@ def test_F2_F3_F5_S2_S3_P1_P6_proba7_wynik_3500_na_ekranie_pdf_i_csv(conn, salon
     assert "Wynik salonu;3500,00" in csv and "Przychód brutto;10000,00" in csv
     assert "Celina Test;2;10000,00;0,00;3000,00;0,00;0,00;3000,00;1000,00;0,00;2000,00" in csv
     assert ";400,00" in csv and ";2100,00" in csv
-    pdf = role["ADM"].get(f"/miesiac/{M_BIEZ}/pdf").content
-    assert pdf[:4] == b"%PDF"
+    assert role["ADM"].get(f"/miesiac/{M_BIEZ}/pdf").content[:4] == b"%PDF"
+
+
+def test_F2_P6_proba7_kwoty_w_pdf(salon, app, przyklad_12):
+    """Kwoty próby 7 w treści PDF. Wymaga pypdf (tylko do testów); bez niego pomijany tylko ten test."""
     pypdf = pytest.importorskip("pypdf")
+    k = klient(app, "192.168.1.90")
+    admin(k, salon)
+    pdf = k.get(f"/miesiac/{M_BIEZ}/pdf").content
     import io
     tekst = "".join(s.extract_text() for s in pypdf.PdfReader(io.BytesIO(pdf)).pages).replace("\xa0", " ")
     for kwota in ("3 500,00", "10 000,00", "4 000,00", "2 000,00", "400,00"):

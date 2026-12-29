@@ -1,6 +1,6 @@
 # Salon Fryzjerski 4.1.5 | Testy i lista kontrolna
 
-Na Linuksie przeszło 154 testy na Pythonie 3.15.3 (biblioteki z pliku z sumami) i 3.12. Zachowano wszystkie dotychczasowe przypadki i dodano testy sesji po zmianie PIN-u i hasła, kodu odzyskiwania, limitu prób, rozliczeń, wielkości żądań, kopii ZIP, zdjęć, faktur, CSV, nagłówków i kreatora.
+Na Linuksie przechodzą wszystkie testy (264) na Pythonie 3.15.3 (biblioteki z pliku z sumami) i 3.12; test treści PDF wymaga biblioteki pypdf, a testy uprawnień POSIX i autostartu zależą od systemu. Zachowano wszystkie dotychczasowe przypadki i dodano testy sesji po zmianie PIN-u i hasła, kodu odzyskiwania, limitu prób, rozliczeń, wielkości żądań, kopii ZIP, zdjęć, faktur, CSV, nagłówków i kreatora oraz testy działania według punktów listy (`testy/test_zamierzone_dzialanie.py`), w tym ostrzeżeń o rezerwacji poza godzinami salonu i o zużyciu ponad stan oraz wyboru produktów w zamówieniach.
 
 ## Wyniki automatyczne
 
