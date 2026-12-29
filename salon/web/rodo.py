@@ -24,13 +24,13 @@ async def widok(request: Request, conn=Depends(baza)):
 
 @trasy.get("/rodo/klauzula.pdf")
 async def klauzula_pdf(request: Request, conn=Depends(baza)):
-    wymagaj(request, conn)
+    wymagaj(request, conn, wlascicielka=True)
     return pdf(dokumenty.klauzula_informacyjna(rodo.klauzula(conn), _salon(conn)), "klauzula_rodo.pdf")
 
 
 @trasy.get("/rodo/zgody.pdf")
 async def zgody_pdf(request: Request, conn=Depends(baza)):
-    wymagaj(request, conn)
+    wymagaj(request, conn, wlascicielka=True)
     return pdf(dokumenty.formularz_zgod(klienci.ZGODY, _salon(conn)), "formularz_zgod.pdf")
 
 
