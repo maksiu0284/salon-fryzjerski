@@ -32,7 +32,7 @@ jobs:
           set -eu
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Nieprawidłowy tag"; exit 1; }
           [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_REF" == refs/heads/main ]] || { echo "Wybierz gałąź main"; exit 1; }
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
@@ -70,7 +70,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.kontrola.outputs.sha }}
           persist-credentials: false
@@ -143,7 +143,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ needs.kontrola.outputs.tag }}
           persist-credentials: false
